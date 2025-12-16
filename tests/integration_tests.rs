@@ -349,15 +349,11 @@ fn test_end_to_end_simple_library_generation() {
         "Cargo.toml should have [dependencies] section"
     );
     assert!(
-        cargo_toml.contains("[build-dependencies]"),
-        "Cargo.toml should have [build-dependencies] section"
-    );
-    assert!(
-        cargo_toml.contains("bindgen"),
-        "Cargo.toml should include bindgen"
+        cargo_toml.contains("[workspace]"),
+        "Cargo.toml should have empty [workspace] section to prevent workspace nesting issues"
     );
 
-    // Verify src/lib.rs content
+    // Verify src/lib.rs content - now with default features enabled
     let lib_rs = fs::read_to_string(output_path.join("src/lib.rs")).unwrap();
     assert!(
         lib_rs.contains("Safe Rust wrapper") || lib_rs.contains("wrapper"),
@@ -365,6 +361,12 @@ fn test_end_to_end_simple_library_generation() {
     );
     assert!(!lib_rs.is_empty(), "lib.rs should not be empty");
     assert!(lib_rs.contains("mod ffi"), "lib.rs should have FFI module");
+    
+    // Verify default features are present
+    assert!(
+        lib_rs.contains("Runtime loader for") || lib_rs.contains("RuntimeLoader"),
+        "lib.rs should include runtime loader code (default feature)"
+    );
 }
 
 /// Test that generated code compiles successfully
@@ -383,6 +385,13 @@ fn test_generated_code_compiles() {
 
     cmd.assert().success();
 
+    // Verify the generated code includes new features
+    let lib_rs = fs::read_to_string(output_path.join("src/lib.rs")).unwrap();
+    assert!(
+        lib_rs.contains("Runtime loader for") || lib_rs.contains("RuntimeLoader"),
+        "Generated code should include runtime loader (default feature)"
+    );
+
     // The tool already runs cargo check internally, but let's verify build works too
     let mut build_cmd = std::process::Command::new("cargo");
     build_cmd.arg("build").current_dir(&output_path);
@@ -390,7 +399,7 @@ fn test_generated_code_compiles() {
     let output = build_cmd.output().unwrap();
     assert!(
         output.status.success(),
-        "Generated code should compile: {}",
+        "Generated code with default features should compile: {}",
         String::from_utf8_lossy(&output.stderr)
     );
 }
