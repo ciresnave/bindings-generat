@@ -13,6 +13,7 @@
 use crate::enrichment::context::{EnhancedContext, FunctionContext};
 use crate::ffi::{FfiFunction, FfiInfo};
 use anyhow::Result;
+use std::collections::HashSet;
 use syn::{File, Item, ItemForeignMod, ItemType, parse_str};
 use tracing::info;
 
@@ -28,6 +29,7 @@ pub fn enrich_ffi_bindings(
     let syntax_tree: File = parse_str(raw_bindings)?;
 
     let mut enriched_output = String::new();
+    let mut all_function_names = Vec::new(); // Collect ALL function names for alias generation
 
     // Add comprehensive module-level documentation
     enriched_output.push_str(&generate_module_docs(ffi_info, enriched_context));
@@ -36,11 +38,13 @@ pub fn enrich_ffi_bindings(
     for item in &syntax_tree.items {
         match item {
             Item::ForeignMod(foreign_mod) => {
-                enriched_output.push_str(&enrich_foreign_mod(
+                let (block_output, block_functions) = enrich_foreign_mod(
                     foreign_mod,
                     ffi_info,
                     enriched_context,
-                )?);
+                )?;
+                enriched_output.push_str(&block_output);
+                all_function_names.extend(block_functions);
             }
             Item::Type(type_alias) => {
                 enriched_output.push_str(&enrich_type_alias(
@@ -65,6 +69,23 @@ pub fn enrich_ffi_bindings(
             }
         }
     }
+
+    // Generate Rust-style name aliases for ALL functions (after processing all extern blocks)
+    // This ensures collision detection sees functions from all blocks
+    eprintln!("DEBUG: Generating aliases for {} functions", all_function_names.len());
+    let aliases = generate_rust_style_aliases(
+        &all_function_names,
+        enriched_context,
+    );
+    eprintln!("DEBUG: Generated {} bytes of aliases", aliases.len());
+    eprintln!("DEBUG: First 500 chars of aliases: {:?}", &aliases[..500.min(aliases.len())]);
+    enriched_output.push_str(&aliases);
+    eprintln!("DEBUG: Total enriched output length after appending: {}", enriched_output.len());
+    eprintln!("DEBUG: Last 500 chars of enriched_output: {:?}", enriched_output.chars().rev().take(500).collect::<String>().chars().rev().collect::<String>());
+
+    // DEBUG: Write to file to inspect
+    std::fs::write("DEBUG_enriched_output.txt", &enriched_output).ok();
+    eprintln!("DEBUG: Wrote enriched output to DEBUG_enriched_output.txt");
 
     info!("✓ FFI bindings enriched with documentation");
     Ok(enriched_output)
@@ -147,11 +168,12 @@ fn generate_module_docs(ffi_info: &FfiInfo, enriched_context: &EnhancedContext) 
 }
 
 /// Enrich extern block with function documentation
+/// Returns (enriched_code, function_names)
 fn enrich_foreign_mod(
     foreign_mod: &ItemForeignMod,
     ffi_info: &FfiInfo,
     enriched_context: &EnhancedContext,
-) -> Result<String> {
+) -> Result<(String, Vec<String>)> {
     let mut output = String::new();
 
     // Extract the ABI and any attributes
@@ -201,13 +223,8 @@ fn enrich_foreign_mod(
 
     output.push_str("}\n\n");
 
-    // Generate Rust-style name aliases
-    output.push_str(&generate_rust_style_aliases(
-        &function_names,
-        enriched_context,
-    ));
-
-    Ok(output)
+    // Return the enriched code AND the function names for later alias generation
+    Ok((output, function_names))
 }
 
 /// Generate comprehensive documentation for a single FFI function
@@ -518,26 +535,74 @@ fn enrich_const(const_item: &syn::ItemConst) -> Result<String> {
 /// - cudnnCreate → create_handle
 /// - cudnnSetTensor4dDescriptor → set_tensor_4d_descriptor
 /// - cv_Mat_new → mat_new
+///
+/// Handles name collisions by adding disambiguating prefix:
+/// - cudaGetErrorString → get_error_string_cuda
+/// - cudnnGetErrorString → get_error_string_cudnn
 fn generate_rust_style_aliases(
     function_names: &[String],
     enriched_context: &EnhancedContext,
 ) -> String {
+    use std::collections::HashMap;
+    
     let mut output = String::new();
 
     if function_names.is_empty() {
+        eprintln!("WARNING: generate_rust_style_aliases called with empty list!");
         return output;
     }
+    
+    eprintln!("DEBUG: First 5 functions: {:?}", &function_names[..5.min(function_names.len())]);
 
     output.push_str("// Rust-style name aliases for idiomatic usage\n");
     output.push_str("//\n");
     output.push_str("// These aliases provide snake_case names following Rust conventions\n");
     output.push_str("// while the original C-style names remain available for compatibility.\n\n");
 
+    // Track used aliases to detect and resolve collisions
+    let mut alias_usage: HashMap<String, Vec<String>> = HashMap::new();
+    
+    // First pass: collect all aliases and detect collisions
+    for func_name in function_names {
+        let rust_name = c_name_to_rust_name(func_name);
+        
+        if func_name.contains("GetErrorString") {
+            eprintln!("DEBUG: {} -> {}", func_name, rust_name);
+        }
+        
+        if rust_name != *func_name {
+            alias_usage
+                .entry(rust_name.clone())
+                .or_insert_with(Vec::new)
+                .push(func_name.clone());
+        }
+    }
+    
+    // Second pass: generate aliases with disambiguation for collisions
+    let mut used_aliases = HashSet::new();
+    
     for func_name in function_names {
         let rust_name = c_name_to_rust_name(func_name);
 
-        // Only create alias if the name is different (avoid duplicate like `foo` → `foo`)
+        // Only create alias if the name is different
         if rust_name != *func_name {
+            // Check if this alias has collisions
+            let has_collision = alias_usage.get(&rust_name).map_or(false, |v| v.len() > 1);
+            
+            let final_alias = if has_collision {
+                // Disambiguate by extracting library prefix from original name
+                disambiguate_alias_name(func_name, &rust_name)
+            } else {
+                rust_name
+            };
+            
+            // Double-check we don't create duplicates even after disambiguation
+            if used_aliases.contains(&final_alias) {
+                eprintln!("WARNING: Duplicate alias '{}' generated for '{}', skipping", final_alias, func_name);
+                continue;
+            }
+            used_aliases.insert(final_alias.clone());
+            
             // Add documentation for the alias
             output.push_str(&format!("/// Rust-style alias for [`{}`]\n", func_name));
 
@@ -551,12 +616,50 @@ fn generate_rust_style_aliases(
                 }
             }
 
-            output.push_str(&format!("pub use {} as {};\n", func_name, rust_name));
+            output.push_str(&format!("pub use {} as {};\n", func_name, final_alias));
         }
     }
 
     output.push('\n');
     output
+}
+
+/// Disambiguate colliding alias names by adding library prefix
+///
+/// Examples:
+/// - cudaGetErrorString + "get_error_string" → "get_error_string_cuda"
+/// - cudnnGetErrorString + "get_error_string" → "get_error_string_cudnn"
+/// - glGetError + "get_error" → "get_error_gl"
+fn disambiguate_alias_name(original_name: &str, rust_alias: &str) -> String {
+    // Common prefixes to preserve for disambiguation
+    let prefixes = [
+        ("cudnn", "cudnn"),
+        ("cuda", "cuda"),
+        ("cv_", "cv"),
+        ("cu", "cu"),
+        ("gl", "gl"),
+        ("vk", "vk"),
+        ("SDL_", "sdl"),
+        ("GLFW", "glfw"),
+        ("openssl_", "openssl"),
+        ("sqlite3_", "sqlite"),
+    ];
+    
+    let lower_name = original_name.to_lowercase();
+    
+    for (prefix, suffix) in &prefixes {
+        if lower_name.starts_with(&prefix.to_lowercase()) {
+            return format!("{}_{}", rust_alias, suffix);
+        }
+    }
+    
+    // If no known prefix found, append first few chars of original name
+    let disambiguator = original_name
+        .chars()
+        .take(4)
+        .collect::<String>()
+        .to_lowercase();
+    format!("{}_{}", rust_alias, disambiguator)
 }
 
 /// Convert C-style function name to Rust snake_case

@@ -1,0 +1,146 @@
+// Enforce safety best practices for FFI code
+#![deny(unsafe_op_in_unsafe_fn)]
+#![deny(improper_ctypes)]
+#![deny(improper_ctypes_definitions)]
+#![warn(missing_docs)]
+#![warn(clippy::missing_safety_doc)]
+
+//! # FFI Bindings
+//!
+//! Auto-generated unsafe FFI bindings with comprehensive documentation.
+//!
+//! ⚠️  **All functions in this module are unsafe** and require careful use.
+//! Read the documentation for each function thoroughly before calling.
+//!
+//! ## Library Statistics
+//!
+//! - Functions: 6
+//! - Types: 1
+//! - Enums: 0
+//! - Constants: 4
+//!
+
+/// C struct `SimpleHandle_t`
+///
+/// # Fields
+///
+/// - `_unused`: u8
+# [repr (C)] # [derive (Debug , Copy , Clone)] pub struct SimpleHandle_t { _unused : [u8 ; 0] , }
+/// Type alias for `SimpleHandle`
+///
+/// This is an opaque handle type from the C library.
+# [doc = " Opaque handle type"] pub type SimpleHandle = * mut SimpleHandle_t ;
+/// C constant `SimpleStatus_SIMPLE_STATUS_SUCCESS`
+pub const SimpleStatus_SIMPLE_STATUS_SUCCESS : SimpleStatus = 0 ;
+/// C constant `SimpleStatus_SIMPLE_STATUS_ERROR_INVALID_ARGUMENT`
+pub const SimpleStatus_SIMPLE_STATUS_ERROR_INVALID_ARGUMENT : SimpleStatus = 1 ;
+/// C constant `SimpleStatus_SIMPLE_STATUS_ERROR_OUT_OF_MEMORY`
+pub const SimpleStatus_SIMPLE_STATUS_ERROR_OUT_OF_MEMORY : SimpleStatus = 2 ;
+/// C constant `SimpleStatus_SIMPLE_STATUS_ERROR_NOT_INITIALIZED`
+pub const SimpleStatus_SIMPLE_STATUS_ERROR_NOT_INITIALIZED : SimpleStatus = 3 ;
+/// Type alias for `SimpleStatus`
+///
+/// This is an opaque handle type from the C library.
+# [doc = " Status codes (error handling pattern)"] pub type SimpleStatus = :: std :: os :: raw :: c_int ;
+unsafe extern "C" {
+    /// simple_create
+    ///
+    /// # Safety
+    ///
+    /// This function is unsafe because:
+    /// - It directly calls C code with no runtime checks
+    ///
+    /// # Performance
+    ///
+    /// Complexity: Unknown
+    ///
+    # [doc = " RAII pattern: create/destroy"] pub fn simple_create (handle : * mut SimpleHandle) -> SimpleStatus ;
+
+}
+
+unsafe extern "C" {
+    /// simple_destroy
+    ///
+    /// # Safety
+    ///
+    /// This function is unsafe because:
+    /// - It directly calls C code with no runtime checks
+    ///
+    /// # Performance
+    ///
+    /// Complexity: Unknown
+    ///
+    pub fn simple_destroy (handle : SimpleHandle) ;
+
+}
+
+unsafe extern "C" {
+    /// simple_process
+    ///
+    /// # Safety
+    ///
+    /// This function is unsafe because:
+    /// - It directly calls C code with no runtime checks
+    ///
+    /// # Performance
+    ///
+    /// Complexity: Unknown
+    ///
+    # [doc = " Operations on handle"] pub fn simple_process (handle : SimpleHandle , value : :: std :: os :: raw :: c_int) -> SimpleStatus ;
+
+}
+
+unsafe extern "C" {
+    /// simple_get_value
+    ///
+    /// # Safety
+    ///
+    /// This function is unsafe because:
+    /// - It directly calls C code with no runtime checks
+    ///
+    /// # Performance
+    ///
+    /// Complexity: Unknown
+    ///
+    pub fn simple_get_value (handle : SimpleHandle , out_value : * mut :: std :: os :: raw :: c_int ,) -> SimpleStatus ;
+
+}
+
+unsafe extern "C" {
+    /// simple_set_name
+    ///
+    /// # Safety
+    ///
+    /// This function is unsafe because:
+    /// - It directly calls C code with no runtime checks
+    ///
+    /// # Performance
+    ///
+    /// Complexity: Unknown
+    ///
+    pub fn simple_set_name (handle : SimpleHandle , name : * const :: std :: os :: raw :: c_char ,) -> SimpleStatus ;
+
+}
+
+unsafe extern "C" {
+    /// simple_get_name
+    ///
+    /// # Safety
+    ///
+    /// This function is unsafe because:
+    /// - It directly calls C code with no runtime checks
+    ///
+    /// # Performance
+    ///
+    /// Complexity: Unknown
+    ///
+    pub fn simple_get_name (handle : SimpleHandle , buffer : * mut :: std :: os :: raw :: c_char , buffer_size : :: std :: os :: raw :: c_int ,) -> SimpleStatus ;
+
+}
+
+// Rust-style name aliases for idiomatic usage
+//
+// These aliases provide snake_case names following Rust conventions
+// while the original C-style names remain available for compatibility.
+
+

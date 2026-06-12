@@ -3,7 +3,7 @@
 use super::{PublishConfig, PublishResult, PublishStatus, Publisher};
 use anyhow::{Context, Result};
 use std::io::{self, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Run the interactive publishing wizard
 pub fn run_wizard(crate_dir: PathBuf) -> Result<Vec<PublishResult>> {
@@ -199,7 +199,7 @@ fn get_github_username() -> Result<String> {
 }
 
 /// Get crate information from Cargo.toml
-fn get_crate_info(crate_dir: &PathBuf) -> Result<CrateInfo> {
+fn get_crate_info(crate_dir: &Path) -> Result<CrateInfo> {
     let cargo_toml = crate_dir.join("Cargo.toml");
     let content = std::fs::read_to_string(&cargo_toml)
         .context("Failed to read Cargo.toml")?;

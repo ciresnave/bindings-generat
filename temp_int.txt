@@ -1,0 +1,408 @@
+warning: unused import: `LibraryFiles`
+ --> crates\tools\src\discover_documentation.rs:5:42
+  |
+5 | use enrichment::{discover_library_files, LibraryFiles};
+  |                                          ^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `FfiInfo`
+ --> crates\tools\src\parse_headers.rs:5:42
+  |
+5 | use c_header_analyzer::{analyze_headers, FfiInfo};
+  |                                          ^^^^^^^
+
+warning: unused import: `LibraryEntry`
+ --> crates\tools\src\search_symbols.rs:5:29
+  |
+5 | use library_db::{LibraryDb, LibraryEntry};
+  |                             ^^^^^^^^^^^^
+
+warning: field `context` is never read
+  --> crates\tools\src\generate_safe_wrapper.rs:14:5
+   |
+11 | struct GenerateSafeWrapperParams {
+   |        ------------------------- field in this struct
+...
+14 |     context: Option<Value>,
+   |     ^^^^^^^
+   |
+   = note: `GenerateSafeWrapperParams` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `is_destructor` is never read
+  --> crates\tools\src\suggest_tests.rs:20:5
+   |
+13 | struct SuggestTestsParams {
+   |        ------------------ field in this struct
+...
+20 |     is_destructor: bool,
+   |     ^^^^^^^^^^^^^
+   |
+   = note: `SuggestTestsParams` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: field `context` is never read
+  --> crates\tools\src\explain_decision.rs:17:5
+   |
+14 | struct ExplainDecisionParams {
+   |        --------------------- field in this struct
+...
+17 |     context: Option<String>,
+   |     ^^^^^^^
+   |
+   = note: `ExplainDecisionParams` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: field `category_count` is never read
+  --> crates\tools\src\generate_module_structure.rs:16:5
+   |
+13 | struct GenerateModuleStructureParams {
+   |        ----------------------------- field in this struct
+...
+16 |     category_count: Option<usize>,
+   |     ^^^^^^^^^^^^^^
+   |
+   = note: `GenerateModuleStructureParams` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: field `query_type` is never read
+  --> crates\tools\src\query_library_db.rs:17:5
+   |
+14 | struct QueryLibraryDbParams {
+   |        -------------------- field in this struct
+...
+17 |     query_type: Option<String>, // "exists", "versions", "metadata"
+   |     ^^^^^^^^^^
+   |
+   = note: `QueryLibraryDbParams` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: field `vcs_type` is never read
+  --> crates\tools\src\scan_repository.rs:18:5
+   |
+15 | struct ScanRepositoryParams {
+   |        -------------------- field in this struct
+...
+18 |     vcs_type: Option<String>, // "git", "svn", "hg", "auto"
+   |     ^^^^^^^^
+   |
+   = note: `ScanRepositoryParams` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: `tools` (lib) generated 9 warnings (run `cargo fix --lib -p tools` to apply 3 suggestions)
+   Compiling bindings-generat v0.1.0 (C:\Users\cires\OneDrive\Documents\projects\bindings-generat)
+warning: unused imports: `Arc` and `Mutex`
+ --> src\dashboard\mod.rs:7:17
+  |
+7 | use std::sync::{Arc, Mutex};
+  |                 ^^^  ^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `GenerationPhase`
+ --> src\dashboard\configuration_persistence.rs:7:24
+  |
+7 | use crate::dashboard::{GenerationPhase, LibraryConfig, PhasePrompt};
+  |                        ^^^^^^^^^^^^^^^
+
+warning: unused import: `debug`
+  --> src\dashboard\configuration_persistence.rs:12:15
+   |
+12 | use tracing::{debug, info, warn};
+   |               ^^^^^
+
+warning: unused import: `uuid::Uuid`
+  --> src\dashboard\event_manager.rs:12:5
+   |
+12 | use uuid::Uuid;
+   |     ^^^^^^^^^^
+
+warning: unused import: `DashboardState`
+ --> src\dashboard\integration_tests.rs:8:45
+  |
+8 |     ApprovalDecision, ConfigurationManager, DashboardState, GenerationPhase, LibraryConfig,
+  |                                             ^^^^^^^^^^^^^^
+
+warning: unused imports: `ExecutionStatus` and `PhaseOutput`
+ --> src\dashboard\orchestrator_integration.rs:8:23
+  |
+8 |     DashboardMessage, ExecutionStatus, GenerationPhase, PhaseOutput,
+  |                       ^^^^^^^^^^^^^^^                   ^^^^^^^^^^^
+
+warning: unused import: `serde_json::Value`
+  --> src\dashboard\orchestrator_integration.rs:11:5
+   |
+11 | use serde_json::Value;
+   |     ^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `GenerationPhase`, `PhaseOutput`, and `UserFeedback`
+ --> src\dashboard\prompt_refinement.rs:8:42
+  |
+8 | use crate::dashboard::{DashboardMessage, GenerationPhase, PhaseOutput, UserFeedback};
+  |                                          ^^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^^^
+
+warning: unused import: `serde_json::Value`
+  --> src\dashboard\prompt_refinement.rs:11:5
+   |
+11 | use serde_json::Value;
+   |     ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::Arc`
+  --> src\dashboard\prompt_refinement.rs:12:5
+   |
+12 | use std::sync::Arc;
+   |     ^^^^^^^^^^^^^^
+
+warning: unused import: `debug`
+  --> src\dashboard\prompt_refinement.rs:14:15
+   |
+14 | use tracing::{debug, info};
+   |               ^^^^^
+
+warning: unused import: `LibraryConfig`
+ --> src\dashboard\routes.rs:5:66
+  |
+5 |     types::*, DashboardServer, ExecutionStatus, GenerationPhase, LibraryConfig, PhaseOutput,
+  |                                                                  ^^^^^^^^^^^^^
+
+warning: unused import: `serde_json::json`
+ --> src\dashboard\routes.rs:8:5
+  |
+8 | use serde_json::json;
+  |     ^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ExecutionStatus`, `GenerationPhase`, `LibraryConfig`, and `PhaseOutput`
+ --> src\dashboard\server.rs:5:72
+  |
+5 |     api::DashboardServer, state::SharedDashboardState, DashboardState, ExecutionStatus,
+  |                                                                        ^^^^^^^^^^^^^^^
+6 |     GenerationPhase, LibraryConfig, PhaseOutput,
+  |     ^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^  ^^^^^^^^^^^
+
+warning: unused import: `chrono::Utc`
+ --> src\dashboard\server.rs:8:5
+  |
+8 | use chrono::Utc;
+  |     ^^^^^^^^^^^
+
+warning: unused import: `serde_json::json`
+ --> src\dashboard\server.rs:9:5
+  |
+9 | use serde_json::json;
+  |     ^^^^^^^^^^^^^^^^
+
+warning: unused import: `GenerationPhase`
+ --> src\dashboard\state.rs:4:58
+  |
+4 | use crate::dashboard::{GenerationSession, LibraryConfig, GenerationPhase};
+  |                                                          ^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::dashboard::ExecutionStatus`
+  --> src\dashboard\state.rs:97:9
+   |
+97 |     use crate::dashboard::ExecutionStatus;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `chrono::Utc`
+  --> src\dashboard\state.rs:98:9
+   |
+98 |     use chrono::Utc;
+   |         ^^^^^^^^^^^
+
+warning: unused import: `GenerationPhase`
+ --> src\dashboard\types.rs:4:24
+  |
+4 | use crate::dashboard::{GenerationPhase, LibraryConfig, PhaseOutput};
+  |                        ^^^^^^^^^^^^^^^
+
+warning: unused import: `ExecutionStatus`
+ --> src\dashboard\websocket.rs:4:54
+  |
+4 | use crate::dashboard::{GenerationPhase, PhaseOutput, ExecutionStatus};
+  |                                                      ^^^^^^^^^^^^^^^
+
+warning: unused import: `warn`
+ --> src\sub_crate_splitter\analysis.rs:7:22
+  |
+7 | use tracing::{debug, warn};
+  |                      ^^^^
+
+warning: unused import: `serde_json::json`
+ --> src\sub_crate_splitter\validation.rs:7:5
+  |
+7 | use serde_json::json;
+  |     ^^^^^^^^^^^^^^^^
+
+warning: unused import: `HashMap`
+  --> src\sub_crate_splitter\mod.rs:10:24
+   |
+10 | use std::collections::{HashMap, HashSet};
+   |                        ^^^^^^^
+
+error[E0308]: mismatched types
+   --> src\dashboard\integration_tests.rs:351:33
+    |
+351 |     manager.set_original_prompt("Discovery", "Find functions".to_string());
+    |             ------------------- ^^^^^^^^^^^ expected `String`, found `&str`
+    |             |
+    |             arguments to this method are incorrect
+    |
+note: method defined here
+   --> src\dashboard\prompt_refinement.rs:299:12
+    |
+299 |     pub fn set_original_prompt(&mut self, phase: String, prompt: String) {
+    |            ^^^^^^^^^^^^^^^^^^^            -------------
+help: try using a conversion method
+    |
+351 |     manager.set_original_prompt("Discovery".to_string(), "Find functions".to_string());
+    |                                            ++++++++++++
+
+error[E0308]: mismatched types
+   --> src\dashboard\integration_tests.rs:352:32
+    |
+352 |     manager.set_refined_prompt("Discovery", "Find all functions".to_string());
+    |             ------------------ ^^^^^^^^^^^ expected `String`, found `&str`
+    |             |
+    |             arguments to this method are incorrect
+    |
+note: method defined here
+   --> src\dashboard\prompt_refinement.rs:304:12
+    |
+304 |     pub fn set_refined_prompt(&mut self, phase: String, prompt: String) {
+    |            ^^^^^^^^^^^^^^^^^^            -------------
+help: try using a conversion method
+    |
+352 |     manager.set_refined_prompt("Discovery".to_string(), "Find all functions".to_string());
+    |                                           ++++++++++++
+
+error[E0308]: mismatched types
+   --> src\dashboard\integration_tests.rs:357:62
+    |
+357 |     let completed = manager.complete_regeneration(&regen_id, Some("Success".to_string()));
+    |                             ---------------------            ^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `String`, found `Option<String>`
+    |                             |
+    |                             arguments to this method are incorrect
+    |
+    = note: expected struct `std::string::String`
+                 found enum `std::option::Option<std::string::String>`
+note: method defined here
+   --> src\dashboard\prompt_refinement.rs:333:12
+    |
+333 |     pub fn complete_regeneration(&mut self, record_id: &str, result_summary: String) -> bool {
+    |            ^^^^^^^^^^^^^^^^^^^^^                             ----------------------
+
+error[E0308]: mismatched types
+   --> src\dashboard\integration_tests.rs:369:33
+    |
+369 |     manager.set_original_prompt("Discovery", "original".to_string());
+    |             ------------------- ^^^^^^^^^^^ expected `String`, found `&str`
+    |             |
+    |             arguments to this method are incorrect
+    |
+note: method defined here
+   --> src\dashboard\prompt_refinement.rs:299:12
+    |
+299 |     pub fn set_original_prompt(&mut self, phase: String, prompt: String) {
+    |            ^^^^^^^^^^^^^^^^^^^            -------------
+help: try using a conversion method
+    |
+369 |     manager.set_original_prompt("Discovery".to_string(), "original".to_string());
+    |                                            ++++++++++++
+
+error[E0308]: mismatched types
+   --> src\dashboard\integration_tests.rs:370:32
+    |
+370 |     manager.set_refined_prompt("Discovery", "refined".to_string());
+    |             ------------------ ^^^^^^^^^^^ expected `String`, found `&str`
+    |             |
+    |             arguments to this method are incorrect
+    |
+note: method defined here
+   --> src\dashboard\prompt_refinement.rs:304:12
+    |
+304 |     pub fn set_refined_prompt(&mut self, phase: String, prompt: String) {
+    |            ^^^^^^^^^^^^^^^^^^            -------------
+help: try using a conversion method
+    |
+370 |     manager.set_refined_prompt("Discovery".to_string(), "refined".to_string());
+    |                                           ++++++++++++
+
+error[E0308]: mismatched types
+   --> src\dashboard\integration_tests.rs:371:33
+    |
+371 |     manager.set_original_prompt("Generation", "original-gen".to_string());
+    |             ------------------- ^^^^^^^^^^^^ expected `String`, found `&str`
+    |             |
+    |             arguments to this method are incorrect
+    |
+note: method defined here
+   --> src\dashboard\prompt_refinement.rs:299:12
+    |
+299 |     pub fn set_original_prompt(&mut self, phase: String, prompt: String) {
+    |            ^^^^^^^^^^^^^^^^^^^            -------------
+help: try using a conversion method
+    |
+371 |     manager.set_original_prompt("Generation".to_string(), "original-gen".to_string());
+    |                                             ++++++++++++
+
+warning: unused variable: `state`
+  --> src\dashboard\integration_tests.rs:19:9
+   |
+19 |     let state = crate::dashboard::state::DashboardState::new();
+   |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_state`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `validator`
+   --> src\iterative_refinement\validator.rs:141:13
+    |
+141 |         let validator = RefinementValidator::new();
+    |             ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_validator`
+
+warning: unused variable: `issues`
+   --> src\iterative_refinement\validator.rs:157:21
+    |
+157 |         let (score, issues) = validator.validate_code(code).await.unwrap();
+    |                     ^^^^^^ help: if this is intentional, prefix it with an underscore: `_issues`
+
+warning: unused variable: `positions`
+   --> src\iterative_refinement\validator.rs:165:21
+    |
+165 |         let (count, positions) = validator.check_pattern(code, "fn ").await.unwrap();
+    |                     ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_positions`
+
+warning: unused variable: `improver`
+   --> src\iterative_refinement\improver.rs:145:13
+    |
+145 |         let improver = BindingsImprover::new();
+    |             ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_improver`
+
+warning: unused variable: `generator`
+   --> src\iterative_refinement\alternative_generator.rs:119:13
+    |
+119 |         let generator = AlternativeGenerator::new();
+    |             ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_generator`
+
+warning: unused variable: `extractor`
+   --> src\learning\pattern_extractor.rs:180:13
+    |
+180 |         let extractor = PatternExtractor::new();
+    |             ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_extractor`
+
+warning: unused variable: `previous_score`
+   --> src\learning\mod.rs:149:9
+    |
+149 |         previous_score: Option<f32>,
+    |         ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_previous_score`
+
+warning: unused variable: `analyzer`
+   --> src\sub_crate_splitter\analysis.rs:194:13
+    |
+194 |         let analyzer = DependencyAnalyzer::new();
+    |             ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_analyzer`
+
+warning: unused variable: `scorer`
+   --> src\sub_crate_splitter\scorer.rs:210:13
+    |
+210 |         let scorer = SubcrateScorer::new();
+    |             ^^^^^^ help: if this is intentional, prefix it with an underscore: `_scorer`
+
+For more information about this error, try `rustc --explain E0308`.
+warning: `bindings-generat` (lib test) generated 34 warnings
+error: could not compile `bindings-generat` (lib test) due to 6 previous errors; 34 warnings emitted

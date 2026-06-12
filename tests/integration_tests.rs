@@ -2,12 +2,31 @@ use assert_cmd::Command;
 use predicates::prelude::*;
 use std::fs;
 use std::path::PathBuf;
+use std::time::Duration;
 use tempfile::TempDir;
 
-// Helper to get the cargo binary
+// Helper to get the cargo binary with timeout
 fn get_cmd() -> Command {
-    #[allow(deprecated)]
-    Command::cargo_bin("bindings-generat").unwrap()
+    let mut cmd = assert_cmd::cargo::cargo_bin_cmd!("bindings-generat");
+    // Set a 120 second timeout for full generation tests
+    cmd.timeout(Duration::from_secs(120));
+    // Disable browser opening in tests to prevent window spam
+    cmd.env("NO_BROWSER", "1");
+    // Disable orchestration for deterministic tests
+    cmd.arg("--no-orchestrate");
+    cmd
+}
+
+// Helper for quick tests with shorter timeout
+fn get_cmd_quick() -> Command {
+    let mut cmd = assert_cmd::cargo::cargo_bin_cmd!("bindings-generat");
+    // Set a 30 second timeout for quick tests
+    cmd.timeout(Duration::from_secs(30));
+    // Disable browser opening in tests to prevent window spam
+    cmd.env("NO_BROWSER", "1");
+    // Disable orchestration for deterministic tests
+    cmd.arg("--no-orchestrate");
+    cmd
 }
 
 // Helper to get fixture path
@@ -20,7 +39,7 @@ fn get_fixture_path(name: &str) -> PathBuf {
 
 #[test]
 fn test_cli_help() {
-    let mut cmd = get_cmd();
+    let mut cmd = get_cmd_quick();
     cmd.arg("--help");
     cmd.assert()
         .success()
@@ -29,7 +48,7 @@ fn test_cli_help() {
 
 #[test]
 fn test_cli_version() {
-    let mut cmd = get_cmd();
+    let mut cmd = get_cmd_quick();
     cmd.arg("--version");
     cmd.assert()
         .success()
@@ -38,7 +57,7 @@ fn test_cli_version() {
 
 #[test]
 fn test_cli_missing_required_args() {
-    let mut cmd = get_cmd();
+    let mut cmd = get_cmd_quick();
     cmd.assert()
         .failure()
         .stderr(predicate::str::contains("required"));
@@ -49,7 +68,7 @@ fn test_cli_missing_source() {
     let temp_dir = TempDir::new().unwrap();
     let output_path = temp_dir.path().join("output");
 
-    let mut cmd = get_cmd();
+    let mut cmd = get_cmd_quick();
     cmd.arg("--output").arg(output_path);
 
     cmd.assert()
@@ -68,7 +87,9 @@ fn test_cli_missing_output() {
     }
 
     let mut cmd = get_cmd();
-    cmd.arg(&fixture_path).arg("--no-llm");
+    cmd.arg(&fixture_path)
+        
+        .arg("--ignore-runtime-tests");
 
     // With new default output, this should now succeed
     cmd.assert().success();
@@ -84,7 +105,7 @@ fn test_cli_invalid_source_path() {
     let temp_dir = TempDir::new().unwrap();
     let output_path = temp_dir.path().join("output");
 
-    let mut cmd = get_cmd();
+    let mut cmd = get_cmd_quick();
     cmd.arg("/nonexistent/path")
         .arg("--output")
         .arg(output_path);
@@ -103,7 +124,7 @@ fn test_cli_existing_output_path() {
     // Create the output directory
     fs::create_dir(&output_path).unwrap();
 
-    let mut cmd = get_cmd();
+    let mut cmd = get_cmd_quick();
     cmd.arg(&fixture_path).arg("--output").arg(&output_path);
 
     cmd.assert()
@@ -126,7 +147,7 @@ fn test_cli_dry_run_with_existing_output() {
         .arg("--output")
         .arg(&output_path)
         .arg("--dry-run")
-        .arg("--no-llm");
+        ;
 
     // Should succeed with --dry-run even if output exists
     cmd.assert().success();
@@ -144,23 +165,8 @@ fn test_cli_verbose_flag() {
         .arg("--output")
         .arg(&output_path)
         .arg("--verbose")
-        .arg("--no-llm");
-
-    cmd.assert().success();
-}
-
-#[test]
-fn test_cli_no_llm_flag() {
-    let temp_dir = TempDir::new().unwrap();
-    let fixture_path = get_fixture_path("simple");
-    let output_path = temp_dir.path().join("output");
-
-    let mut cmd = get_cmd();
-
-    cmd.arg(&fixture_path)
-        .arg("--output")
-        .arg(&output_path)
-        .arg("--no-llm");
+        
+        .arg("--ignore-runtime-tests");
 
     cmd.assert().success();
 }
@@ -177,7 +183,8 @@ fn test_cli_interactive_flag() {
         .arg("--output")
         .arg(&output_path)
         .arg("--interactive")
-        .arg("--no-llm"); // Disable LLM for faster test
+        
+        .arg("--ignore-runtime-tests"); // Disable LLM for faster test
 
     cmd.assert().success();
 }
@@ -194,7 +201,8 @@ fn test_cli_non_interactive_flag() {
         .arg("--output")
         .arg(&output_path)
         .arg("--non-interactive")
-        .arg("--no-llm");
+        
+        .arg("--ignore-runtime-tests");
 
     cmd.assert().success();
 }
@@ -212,7 +220,8 @@ fn test_cli_lib_name_override() {
         .arg(&output_path)
         .arg("--lib-name")
         .arg("my_custom_lib")
-        .arg("--no-llm");
+        
+        .arg("--ignore-runtime-tests");
 
     cmd.assert().success();
 
@@ -234,7 +243,8 @@ fn test_cli_style_option() {
         .arg(&output_path)
         .arg("--style")
         .arg("minimal")
-        .arg("--no-llm");
+        
+        .arg("--ignore-runtime-tests");
 
     cmd.assert().success();
 }
@@ -252,7 +262,8 @@ fn test_cli_model_option() {
         .arg(&output_path)
         .arg("--model")
         .arg("llama2:7b")
-        .arg("--no-llm"); // Still disable LLM for test
+        
+        .arg("--ignore-runtime-tests"); // Still disable LLM for test
 
     cmd.assert().success();
 }
@@ -270,7 +281,8 @@ fn test_cli_headers_glob() {
         .arg(&output_path)
         .arg("--headers")
         .arg("*.h")
-        .arg("--no-llm");
+        
+        .arg("--ignore-runtime-tests");
 
     cmd.assert().success();
 }
@@ -282,14 +294,20 @@ fn test_cli_cache_dir_option() {
     let output_path = temp_dir.path().join("output");
     let cache_dir = temp_dir.path().join("cache");
 
-    let mut cmd = get_cmd();
+    let mut cmd = assert_cmd::cargo::cargo_bin_cmd!("bindings-generat");
+    // This test may take longer due to LLM enhancements, so extend timeout to 180 seconds
+    cmd.timeout(Duration::from_secs(180));
+    cmd.env("NO_BROWSER", "1");
+    // Disable orchestration for deterministic tests
+    cmd.arg("--no-orchestrate");
 
     cmd.arg(&fixture_path)
         .arg("--output")
         .arg(&output_path)
         .arg("--cache-dir")
         .arg(&cache_dir)
-        .arg("--no-llm");
+        
+        .arg("--ignore-runtime-tests");
 
     cmd.assert().success();
 }
@@ -307,8 +325,9 @@ fn test_end_to_end_simple_library_generation() {
     cmd.arg(&fixture_path)
         .arg("--output")
         .arg(&output_path)
-        .arg("--no-llm")
-        .arg("--non-interactive");
+        
+        .arg("--non-interactive")
+        .arg("--ignore-runtime-tests");
 
     cmd.assert().success();
 
@@ -381,7 +400,8 @@ fn test_generated_code_compiles() {
     cmd.arg(&fixture_path)
         .arg("--output")
         .arg(&output_path)
-        .arg("--no-llm");
+        
+        .arg("--ignore-runtime-tests");
 
     cmd.assert().success();
 
@@ -416,8 +436,9 @@ fn test_generated_code_structure() {
     cmd.arg(&fixture_path)
         .arg("--output")
         .arg(&output_path)
-        .arg("--no-llm")
-        .arg("--non-interactive");
+        
+        .arg("--non-interactive")
+        .arg("--ignore-runtime-tests");
 
     cmd.assert().success();
 
@@ -444,7 +465,8 @@ fn test_verbose_output_contains_details() {
         .arg("--output")
         .arg(&output_path)
         .arg("--verbose")
-        .arg("--no-llm");
+        
+        .arg("--ignore-runtime-tests");
 
     let output = cmd.output().unwrap();
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -470,7 +492,7 @@ fn test_dry_run_no_output_files() {
         .arg("--output")
         .arg(&output_path)
         .arg("--dry-run")
-        .arg("--no-llm");
+        ;
 
     cmd.assert().success();
 

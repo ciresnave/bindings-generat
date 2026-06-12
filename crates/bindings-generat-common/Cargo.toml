@@ -1,0 +1,23 @@
+[package]
+    authors     = ["Eric Evans <ciresnave@gmail.com>"]
+    description = "Common systems shared between bindings-generat and its tools"
+    edition     = "2024"
+    license     = "MIT OR Apache-2.0"
+    name        = "bindings-generat-common"
+    version     = "0.1.0"
+
+[dependencies]
+    anyhow      = { workspace = true }
+    async-trait = "0.1"
+    serde       = { workspace = true }
+    serde_json  = { workspace = true }
+    thiserror   = { workspace = true }
+    tokio       = { workspace = true }
+    tracing     = { workspace = true }
+
+[dev-dependencies]
+    tokio = { workspace = true, features = [
+        "macros",
+        "rt-multi-thread",
+        "test-util",
+    ] }

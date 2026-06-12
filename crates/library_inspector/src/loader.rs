@@ -42,11 +42,10 @@ impl Loader {
         hasher.update(&bytes);
         let checksum = hex::encode(hasher.finalize());
 
-        if let Some(expected) = verify_checksum {
-            if expected != checksum {
+        if let Some(expected) = verify_checksum
+            && expected != checksum {
                 anyhow::bail!("checksum mismatch: expected {} got {}", expected, checksum);
             }
-        }
 
         // Safety: calling Library::new on a known path
         let lib = unsafe { Library::new(&path)? };
@@ -73,15 +72,24 @@ impl Loader {
         // the symbol is not present an error is returned by `get`; map that
         // to `Ok(None)` so callers can distinguish missing symbols from
         // other failures if desired.
-        match self.lib.get::<T>(name.as_bytes()) {
+        // SAFETY: Caller must ensure T matches the symbol's actual type
+        match unsafe { self.lib.get::<T>(name.as_bytes()) } {
             Ok(sym) => Ok(Some(*sym)),
             Err(_) => Ok(None),
         }
     }
 
     /// Convenience wrapper: get raw address (unsafe)
+    /// 
+    /// # Safety
+    /// 
+    /// The caller must ensure that:
+    /// - The symbol name is valid and exists in the loaded library
+    /// - The returned pointer is used correctly according to the symbol's type
+    /// - The library remains loaded while the returned pointer is in use
     pub unsafe fn get_symbol_addr(&self, name: &str) -> Result<*mut c_void> {
-        match self.lib.get::<*mut c_void>(name.as_bytes()) {
+        // SAFETY: Caller must ensure symbol name is valid
+        match unsafe { self.lib.get::<*mut c_void>(name.as_bytes()) } {
             Ok(sym) => Ok(*sym),
             Err(e) => Err(e.into()),
         }

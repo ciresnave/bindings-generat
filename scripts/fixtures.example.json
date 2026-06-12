@@ -1,0 +1,14 @@
+[
+  {
+    "name": "zlib1.dll",
+    "url": "https://zlib.net/zlib123.zip",
+    "checksum": "",
+    "license": "zlib license: https://zlib.net/zlib_license.html"
+  },
+  {
+    "name": "libpng16.dll",
+    "url": "https://download.sourceforge.net/libpng/libpng16-16.dll",
+    "checksum": "",
+    "license": "libpng license: http://www.libpng.org/pub/png/src/libpng-LICENSE.txt"
+  }
+]

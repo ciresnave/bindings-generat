@@ -1,7 +1,7 @@
 // Cognitive load audit system for generated bindings
 // Analyzes API complexity and suggests simplifications
 
-use crate::ffi::parser::{FfiFunction, FfiInfo, FfiParam};
+use c_header_analyzer::{FfiFunction, FfiInfo};
 use std::collections::HashMap;
 
 /// Complexity level assessment
@@ -121,7 +121,7 @@ impl CognitiveAuditReport {
                     md.push_str(&format!("| {} {} | {} |\n", level.emoji(), level.as_str(), count));
                 }
             }
-            md.push_str("\n");
+            md.push('\n');
         }
 
         // Top 10 most complex functions
@@ -141,7 +141,7 @@ impl CognitiveAuditReport {
                 metric.complexity_score
             ));
         }
-        md.push_str("\n");
+        md.push('\n');
 
         // Detailed issues
         if !self.issues.is_empty() {
@@ -173,7 +173,7 @@ impl CognitiveAuditReport {
             for (idx, rec) in self.recommendations.iter().enumerate() {
                 md.push_str(&format!("{}. {}\n", idx + 1, rec));
             }
-            md.push_str("\n");
+            md.push('\n');
         }
 
         // Best practices
@@ -236,7 +236,7 @@ impl CognitiveAudit {
     fn calculate_function_metrics(func: &FfiFunction) -> FunctionMetrics {
         let param_count = func.params.len();
         let pointer_count = func.params.iter()
-            .filter(|p| p.is_pointer)
+            .filter(|p| p.pointer_depth > 0)
             .count();
         // Estimate preconditions from pointer parameters
         let precondition_count = pointer_count;
@@ -447,7 +447,7 @@ impl CognitiveAudit {
         
         score -= (avg_complexity / 2.0) as i32;
 
-        score.max(0).min(100) as u32
+        score.clamp(0, 100) as u32
     }
 }
 
@@ -465,31 +465,16 @@ mod tests {
 
     #[test]
     fn test_calculate_function_metrics() {
-        let func = FfiFunction {
-            name: "test_func".to_string(),
-            return_type: "int".to_string(),
-            params: vec![
-                FfiParam {
-                    name: "ptr1".to_string(),
-                    ty: "*const i32".to_string(),
-                    is_pointer: true,
-                    is_mut: false,
-                },
-                FfiParam {
-                    name: "ptr2".to_string(),
-                    ty: "*mut u8".to_string(),
-                    is_pointer: true,
-                    is_mut: true,
-                },
-                FfiParam {
-                    name: "value".to_string(),
-                    ty: "i32".to_string(),
-                    is_pointer: false,
-                    is_mut: false,
-                },
+        use crate::test_helpers::*;
+        let func = make_test_function(
+            "test_func",
+            vec![
+                make_ptr_param("ptr1", "i32"),
+                make_mut_ptr_param("ptr2", "u8"),
+                make_simple_param("value", "i32"),
             ],
-            docs: None,
-        };
+            "int"
+        );
 
         let metrics = CognitiveAudit::calculate_function_metrics(&func);
         
@@ -516,19 +501,19 @@ mod tests {
 
     #[test]
     fn test_analyze_high_param_count() {
-        let func = FfiFunction {
-            name: "test_func".to_string(),
-            return_type: "void".to_string(),
-            params: vec![
-                FfiParam { name: "p1".to_string(), ty: "i32".to_string(), is_pointer: false, is_mut: false },
-                FfiParam { name: "p2".to_string(), ty: "i32".to_string(), is_pointer: false, is_mut: false },
-                FfiParam { name: "p3".to_string(), ty: "i32".to_string(), is_pointer: false, is_mut: false },
-                FfiParam { name: "p4".to_string(), ty: "i32".to_string(), is_pointer: false, is_mut: false },
-                FfiParam { name: "p5".to_string(), ty: "i32".to_string(), is_pointer: false, is_mut: false },
-                FfiParam { name: "p6".to_string(), ty: "i32".to_string(), is_pointer: false, is_mut: false },
+        use crate::test_helpers::*;
+        let func = make_test_function(
+            "test_func",
+            vec![
+                make_simple_param("p1", "i32"),
+                make_simple_param("p2", "i32"),
+                make_simple_param("p3", "i32"),
+                make_simple_param("p4", "i32"),
+                make_simple_param("p5", "i32"),
+                make_simple_param("p6", "i32"),
             ],
-            docs: None,
-        };
+            "void"
+        );
 
         let metrics = CognitiveAudit::calculate_function_metrics(&func);
         let issues = CognitiveAudit::analyze_function(&func, &metrics);
@@ -553,3 +538,4 @@ mod tests {
         assert!(score > 90); // Should be high for simple API
     }
 }
+

@@ -1,7 +1,7 @@
 // Safety audit system for generated bindings
 // Analyzes unsafe operations and provides risk assessments
 
-use crate::ffi::parser::{FfiFunction, FfiInfo, FfiParam};
+use c_header_analyzer::{FfiFunction, FfiInfo};
 use std::collections::HashMap;
 
 /// Risk level for safety issues
@@ -100,7 +100,7 @@ impl SafetyAuditReport {
                 md.push_str(&format!("| {} {} | {} |\n", risk.emoji(), risk.as_str(), count));
             }
         }
-        md.push_str("\n");
+        md.push('\n');
 
         // Detailed issues
         if !self.issues.is_empty() {
@@ -183,7 +183,7 @@ impl SafetyAudit {
 
         // Check for pointer parameters
         for param in &func.params {
-            if param.is_pointer {
+            if param.pointer_depth > 0 {
                 // All pointer parameters are potentially unsafe
                 issues.push(SafetyIssue {
                     risk_level: RiskLevel::Medium,
@@ -211,7 +211,7 @@ impl SafetyAudit {
 
         // Check for mutable pointers
         for param in &func.params {
-            if param.is_mut && param.is_pointer && !Self::is_opaque_pointer(&param.ty) {
+            if param.pointer_mut.first().copied().unwrap_or(false) && param.pointer_depth > 0 && !Self::is_opaque_pointer(&param.ty) {
                 issues.push(SafetyIssue {
                     risk_level: RiskLevel::High,
                     function_name: func.name.clone(),
@@ -238,7 +238,7 @@ impl SafetyAudit {
 
         // Check for void* parameters (type-unsafe)
         for param in &func.params {
-            if param.ty.contains("void") && param.is_pointer {
+            if param.ty.contains("void") && param.pointer_depth > 0 {
                 issues.push(SafetyIssue {
                     risk_level: RiskLevel::Medium,
                     function_name: func.name.clone(),
@@ -284,7 +284,7 @@ impl SafetyAudit {
     /// Check if function has buffer without length
     fn has_buffer_without_length(func: &FfiFunction) -> bool {
         let has_buffer = func.params.iter().any(|p| {
-            p.is_pointer && 
+            p.pointer_depth > 0 && 
             !Self::is_opaque_pointer(&p.ty) &&
             (p.name.contains("buffer") || p.name.contains("data") || p.name.contains("array"))
         });
@@ -404,17 +404,12 @@ mod tests {
 
     #[test]
     fn test_analyze_pointer_without_null_check() {
-        let func = FfiFunction {
-            name: "test_func".to_string(),
-            return_type: "void".to_string(),
-            params: vec![FfiParam {
-                name: "ptr".to_string(),
-                ty: "*const i32".to_string(),
-                is_pointer: true,
-                is_mut: false,
-            }],
-            docs: None,
-        };
+        use crate::test_helpers::*;
+        let func = make_test_function(
+            "test_func",
+            vec![make_ptr_param("ptr", "i32")],
+            "void"
+        );
 
         let issues = SafetyAudit::analyze_function(&func);
         assert!(!issues.is_empty());
@@ -475,3 +470,4 @@ mod tests {
         assert!(markdown.contains("Test mitigation"));
     }
 }
+

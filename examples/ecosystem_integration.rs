@@ -2,10 +2,8 @@
 /// 
 /// This shows how bindings-generat detects library categories and recommends
 /// relevant ecosystem crates from a curated list of 100+ libraries.
-
-use bindings_generat::ecosystem::{EcosystemCrate, LibraryCategory, IntegrationDetector};
+use bindings_generat::ecosystem::{EcosystemCrate, IntegrationDetector};
 use bindings_generat::ffi::FfiInfo;
-
 fn main() {
     println!("🎉 Ecosystem Integration Demo\n");
     println!("bindings-generat supports 100+ ecosystem crates organized in 12 tiers!\n");
@@ -102,29 +100,14 @@ fn show_cargo_toml(crates: &[EcosystemCrate]) {
 }
 
 fn create_math_library_info() -> FfiInfo {
-    use bindings_generat::ffi::{FfiFunction, FfiParam};
+    use bindings_generat::test_helpers::*;
     use std::collections::HashMap;
     
     FfiInfo {
         functions: vec![
-            FfiFunction {
-                name: "matrix_multiply".to_string(),
-                docs: Some("Multiplies two matrices using BLAS".to_string()),
-                params: vec![],
-                return_type: "void".to_string(),
-            },
-            FfiFunction {
-                name: "vector_dot_product".to_string(),
-                docs: Some("Computes dot product of vectors".to_string()),
-                params: vec![],
-                return_type: "double".to_string(),
-            },
-            FfiFunction {
-                name: "solve_linear_system".to_string(),
-                docs: Some("Solves Ax=b using LAPACK".to_string()),
-                params: vec![],
-                return_type: "int".to_string(),
-            },
+            make_test_function("matrix_multiply", vec![], "void"),
+            make_test_function("vector_dot_product", vec![], "double"),
+            make_test_function("solve_linear_system", vec![], "int"),
         ],
         types: vec![],
         enums: vec![],
@@ -132,33 +115,20 @@ fn create_math_library_info() -> FfiInfo {
         opaque_types: vec![],
         dependencies: vec![],
         type_aliases: HashMap::new(),
+        libraries: vec![],
     }
 }
 
 fn create_graphics_library_info() -> FfiInfo {
-    use bindings_generat::ffi::{FfiFunction, FfiParam};
+    use bindings_generat::test_helpers::*;
     use std::collections::HashMap;
     
     FfiInfo {
+        libraries: vec![],
         functions: vec![
-            FfiFunction {
-                name: "create_render_pass".to_string(),
-                docs: Some("Creates a Vulkan render pass".to_string()),
-                params: vec![],
-                return_type: "VkRenderPass".to_string(),
-            },
-            FfiFunction {
-                name: "submit_command_buffer".to_string(),
-                docs: Some("Submits graphics commands".to_string()),
-                params: vec![],
-                return_type: "VkResult".to_string(),
-            },
-            FfiFunction {
-                name: "create_shader_module".to_string(),
-                docs: Some("Loads and compiles shader".to_string()),
-                params: vec![],
-                return_type: "VkShaderModule".to_string(),
-            },
+            make_test_function("create_render_pass", vec![], "VkRenderPass"),
+            make_test_function("submit_command_buffer", vec![], "VkResult"),
+            make_test_function("create_shader_module", vec![], "VkShaderModule"),
         ],
         types: vec![],
         enums: vec![],
@@ -170,29 +140,14 @@ fn create_graphics_library_info() -> FfiInfo {
 }
 
 fn create_network_library_info() -> FfiInfo {
-    use bindings_generat::ffi::{FfiFunction, FfiParam};
+    use bindings_generat::test_helpers::*;
     use std::collections::HashMap;
     
     FfiInfo {
         functions: vec![
-            FfiFunction {
-                name: "http_get_request".to_string(),
-                docs: Some("Sends HTTP GET request".to_string()),
-                params: vec![],
-                return_type: "int".to_string(),
-            },
-            FfiFunction {
-                name: "connect_socket".to_string(),
-                docs: Some("Establishes TCP connection".to_string()),
-                params: vec![],
-                return_type: "int".to_string(),
-            },
-            FfiFunction {
-                name: "send_packet".to_string(),
-                docs: Some("Transmits network packet".to_string()),
-                params: vec![],
-                return_type: "ssize_t".to_string(),
-            },
+            make_test_function("http_get_request", vec![], "int"),
+            make_test_function("connect_socket", vec![], "int"),
+            make_test_function("send_packet", vec![], "ssize_t"),
         ],
         types: vec![],
         enums: vec![],
@@ -200,6 +155,7 @@ fn create_network_library_info() -> FfiInfo {
         opaque_types: vec![],
         dependencies: vec![],
         type_aliases: HashMap::new(),
+        libraries: vec![],
     }
 }
 

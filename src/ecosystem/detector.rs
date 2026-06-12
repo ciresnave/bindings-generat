@@ -286,7 +286,7 @@ impl IntegrationDetector {
             ));
         }
 
-        output.push_str("\n");
+        output.push('\n');
         output
     }
 }
@@ -385,16 +385,16 @@ mod tests {
 
     #[test]
     fn test_category_from_function_names() {
+        use crate::test_helpers::make_test_function;
         let detector = IntegrationDetector::new();
         let mut ffi_info = FfiInfo::default();
 
         // Add functions with "render" in the name
-        ffi_info.functions.push(crate::ffi::FfiFunction {
-            name: "render_frame".to_string(),
-            return_type: "void".to_string(),
-            params: vec![],
-            docs: None,
-        });
+        ffi_info.functions.push(make_test_function(
+            "render_frame",
+            vec![],
+            "void"
+        ));
 
         let category = detector.detect_category(&ffi_info, "testlib");
         assert_eq!(category, LibraryCategory::Graphics);
@@ -402,16 +402,14 @@ mod tests {
 
     #[test]
     fn test_category_from_type_names() {
+        use crate::test_helpers::make_test_type;
         let detector = IntegrationDetector::new();
         let mut ffi_info = FfiInfo::default();
 
         // Add types with "neural" in the name for ML detection
-        ffi_info.types.push(crate::ffi::FfiType {
-            name: "NeuralNetwork".to_string(),
-            is_opaque: true,
-            docs: None,
-            fields: vec![],
-        });
+        let mut ty = make_test_type("NeuralNetwork");
+        ty.is_opaque = true;
+        ffi_info.types.push(ty);
 
         let category = detector.detect_category(&ffi_info, "testlib");
         assert_eq!(category, LibraryCategory::MachineLearning);
@@ -481,12 +479,12 @@ mod tests {
         let mut ffi_info = FfiInfo::default();
 
         // Simulate a library with encryption functions
-        ffi_info.functions.push(crate::ffi::FfiFunction {
-            name: "encrypt_data".to_string(),
-            return_type: "int".to_string(),
-            params: vec![],
-            docs: None,
-        });
+        use crate::test_helpers::make_test_function;
+        ffi_info.functions.push(make_test_function(
+            "encrypt_data",
+            vec![],
+            "int"
+        ));
 
         let category = detector.detect_category(&ffi_info, "testlib");
         assert_eq!(category, LibraryCategory::Cryptography);
@@ -498,12 +496,10 @@ mod tests {
         let mut ffi_info = FfiInfo::default();
 
         // Simulate a library with matrix types
-        ffi_info.types.push(crate::ffi::FfiType {
-            name: "Matrix".to_string(),
-            is_opaque: true,
-            docs: None,
-            fields: vec![],
-        });
+        use crate::test_helpers::make_test_type;
+        let mut ty = make_test_type("Matrix");
+        ty.is_opaque = true;
+        ffi_info.types.push(ty);
 
         let category = detector.detect_category(&ffi_info, "testlib");
         assert_eq!(category, LibraryCategory::Mathematics);
@@ -515,12 +511,12 @@ mod tests {
         let mut ffi_info = FfiInfo::default();
 
         // Simulate a library with shader functions
-        ffi_info.functions.push(crate::ffi::FfiFunction {
-            name: "compile_shader".to_string(),
-            return_type: "int".to_string(),
-            params: vec![],
-            docs: None,
-        });
+        use crate::test_helpers::make_test_function;
+        ffi_info.functions.push(make_test_function(
+            "compile_shader",
+            vec![],
+            "int"
+        ));
 
         let category = detector.detect_category(&ffi_info, "testlib");
         assert_eq!(category, LibraryCategory::Graphics);
@@ -532,12 +528,12 @@ mod tests {
         let mut ffi_info = FfiInfo::default();
 
         // Simulate a library with neural network functions
-        ffi_info.functions.push(crate::ffi::FfiFunction {
-            name: "neural_forward".to_string(),
-            return_type: "void".to_string(),
-            params: vec![],
-            docs: None,
-        });
+        use crate::test_helpers::make_test_function;
+        ffi_info.functions.push(make_test_function(
+            "neural_forward",
+            vec![],
+            "void"
+        ));
 
         let category = detector.detect_category(&ffi_info, "testlib");
         assert_eq!(category, LibraryCategory::MachineLearning);
@@ -549,12 +545,12 @@ mod tests {
         let mut ffi_info = FfiInfo::default();
 
         // Simulate a library with socket functions
-        ffi_info.functions.push(crate::ffi::FfiFunction {
-            name: "socket_connect".to_string(),
-            return_type: "int".to_string(),
-            params: vec![],
-            docs: None,
-        });
+        use crate::test_helpers::make_test_function;
+        ffi_info.functions.push(make_test_function(
+            "socket_connect",
+            vec![],
+            "int"
+        ));
 
         let category = detector.detect_category(&ffi_info, "testlib");
         assert_eq!(category, LibraryCategory::Networking);
@@ -621,3 +617,4 @@ mod tests {
         assert!(!integration.standard_crates.is_empty());
     }
 }
+

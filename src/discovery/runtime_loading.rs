@@ -3,7 +3,6 @@
 //! This module integrates the runtime loader template into the generation workflow,
 //! implements download/install automation, and handles user consent.
 
-use crate::database::LibraryDatabase;
 use anyhow::Result;
 use std::path::PathBuf;
 
@@ -12,6 +11,9 @@ use std::path::PathBuf;
 pub struct RuntimeLoadingConfig {
     /// Library name to load
     pub library_name: String,
+
+    /// Expected library version (for verification)
+    pub expected_version: Option<String>,
 
     /// Symbols that must be loaded
     pub required_symbols: Vec<String>,
@@ -30,6 +32,7 @@ impl Default for RuntimeLoadingConfig {
     fn default() -> Self {
         Self {
             library_name: String::new(),
+            expected_version: None,
             required_symbols: Vec::new(),
             require_consent: true,
             offline_mode: false,
@@ -41,13 +44,13 @@ impl Default for RuntimeLoadingConfig {
 /// Runtime loader generator
 pub struct RuntimeLoaderGenerator {
     config: RuntimeLoadingConfig,
-    database: LibraryDatabase,
+    // Note: LibraryDatabase will be added when download URL resolution is implemented
 }
 
 impl RuntimeLoaderGenerator {
     /// Create a new runtime loader generator
-    pub fn new(config: RuntimeLoadingConfig, database: LibraryDatabase) -> Self {
-        Self { config, database }
+    pub fn new(config: RuntimeLoadingConfig) -> Self {
+        Self { config }
     }
 
     /// Generate complete loader.rs with download/install automation
@@ -72,12 +75,20 @@ impl RuntimeLoaderGenerator {
         );
 
         // Configuration struct - must be included in generated code
+        let version_init = if let Some(ref ver) = self.config.expected_version {
+            format!("            expected_version: Some(\"{}\".to_string()),\n", ver)
+        } else {
+            "            expected_version: None,\n".to_string()
+        };
+
         loader.push_str(&format!(
             "/// Configuration for runtime library loading\n\
              #[derive(Debug, Clone)]\n\
              pub struct RuntimeLoadingConfig {{\n\
              /// Library name to load\n\
              pub library_name: String,\n\
+             /// Expected library version\n\
+             pub expected_version: Option<String>,\n\
              /// Symbols that must be loaded\n\
              pub required_symbols: Vec<String>,\n\
              /// Whether to prompt user for consent before downloading\n\
@@ -91,6 +102,7 @@ impl RuntimeLoaderGenerator {
              fn default() -> Self {{\n\
              Self {{\n\
              library_name: String::from(\"{}\"),\n\
+{}\
              required_symbols: Vec::new(),\n\
              require_consent: true,\n\
              offline_mode: false,\n\
@@ -98,45 +110,102 @@ impl RuntimeLoaderGenerator {
              }}\n\
              }}\n\
              }}\n\n",
-            self.config.library_name
+            self.config.library_name,
+            version_init
         ));
 
         // Add discovery module reference
         loader.push_str(
             "/// Library discovery - finds library in system paths\n\
              mod discovery {\n\
-             use std::path::{PathBuf};\n\n\
-             /// Find library in system paths\n\
-             pub fn find_library(lib_name: &str, _custom_paths: &[PathBuf]) -> Option<PathBuf> {\n\
-             // Try system library search on Unix\n\
+             use std::path::{Path, PathBuf};\n\n\
+             /// Find library in custom paths and system paths\n\
+             pub fn find_library(lib_name: &str, custom_paths: &[PathBuf]) -> Option<PathBuf> {\n\
+             // 1. Try custom paths first (supports glob patterns)\n\
+             for custom_path in custom_paths {\n\
+             if let Some(found) = try_find_in_path(lib_name, custom_path) {\n\
+             return Some(found);\n\
+             }\n\
+             \n\
+             // Also try glob expansion\n\
+             if let Ok(entries) = glob::glob(&custom_path.to_string_lossy()) {\n\
+             for entry in entries.filter_map(Result::ok) {\n\
+             if entry.is_dir() {\n\
+             if let Some(found) = try_find_in_path(lib_name, &entry) {\n\
+             return Some(found);\n\
+             }\n\
+             }\n\
+             }\n\
+             }\n\
+             }\n\n\
+             // 2. Try system library search on Unix\n\
              #[cfg(unix)]\n\
              {\n\
-             let lib_filename = format!(\"lib{}.so\", lib_name);\n\
              let search_paths = [\n\
              \"/usr/lib\",\n\
              \"/usr/local/lib\",\n\
              \"/usr/lib/x86_64-linux-gnu\",\n\
+             \"/lib\",\n\
+             \"/lib64\",\n\
              ];\n\
              for dir in &search_paths {\n\
-             let path = PathBuf::from(dir).join(&lib_filename);\n\
-             if path.exists() {\n\
-             return Some(path);\n\
+             if let Some(found) = try_find_in_path(lib_name, Path::new(dir)) {\n\
+             return Some(found);\n\
              }\n\
              }\n\
              }\n\n\
-             // Try system library search on Windows\n\
+             // 2. Try system library search on Windows\n\
              #[cfg(windows)]\n\
              {\n\
-             let lib_filename = format!(\"{}.dll\", lib_name);\n\
              let search_paths = [\n\
              std::env::var(\"SystemRoot\").unwrap_or_default() + \"\\\\System32\",\n\
+             std::env::var(\"SystemRoot\").unwrap_or_default() + \"\\\\SysWOW64\",\n\
              std::env::var(\"ProgramFiles\").unwrap_or_default(),\n\
              ];\n\
              for dir in &search_paths {\n\
-             let path = PathBuf::from(dir).join(&lib_filename);\n\
+             if let Some(found) = try_find_in_path(lib_name, Path::new(&dir)) {\n\
+             return Some(found);\n\
+             }\n\
+             }\n\
+             }\n\n\
+             // 2. Try system library search on macOS\n\
+             #[cfg(target_os = \"macos\")]\n\
+             {\n\
+             let search_paths = [\n\
+             \"/usr/lib\",\n\
+             \"/usr/local/lib\",\n\
+             \"/opt/homebrew/lib\",\n\
+             \"/opt/local/lib\",\n\
+             ];\n\
+             for dir in &search_paths {\n\
+             if let Some(found) = try_find_in_path(lib_name, Path::new(dir)) {\n\
+             return Some(found);\n\
+             }\n\
+             }\n\
+             }\n\n\
+             None\n\
+             }\n\n\
+             /// Try to find library in a specific directory\n\
+             fn try_find_in_path(lib_name: &str, dir: &Path) -> Option<PathBuf> {\n\
+             if !dir.exists() || !dir.is_dir() {\n\
+             return None;\n\
+             }\n\n\
+             // Try different library name variants\n\
+             let variants = [\n\
+             lib_name.to_string(),\n\
+             #[cfg(unix)]\n\
+             format!(\"lib{}.so\", lib_name),\n\
+             #[cfg(unix)]\n\
+             format!(\"lib{}.so.1\", lib_name),\n\
+             #[cfg(windows)]\n\
+             format!(\"{}.dll\", lib_name),\n\
+             #[cfg(target_os = \"macos\")]\n\
+             format!(\"lib{}.dylib\", lib_name),\n\
+             ];\n\n\
+             for variant in &variants {\n\
+             let path = dir.join(variant);\n\
              if path.exists() {\n\
              return Some(path);\n\
-             }\n\
              }\n\
              }\n\n\
              None\n\
@@ -205,6 +274,11 @@ impl RuntimeLoaderGenerator {
              // Verify required symbols\n\
              Self::verify_symbols(&library, &config.required_symbols)?;\n\
              \n\
+             // Verify version if specified\n\
+             if let Some(ref expected_ver) = config.expected_version {{\n\
+             Self::verify_version(&library, expected_ver)?;\n\
+             }}\n\
+             \n\
              Ok(Self {{\n\
              library: Arc::new(library),\n\
              }})\n\
@@ -226,6 +300,41 @@ impl RuntimeLoaderGenerator {
              .with_context(|| format!(\"Required symbol '{}' not found\", symbol))?;\n\
              }\n\
              }\n\
+             Ok(())\n\
+             }\n\n\
+             /// Verify library version matches expected version\n\
+             fn verify_version(library: &Library, expected: &str) -> Result<()> {\n\
+             // Try common version symbols/functions\n\
+             let version_symbols: &[&[u8]] = &[\n\
+             b\"version\\0\",\n\
+             b\"get_version\\0\",\n\
+             b\"VERSION\\0\",\n\
+             ];\n\
+             \n\
+             for symbol_name in version_symbols {\n\
+             if let Ok(version_fn) = unsafe { library.get::<extern \"C\" fn() -> *const i8>(*symbol_name) } {\n\
+             let actual_version = unsafe {\n\
+             let ptr = version_fn();\n\
+             if !ptr.is_null() {\n\
+             std::ffi::CStr::from_ptr(ptr).to_string_lossy().to_string()\n\
+             } else {\n\
+             continue;\n\
+             }\n\
+             };\n\
+             \n\
+             if !actual_version.starts_with(expected) {\n\
+             eprintln!(\"⚠️  Warning: Library version mismatch\");\n\
+             eprintln!(\"   Expected: {}\", expected);\n\
+             eprintln!(\"   Found:    {}\", actual_version);\n\
+             eprintln!(\"   Proceeding anyway, but behavior may be unexpected.\");\n\
+             }\n\
+             return Ok(());\n\
+             }\n\
+             }\n\
+             \n\
+             // If no version function found, just warn\n\
+             eprintln!(\"⚠️  Warning: Could not verify library version (no version symbol found)\");\n\
+             eprintln!(\"   Expected: {}\", expected);\n\
              Ok(())\n\
              }\n\n",
         );
@@ -258,17 +367,62 @@ impl RuntimeLoaderGenerator {
              }\n\
              }\n\
              \n\
-             // TODO: Implement actual download logic\n\
-             // This will:\n\
-             // 1. Query database for download URLs\n\
-             // 2. Download library for current platform\n\
-             // 3. Verify checksum\n\
-             // 4. Extract to cache directory\n\
-             // 5. Return path to library file\n\
+             let cache_dir = Self::get_cache_dir()?;\n\
+             let download_url = Self::get_download_url_for_platform(&config.library_name)?;\n\
+             let filename = download_url.split('/').last().unwrap_or(\"library.so\");\n\
+             let cached_path = cache_dir.join(filename);\n\
              \n\
-             eprintln!(\"Warning: Automatic download not yet implemented\");\n\
-             bail!(\"Library '{}' not found and automatic download not implemented\",\n\
-             config.library_name)\n\
+             // Check if already cached (offline fallback)\n\
+             if cached_path.exists() {\n\
+             eprintln!(\"Using cached library: {}\", cached_path.display());\n\
+             return Ok(cached_path);\n\
+             }\n\
+             \n\
+             if config.offline_mode {\n\
+             bail!(\"Library not cached and offline mode enabled\");\n\
+             }\n\
+             \n\
+             // Download to temp file first (for cleanup on failure)\n\
+             let temp_path = cache_dir.join(format!(\"{}.tmp\", filename));\n\
+             Self::download_file(&download_url, &temp_path)?;\n\
+             \n\
+             // Move to final location on success\n\
+             std::fs::rename(&temp_path, &cached_path)?;\n\
+             \n\
+             Ok(cached_path)\n\
+             }\n\
+             \n\
+             fn get_cache_dir() -> Result<PathBuf> {\n\
+             let cache_dir = dirs::cache_dir()\n\
+             .unwrap_or_else(|| std::env::temp_dir())\n\
+             .join(\"bindings-generat-libs\");\n\
+             std::fs::create_dir_all(&cache_dir)?;\n\
+             Ok(cache_dir)\n\
+             }\n\
+             \n\
+             fn get_download_url_for_platform(lib_name: &str) -> Result<String> {\n\
+             // Platform-specific library filename\n\
+             #[cfg(target_os = \"linux\")]\n\
+             let platform = \"linux-x86_64\";\n\
+             #[cfg(target_os = \"windows\")]\n\
+             let platform = \"windows-x86_64\";\n\
+             #[cfg(target_os = \"macos\")]\n\
+             let platform = \"macos-x86_64\";\n\
+             \n\
+             // TODO: Query actual database or registry for URLs\n\
+             // For now, return error\n\
+             bail!(\"No download URL configured for {} on {}\", lib_name, platform)\n\
+             }\n\
+             \n\
+             fn download_file(url: &str, dest: &PathBuf) -> Result<()> {\n\
+             use std::io::Write;\n\
+             \n\
+             // Simple download implementation without dependencies\n\
+             // In production, you might want to use reqwest or similar\n\
+             eprintln!(\"Downloading: {}\", url);\n\
+             \n\
+             // This is a placeholder - actual implementation would use HTTP client\n\
+             bail!(\"HTTP download not implemented - please install library manually\")\n\
              }\n\
              }\n\n",
         );
@@ -317,8 +471,7 @@ mod tests {
             library_name: "testlib".to_string(),
             ..Default::default()
         };
-        let db = LibraryDatabase::load_embedded().unwrap();
-        let generator = RuntimeLoaderGenerator::new(config, db);
+        let generator = RuntimeLoaderGenerator::new(config);
 
         let struct_code = generator.generate_loader_struct();
         assert!(struct_code.contains("RuntimeLoader"));

@@ -1,0 +1,10 @@
+[SERVER] Starting HTTP server thread...
+[SERVER] Attempting to bind to 0.0.0.0:8080...
+[SERVER] ✓ Successfully bound to 0.0.0.0:8080
+[SERVER] Listening for incoming connections...
+[SERVER] Accepted new connection
+[SERVER] Received 159 bytes
+[SERVER] Request line: GET / HTTP/1.1
+[SERVER] Serving dashboard HTML
+[SERVER] Response written, 5185 bytes
+[SERVER] Response flushed successfully

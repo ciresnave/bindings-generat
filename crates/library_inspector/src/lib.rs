@@ -65,7 +65,6 @@ pub struct CoverageReport {
     pub matched: Vec<String>,
     pub missing: Vec<String>,
 }
-/// Per-export metadata discovered in a library/binary.
 
 /// Compute sha256 hex of bytes
 fn sha256_hex(data: &[u8]) -> String {
@@ -85,7 +84,7 @@ fn detect_format(data: &[u8]) -> String {
     } else if data.len() >= 8 && &data[0..8] == b"!<arch>\n" {
         "ar".to_string()
     } else if data.len() >= 4
-        && (&data[0..4] == [0xca, 0xfe, 0xba, 0xbe] || &data[0..4] == [0xfe, 0xed, 0xfa, 0xcf])
+        && (data[0..4] == [0xca, 0xfe, 0xba, 0xbe] || data[0..4] == [0xfe, 0xed, 0xfa, 0xcf])
     {
         "mach".to_string()
     } else {
@@ -129,8 +128,8 @@ fn normalize_symbol(s: &str) -> String {
 
     // Try to demangle C++/MSVC names — if demangling succeeds, simplify the demangled
     // Try MSVC demangling for names starting with '?' which is common for MSVC
-    if name.starts_with('?') || name.starts_with("??") {
-        if let Ok(demangled) = undname::demangle(&name, UndnameFlags::default()) {
+    if (name.starts_with('?') || name.starts_with("??"))
+        && let Ok(demangled) = undname::demangle(&name, UndnameFlags::default()) {
             let dem = demangled.trim();
             if let Some(paren_idx) = dem.find('(') {
                 let before = &dem[..paren_idx].trim();
@@ -142,11 +141,10 @@ fn normalize_symbol(s: &str) -> String {
             }
             return dem.to_string();
         }
-    }
 
     // Try to demangle Itanium-style / gcc/clang C++ mangled names
-    if let Ok(sym) = CppSymbol::new(&name) {
-        if let Ok(demangled) = sym.demangle() {
+    if let Ok(sym) = CppSymbol::new(&name)
+        && let Ok(demangled) = sym.demangle() {
             // demangled might include return type and parameter list; strip parameters
             let dem = demangled.trim();
             if let Some(paren_idx) = dem.find('(') {
@@ -162,13 +160,12 @@ fn normalize_symbol(s: &str) -> String {
 
             return dem.to_string();
         }
-    }
 
     name
 }
 
 /// Very small AR archive member parser. Yields (name, bytes) for each member.
-fn parse_ar_members<'a>(data: &'a [u8]) -> Vec<(String, &'a [u8])> {
+fn parse_ar_members(data: &[u8]) -> Vec<(String, &[u8])> {
     let mut out = Vec::new();
     if data.len() < 8 || &data[0..8] != b"!<arch>\n" {
         return out;
@@ -218,28 +215,22 @@ fn find_ascii_strings_with_suffix(data: &[u8], suffix: &str) -> Vec<String> {
     for &b in data.iter() {
         if (0x20..=0x7e).contains(&b) {
             buf.push(b);
-        } else {
-            if !buf.is_empty() {
-                if let Ok(s) = std::str::from_utf8(&buf) {
-                    if s.to_ascii_lowercase()
-                        .ends_with(&suffix.to_ascii_lowercase())
-                    {
-                        out.push(s.to_string());
-                    }
-                }
-                buf.clear();
-            }
+        } else if !buf.is_empty()
+            && let Ok(s) = std::str::from_utf8(&buf)
+            && s.to_ascii_lowercase()
+                .ends_with(&suffix.to_ascii_lowercase())
+        {
+            out.push(s.to_string());
+            buf.clear();
         }
     }
     // tail
-    if !buf.is_empty() {
-        if let Ok(s) = std::str::from_utf8(&buf) {
-            if s.to_ascii_lowercase()
-                .ends_with(&suffix.to_ascii_lowercase())
-            {
-                out.push(s.to_string());
-            }
-        }
+    if !buf.is_empty()
+        && let Ok(s) = std::str::from_utf8(&buf)
+        && s.to_ascii_lowercase()
+            .ends_with(&suffix.to_ascii_lowercase())
+    {
+        out.push(s.to_string());
     }
     out
 }
@@ -259,12 +250,11 @@ fn normalize_dll_name(s: &str) -> String {
     // Trim again and remove any trailing path separators
     let t = t
         .trim()
-        .trim_end_matches(|c| c == '/' || c == '\\')
+        .trim_end_matches(['/', '\\'])
         .to_string();
 
     // Finally, collapse internal repeated spaces and return
-    let collapsed = t.split_whitespace().collect::<Vec<_>>().join(" ");
-    collapsed
+    t.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// Convert a goblin `Reexport` debug representation into a compact readable string when possible.
@@ -272,12 +262,11 @@ fn reexport_readable<T: std::fmt::Debug>(r: &Option<T>) -> Option<String> {
     if let Some(v) = r {
         let s = format!("{:?}", v);
         // try to extract first quoted substring
-        if let Some(first_quote) = s.find('"') {
-            if let Some(second_quote_rel) = s[first_quote + 1..].find('"') {
+        if let Some(first_quote) = s.find('"')
+            && let Some(second_quote_rel) = s[first_quote + 1..].find('"') {
                 let extracted = &s[first_quote + 1..first_quote + 1 + second_quote_rel];
                 return Some(extracted.to_string());
             }
-        }
         // fallback to the plain debug string
         Some(s)
     } else {
@@ -288,7 +277,9 @@ fn reexport_readable<T: std::fmt::Debug>(r: &Option<T>) -> Option<String> {
 /// Parse a potential COFF object member (from a .lib archive) and
 /// extract an optional DLL hint plus any imported symbol names present
 /// in the object's symbol table or sections.
-fn parse_coff_import_member(data: &[u8]) -> Option<(Option<String>, Vec<(String, String)>)> {
+type CoffImportResult = Option<(Option<String>, Vec<(String, String)>)>;
+
+fn parse_coff_import_member(data: &[u8]) -> CoffImportResult {
     if let Ok(obj) = object::File::parse(data) {
         let mut dll_hint: Option<String> = None;
         // pairs of (raw_name, normalized_name)
@@ -360,7 +351,7 @@ fn parse_coff_import_member(data: &[u8]) -> Option<(Option<String>, Vec<(String,
 
                 // If a raw symbol literally contains a dll name (rare), capture it
                 if name.to_ascii_lowercase().ends_with(".dll") && dll_hint.is_none() {
-                    let n = normalize_dll_name(&name);
+                    let n = normalize_dll_name(name);
                     if !n.is_empty() {
                         dll_hint = Some(n);
                     }
@@ -372,7 +363,7 @@ fn parse_coff_import_member(data: &[u8]) -> Option<(Option<String>, Vec<(String,
         // Also scan section data for ASCII strings ending in `.dll`
         for section in obj.sections() {
             if let Ok(secdata) = section.data() {
-                for cand in find_ascii_strings_with_suffix(&secdata, ".dll") {
+                for cand in find_ascii_strings_with_suffix(secdata, ".dll") {
                     if dll_hint.is_none() {
                         let n = normalize_dll_name(&cand);
                         if !n.is_empty() {
@@ -446,30 +437,27 @@ fn try_inspect_referenced_dlls(
             if seen.contains(&canonical) {
                 continue;
             }
-            if let Ok(bytes) = std::fs::read(&canonical) {
-                if let Ok(obj) = object::File::parse(&*bytes) {
+            if let Ok(bytes) = std::fs::read(&canonical)
+                && let Ok(obj) = object::File::parse(&*bytes) {
                     for sym in obj.dynamic_symbols() {
-                        if let Ok(name) = sym.name() {
-                            if !name.is_empty() {
-                                let s = normalize_symbol(&name);
+                        if let Ok(name) = sym.name()
+                            && !name.is_empty() {
+                                let s = normalize_symbol(name);
                                 if !s.is_empty() {
                                     set.insert(s);
                                 }
                             }
-                        }
                     }
                     for sym in obj.symbols() {
-                        if let Ok(name) = sym.name() {
-                            if !name.is_empty() {
-                                let s = normalize_symbol(&name);
+                        if let Ok(name) = sym.name()
+                            && !name.is_empty() {
+                                let s = normalize_symbol(name);
                                 if !s.is_empty() {
                                     set.insert(s);
                                 }
                             }
-                        }
                     }
                 }
-            }
             seen.insert(canonical);
         }
     }
@@ -490,30 +478,27 @@ fn try_inspect_referenced_dlls(
     if let Some(found) = search_for_file_within(maybe_root, &primary_name, 4) {
         let canonical = found.canonicalize().unwrap_or(found.clone());
         if !seen.contains(&canonical) {
-            if let Ok(bytes) = std::fs::read(&canonical) {
-                if let Ok(obj) = object::File::parse(&*bytes) {
+            if let Ok(bytes) = std::fs::read(&canonical)
+                && let Ok(obj) = object::File::parse(&*bytes) {
                     for sym in obj.dynamic_symbols() {
-                        if let Ok(name) = sym.name() {
-                            if !name.is_empty() {
-                                let s = normalize_symbol(&name);
+                        if let Ok(name) = sym.name()
+                            && !name.is_empty() {
+                                let s = normalize_symbol(name);
                                 if !s.is_empty() {
                                     set.insert(s);
                                 }
                             }
-                        }
                     }
                     for sym in obj.symbols() {
-                        if let Ok(name) = sym.name() {
-                            if !name.is_empty() {
-                                let s = normalize_symbol(&name);
+                        if let Ok(name) = sym.name()
+                            && !name.is_empty() {
+                                let s = normalize_symbol(name);
                                 if !s.is_empty() {
                                     set.insert(s);
                                 }
                             }
-                        }
                     }
                 }
-            }
             seen.insert(canonical);
         }
     }
@@ -536,11 +521,10 @@ fn search_for_file_within(
             for entry in rd.flatten() {
                 let p = entry.path();
                 if p.is_file() {
-                    if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
-                        if name.eq_ignore_ascii_case(filename) {
+                    if let Some(name) = p.file_name().and_then(|n| n.to_str())
+                        && name.eq_ignore_ascii_case(filename) {
                             return Some(p);
                         }
-                    }
                 } else if p.is_dir() {
                     q.push_back((p, depth + 1));
                 }
@@ -570,7 +554,7 @@ fn try_dumpbin_exports(path: &std::path::Path) -> Option<Vec<String>> {
         }
         // heuristic: last token on the line is likely the name
         let parts: Vec<&str> = trimmed.split_whitespace().collect();
-        if parts.len() >= 1 {
+        if !parts.is_empty() {
             let last = parts.last().unwrap().to_string();
             // skip lines that look like headers or numeric-only
             if last.chars().any(|c| c.is_ascii_alphabetic()) {
@@ -647,80 +631,74 @@ pub fn inspect_library<P: AsRef<std::path::Path>>(path: P) -> Result<LibraryInsp
 
         // collect dynamic symbols first
         for sym in obj.dynamic_symbols() {
-            if let Ok(name) = sym.name() {
-                if !name.is_empty() {
+            if let Ok(name) = sym.name()
+                && !name.is_empty() {
                     raw_set.insert(name.to_string());
                     symbol_kind_map
                         .entry(name.to_string())
                         .or_insert(sym.kind());
-                    let s = normalize_symbol(&name);
+                    let s = normalize_symbol(name);
                     if !s.is_empty() {
                         set.insert(s);
                     }
                 }
-            }
         }
 
         // fallback to all symbols
         for sym in obj.symbols() {
-            if let Ok(name) = sym.name() {
-                if !name.is_empty() {
+            if let Ok(name) = sym.name()
+                && !name.is_empty() {
                     raw_set.insert(name.to_string());
                     symbol_kind_map
                         .entry(name.to_string())
                         .or_insert(sym.kind());
-                    let s = normalize_symbol(&name);
+                    let s = normalize_symbol(name);
                     if !s.is_empty() {
                         set.insert(s);
                     }
                 }
-            }
         }
     }
 
     // Try to parse PE export directory with goblin to capture ordinals and forwarders
-    if format == "pe" {
-        if let Ok(gob) = GoblinObject::parse(&data) {
-            if let GoblinObject::PE(pe) = gob {
-                // Compute ordinals using goblin's ExportData when available.
-                for (i, exp) in pe.exports.iter().enumerate() {
-                    let ordinal = Some(compute_export_ordinal(pe.export_data.as_ref(), i));
-                    if let Some(name) = exp.name.as_ref() {
-                        raw_set.insert(name.to_string());
-                        let s = normalize_symbol(name);
-                        if !s.is_empty() {
-                            set.insert(s);
-                        }
-                        let fwd = reexport_readable(&exp.reexport);
-                        goblin_export_map.insert(name.to_string(), (ordinal, fwd));
-                    } else if exp.reexport.is_some() {
-                        // export forwarded without name; record forwarder for diagnostics
-                        let fwd = reexport_readable(&exp.reexport);
-                        goblin_export_map.insert(format!("#rva:{}", exp.rva), (ordinal, fwd));
+    if format == "pe"
+        && let Ok(gob) = GoblinObject::parse(&data)
+        && let GoblinObject::PE(pe) = gob {
+            // Compute ordinals using goblin's ExportData when available.
+            for (i, exp) in pe.exports.iter().enumerate() {
+                let ordinal = Some(compute_export_ordinal(pe.export_data.as_ref(), i));
+                if let Some(name) = exp.name.as_ref() {
+                    raw_set.insert(name.to_string());
+                    let s = normalize_symbol(name);
+                    if !s.is_empty() {
+                        set.insert(s);
                     }
+                    let fwd = reexport_readable(&exp.reexport);
+                    goblin_export_map.insert(name.to_string(), (ordinal, fwd));
+                } else if exp.reexport.is_some() {
+                    // export forwarded without name; record forwarder for diagnostics
+                    let fwd = reexport_readable(&exp.reexport);
+                    goblin_export_map.insert(format!("#rva:{}", exp.rva), (ordinal, fwd));
                 }
             }
         }
-    }
 
     // If object parsing didn't yield any symbols, attempt goblin fallbacks
     if set.is_empty() {
         // If PE, try goblin::pe to read export directory
-        if format == "pe" {
-            if let Ok(gob) = GoblinObject::parse(&data) {
-                if let GoblinObject::PE(pe) = gob {
-                    // try to read export names if present
-                    for exp in pe.exports.iter() {
-                        if let Some(name) = exp.name.as_ref() {
-                            let s = normalize_symbol(name);
-                            if !s.is_empty() {
-                                set.insert(s);
-                            }
+        if format == "pe"
+            && let Ok(gob) = GoblinObject::parse(&data)
+            && let GoblinObject::PE(pe) = gob {
+                // try to read export names if present
+                for exp in pe.exports.iter() {
+                    if let Some(name) = exp.name.as_ref() {
+                        let s = normalize_symbol(name);
+                        if !s.is_empty() {
+                            set.insert(s);
                         }
                     }
                 }
             }
-        }
 
         // If archive (.lib / ar) try a simple ar parser to extract members
         if format == "ar" {
@@ -788,32 +766,30 @@ pub fn inspect_library<P: AsRef<std::path::Path>>(path: P) -> Result<LibraryInsp
                         arch = format!("{:?}", inner.architecture());
                     }
                     for sym in inner.dynamic_symbols() {
-                        if let Ok(name) = sym.name() {
-                            if !name.is_empty() {
+                        if let Ok(name) = sym.name()
+                            && !name.is_empty() {
                                 raw_set.insert(name.to_string());
                                 symbol_kind_map
                                     .entry(name.to_string())
                                     .or_insert(sym.kind());
-                                let s = normalize_symbol(&name);
+                                let s = normalize_symbol(name);
                                 if !s.is_empty() {
                                     set.insert(s);
                                 }
                             }
-                        }
                     }
                     for sym in inner.symbols() {
-                        if let Ok(name) = sym.name() {
-                            if !name.is_empty() {
+                        if let Ok(name) = sym.name()
+                            && !name.is_empty() {
                                 raw_set.insert(name.to_string());
                                 symbol_kind_map
                                     .entry(name.to_string())
                                     .or_insert(sym.kind());
-                                let s = normalize_symbol(&name);
+                                let s = normalize_symbol(name);
                                 if !s.is_empty() {
                                     set.insert(s);
                                 }
                             }
-                        }
                     }
                 }
             }
@@ -821,8 +797,8 @@ pub fn inspect_library<P: AsRef<std::path::Path>>(path: P) -> Result<LibraryInsp
     }
 
     // Final fallback: use dumpbin.exe on Windows for PE files when available
-    if set.is_empty() && format == "pe" {
-        if let Some(exts) = try_dumpbin_exports(&path) {
+    if set.is_empty() && format == "pe"
+        && let Some(exts) = try_dumpbin_exports(&path) {
             for name in exts {
                 let s = normalize_symbol(&name);
                 if !s.is_empty() {
@@ -830,7 +806,6 @@ pub fn inspect_library<P: AsRef<std::path::Path>>(path: P) -> Result<LibraryInsp
                 }
             }
         }
-    }
 
     let mut symbols: Vec<String> = set
         .into_iter()
@@ -952,11 +927,10 @@ pub fn inspect_library<P: AsRef<std::path::Path>>(path: P) -> Result<LibraryInsp
                     candidates.push(trimmed);
                 }
             }
-            if let Some(dem) = &demangled {
-                if !candidates.contains(dem) {
+            if let Some(dem) = &demangled
+                && !candidates.contains(dem) {
                     candidates.push(dem.clone());
                 }
-            }
             if let Some(ord) = ordinal {
                 candidates.push(format!("ordinal:{}", ord));
             }

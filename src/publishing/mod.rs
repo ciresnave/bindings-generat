@@ -7,6 +7,7 @@
 //! - cargo publish automation
 //! - Interactive publishing wizard
 
+pub mod ci_generator;
 pub mod wizard;
 
 use anyhow::{anyhow, Context, Result};
@@ -298,104 +299,62 @@ impl Publisher {
 
     /// Setup CI/CD workflows
     fn setup_ci_workflows(&self) -> Result<()> {
-        let workflows_dir = self.config.crate_dir.join(".github").join("workflows");
-        fs::create_dir_all(&workflows_dir)
-            .context("Failed to create .github/workflows directory")?;
-
-        // Create CI workflow
-        let ci_workflow = self.generate_ci_workflow();
-        let ci_path = workflows_dir.join("ci.yml");
-        fs::write(&ci_path, ci_workflow)
+        use crate::publishing::ci_generator::write_ci_workflow;
+        
+        // Check if crate has tests
+        let has_tests = self.config.crate_dir.join("tests").exists()
+            || self.has_test_modules()?;
+        
+        let crate_name = self.get_crate_name()?;
+        
+        write_ci_workflow(&self.config.crate_dir, &crate_name, has_tests)
             .context("Failed to write CI workflow")?;
 
         info!("Created .github/workflows/ci.yml");
 
         Ok(())
     }
-
-    /// Generate CI workflow content
-    fn generate_ci_workflow(&self) -> String {
-        r#"name: CI
-
-on:
-  push:
-    branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
-
-env:
-  CARGO_TERM_COLOR: always
-
-jobs:
-  test:
-    name: Test
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        rust: [stable, beta]
     
-    steps:
-    - uses: actions/checkout@v4
-    
-    - name: Install Rust
-      uses: dtolnay/rust-toolchain@master
-      with:
-        toolchain: ${{ matrix.rust }}
-    
-    - name: Cache cargo registry
-      uses: actions/cache@v4
-      with:
-        path: ~/.cargo/registry
-        key: ${{ runner.os }}-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
-    
-    - name: Cache cargo index
-      uses: actions/cache@v4
-      with:
-        path: ~/.cargo/git
-        key: ${{ runner.os }}-cargo-git-${{ hashFiles('**/Cargo.lock') }}
-    
-    - name: Cache cargo build
-      uses: actions/cache@v4
-      with:
-        path: target
-        key: ${{ runner.os }}-cargo-build-target-${{ hashFiles('**/Cargo.lock') }}
-    
-    - name: Check formatting
-      run: cargo fmt --all -- --check
-      if: matrix.rust == 'stable'
-    
-    - name: Run clippy
-      run: cargo clippy --all-targets --all-features -- -D warnings
-      if: matrix.rust == 'stable'
-    
-    - name: Build
-      run: cargo build --verbose
-    
-    - name: Run tests
-      run: cargo test --verbose
-
-  build-release:
-    name: Build Release
-    runs-on: ubuntu-latest
-    
-    steps:
-    - uses: actions/checkout@v4
-    
-    - name: Install Rust
-      uses: dtolnay/rust-toolchain@stable
-    
-    - name: Build release
-      run: cargo build --release --verbose
-    
-    - name: Check package
-      run: cargo package --verbose
-"#.to_string()
+    /// Check if src/ directory contains test modules
+    fn has_test_modules(&self) -> Result<bool> {
+        let src_dir = self.config.crate_dir.join("src");
+        if !src_dir.exists() {
+            return Ok(false);
+        }
+        
+        // Check for #[cfg(test)] modules in Rust files
+        for entry in fs::read_dir(src_dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            
+            if path.extension().and_then(|s| s.to_str()) == Some("rs") {
+                if let Ok(content) = fs::read_to_string(&path) {
+                    if content.contains("#[cfg(test)]") || content.contains("#[test]") {
+                        return Ok(true);
+                    }
+                }
+            }
+        }
+        
+        Ok(false)
     }
 
+    /// Get crate name from Cargo.toml
+    fn get_crate_name(&self) -> Result<String> {
+        let cargo_toml_path = self.config.crate_dir.join("Cargo.toml");
+        let content = fs::read_to_string(&cargo_toml_path)?;
+        let manifest: toml::Value = toml::from_str(&content)?;
+
+        manifest
+            .get("package")
+            .and_then(|p| p.get("name"))
+            .and_then(|n| n.as_str())
+            .map(|s| s.to_string())
+            .context("Failed to get crate name from Cargo.toml")
+    }
+    
     /// Create GitHub repository
     fn create_github_repo(&self) -> Result<String> {
-        // Get crate name from Cargo.toml
         let cargo_toml_path = self.config.crate_dir.join("Cargo.toml");
         let content = fs::read_to_string(&cargo_toml_path)?;
         let manifest: toml::Value = toml::from_str(&content)?;

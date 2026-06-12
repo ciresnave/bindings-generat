@@ -44,7 +44,7 @@ The goal is to create a working MVP that can:
 - [x] CLI to Config conversion
 - [x] TOML file loading support
 - [x] Config saving support
-- [x] LLM configuration (model, cache_dir, use_llm)
+- [x] LLM configuration (model, cache_dir) - LLM now required
 
 #### 4. Discovery Layer
 - [x] Header file discovery (recursive, .h/.hpp/.hh)
@@ -169,7 +169,7 @@ test test_cli_invalid_source_path ... ok
 test test_cli_existing_output_path ... ok
 test test_cli_dry_run_with_existing_output ... ok
 test test_cli_verbose_flag ... ok
-test test_cli_no_llm_flag ... ok
+
 test test_cli_interactive_flag ... ok
 test test_cli_non_interactive_flag ... ok
 test test_cli_lib_name_override ... ok

@@ -1,0 +1,10 @@
+[package]
+    edition = "2024"
+    name    = "header_lookup_example"
+    version = "0.1.0"
+
+[dependencies]
+    anyhow            = "1.0"
+    c_header_analyzer = { path = "../../crates/c_header_analyzer" }
+    library_db        = { path = "../../crates/library_db" }
+    serde_json        = "1.0"

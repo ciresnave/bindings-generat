@@ -57,7 +57,11 @@ impl BuilderTypestateGenerator {
     }
 
     /// Analyze FFI and identify builder opportunities
-    pub fn analyze(&self, ffi_info: &FfiInfo) -> BuilderTypestateAnalysis {
+    /// 
+    /// If `raii_patterns` is provided, only generates builders for functions that are
+    /// identified as handle constructors in the RAII analysis. This prevents generating
+    /// builders for utility functions that happen to contain "init" or "create" in their names.
+    pub fn analyze(&self, ffi_info: &FfiInfo, raii_patterns: Option<&crate::analyzer::RaiiPatterns>) -> BuilderTypestateAnalysis {
         use std::collections::HashMap;
 
         // Look for builder patterns: create/init -> config* -> build/destroy
@@ -66,7 +70,15 @@ impl BuilderTypestateGenerator {
             .iter()
             .filter(|f| {
                 let name_lower = f.name.to_lowercase();
-                name_lower.contains("create") || name_lower.contains("init")
+                let has_keyword = name_lower.contains("create") || name_lower.contains("init");
+                
+                // If RAII patterns are provided, validate this is actually a handle constructor
+                if let Some(patterns) = raii_patterns {
+                    has_keyword && Self::is_handle_constructor(&f.name, patterns)
+                } else {
+                    // Fallback: use keyword-only filtering if no RAII analysis available
+                    has_keyword
+                }
             })
             .collect();
 
@@ -74,16 +86,6 @@ impl BuilderTypestateGenerator {
         // create functions that produce the same target should result in a
         // single typestate builder with multiple available methods.
         let mut builders_map: HashMap<String, BuilderDefinition> = HashMap::new();
-
-        // Look for builder patterns: create/init -> config* -> build/destroy
-        let create_funcs: Vec<_> = ffi_info
-            .functions
-            .iter()
-            .filter(|f| {
-                let name_lower = f.name.to_lowercase();
-                name_lower.contains("create") || name_lower.contains("init")
-            })
-            .collect();
 
         for create_func in create_funcs {
             // Determine the builder target type
@@ -192,6 +194,14 @@ impl BuilderTypestateGenerator {
         } else {
             crate::generator::wrappers::to_rust_type_name(&base)
         }
+    }
+
+    /// Check if a function is a handle constructor by looking it up in RAII lifecycle pairs
+    fn is_handle_constructor(func_name: &str, raii_patterns: &crate::analyzer::RaiiPatterns) -> bool {
+        raii_patterns
+            .lifecycle_pairs
+            .iter()
+            .any(|pair| pair.create_fn == func_name)
     }
 
     /// Generate Rust code for typestate builder
@@ -330,7 +340,7 @@ mod tests {
             type_aliases: std::collections::HashMap::new(),
         };
 
-        let analysis = generator.analyze(&ffi_info);
+        let analysis = generator.analyze(&ffi_info, None);
         assert!(!analysis.builders.is_empty());
     }
 

@@ -7,14 +7,14 @@
     version     = "0.1.0"
 
 [dependencies]
-    anyhow     = "1"
-    bindgen    = "0.72"
-    clap       = { version = "4", features = ["derive"] }
-    quote      = "1"
-    serde      = { version = "1", features = ["derive"] }
-    serde_json = "1"
-    syn        = { version = "2", features = ["full", "parsing", "visit"] }
-    tracing    = "0.1"
+    anyhow     = { workspace = true }
+    bindgen    = { workspace = true }
+    clap       = { workspace = true }
+    quote      = { workspace = true }
+    serde      = { workspace = true }
+    serde_json = { workspace = true }
+    syn        = { workspace = true }
+    tracing    = { workspace = true }
 
     [package.metadata]
         # This is standalone; it can be integrated into the main crate later via a path dependency.

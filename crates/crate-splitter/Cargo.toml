@@ -1,0 +1,21 @@
+[package]
+    authors     = ["Eric Evans <ciresnave@gmail.com>"]
+    description = "Automatic sub-crate splitting based on module dependency analysis"
+    edition     = "2024"
+    license     = "MIT OR Apache-2.0"
+    name        = "crate-splitter"
+    version     = "0.1.0"
+
+[dependencies]
+    anyhow     = { workspace = true }
+    petgraph   = "0.8"
+    serde      = { workspace = true }
+    serde_json = { workspace = true }
+    syn        = { workspace = true }
+    thiserror  = { workspace = true }
+    toml       = { workspace = true }
+    tracing    = { workspace = true }
+    walkdir    = { workspace = true }
+
+[dev-dependencies]
+    tempfile = { workspace = true }

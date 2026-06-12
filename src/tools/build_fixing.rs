@@ -219,11 +219,10 @@ impl BuildFixingTool {
 
     fn infer_library_from_symbol(&self, symbol: &str) -> Option<String> {
         // Simple heuristics for inferring library names from symbols
-        if symbol.starts_with("cuda") && symbol.len() > 4 {
-            Some("cuda".to_string())
-        } else if symbol.starts_with("cu")
-            && symbol.len() > 2
-            && symbol.chars().nth(2).unwrap().is_uppercase()
+        if (symbol.starts_with("cuda") && symbol.len() > 4)
+            || (symbol.starts_with("cu")
+                && symbol.len() > 2
+                && symbol.chars().nth(2).unwrap().is_uppercase())
         {
             Some("cuda".to_string())
         } else if symbol.starts_with("gl")

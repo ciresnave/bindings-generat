@@ -40,11 +40,9 @@ impl SerdeIntegration {
         true
     }    /// Generate serde derive attributes
     pub fn generate_serde_attrs(&self, _type_name: &str) -> String {
-        format!(
-            r#"#[cfg(feature = "serde")]
+        r#"#[cfg(feature = "serde")]
 #[derive(serde::Serialize, serde::Deserialize)]
-"#
-        )
+"#.to_string()
     }
 }
 

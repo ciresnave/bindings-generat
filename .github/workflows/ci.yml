@@ -50,6 +50,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libclang-dev llvm-dev
       
+      - name: Install fixtures (optional)
+        if: env.CI_INSTALL_FIXTURES == '1'
+        run: |
+          echo "CI_INSTALL_FIXTURES set; installing fixtures"
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            pwsh -File .\scripts\install-fixtures.ps1 -Force
+          else
+            pwsh -File ./scripts/install-fixtures.ps1 -Force
+          fi
+
       - name: Use cached fixtures
         run: |
           echo "Looking for fixtures in crates/library_inspector/tests/fixtures"

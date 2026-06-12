@@ -1,0 +1,15 @@
+🔧 bindings-generat v0.1.0 - Automatic FFI Wrapper Generator
+
+[32m INFO[0m Checking for database updates...
+[32m INFO[0m Updating database from https://github.com/ciresnave/bindings-generat-db
+[32m INFO[0m Cloning database repository...
+[33m WARN[0m Failed to update database: Git clone failed: Cloning into 'C:\Users\cires\AppData\Local\bindings-generat\database'...
+fatal: Remote branch main not found in upstream origin
+
+[32m INFO[0m Continuing with embedded database
+[32m INFO[0m Checking Ollama availability
+[32m INFO[0m Ollama already installed
+[32m INFO[0m 📊 Starting dashboard HTTP server on port 8080...
+[32m INFO[0m 📊 Opening dashboard at http://localhost:8080
+[32m INFO[0m 📊 Dashboard initialized at http://localhost:8080
+[32m INFO[0m [1mPhase 1: Discovering library[0m[2m:[0m ✓ Source prepared: .

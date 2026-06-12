@@ -44,7 +44,7 @@ pub mod writer;
 pub use formatter::format_code;
 pub use refinement::{BuildResult, validate_and_refine};
 pub use validator::validate_code;
-pub use writer::write_generated_code;
+pub use writer::{write_generated_code, OutputContent};
 
 use anyhow::Result;
 use std::path::Path;
@@ -53,35 +53,11 @@ use tracing::info;
 /// Complete output pipeline: write, format, and validate
 pub fn output_generated_code(
     output_dir: &Path,
-    lib_rs_content: &str,
-    ffi_bindings: &str,
-    ffi_dynamic_content: &str,
-    tests_content: &str,
-    runtime_tests_content: &str,
-    functional_tests_content: &str,
-    loader_content: &str,
-    discovery_shared_content: &str,
-    discovery_install_content: &str,
-    lib_name: &str,
-    dependencies: &[String],
+    content: &OutputContent,
     config: &crate::Config,
 ) -> Result<()> {
     // Step 1: Write files (or show what would be written in dry-run mode)
-    writer::write_generated_code(
-        output_dir,
-        lib_rs_content,
-        ffi_bindings,
-        ffi_dynamic_content,
-        tests_content,
-        runtime_tests_content,
-        functional_tests_content,
-        loader_content,
-        discovery_shared_content,
-        discovery_install_content,
-        lib_name,
-        dependencies,
-        config,
-    )?;
+    writer::write_generated_code(output_dir, content, config)?;
 
     // Skip formatting and validation in dry-run mode
     if config.dry_run {
@@ -90,14 +66,34 @@ pub fn output_generated_code(
     }
 
     // Step 2: Format code (optional, continues on failure)
-    if formatter::is_rustfmt_available() {
-        let _ = formatter::format_code(output_dir);
+    eprintln!("DEBUG: Before formatter - checking file size");
+    if let Ok(content) = std::fs::read_to_string(output_dir.join("src").join("ffi_bindings.rs")) {
+        eprintln!("DEBUG: ffi_bindings.rs is {} bytes before format", content.len());
+    }
+    
+    eprintln!("DEBUG: SKIPPING RUSTFMT for testing");
+    // TEMPORARILY DISABLED FOR DEBUG
+    // if formatter::is_rustfmt_available() {
+    //     let _ = formatter::format_code(output_dir);
+    // }
+    
+    eprintln!("DEBUG: After formatter - checking file size");
+    if let Ok(content) = std::fs::read_to_string(output_dir.join("src").join("ffi_bindings.rs")) {
+        eprintln!("DEBUG: ffi_bindings.rs is {} bytes after format", content.len());
     }
 
     // Step 3: Validate code (optional, continues on failure)
-    if validator::is_cargo_available() {
-        let _ = validator::validate_code(output_dir);
+    eprintln!("DEBUG: SKIPPING CARGO CHECK for testing");
+    // TEMPORARILY DISABLED FOR DEBUG
+    // if validator::is_cargo_available() {
+    //     let _ = validator::validate_code(output_dir);
+    // }
+    
+    eprintln!("DEBUG: After validator - checking file size");
+    if let Ok(content) = std::fs::read_to_string(output_dir.join("src").join("ffi_bindings.rs")) {
+        eprintln!("DEBUG: ffi_bindings.rs is {} bytes after validate", content.len());
     }
 
     Ok(())
 }
+

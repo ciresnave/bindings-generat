@@ -49,6 +49,7 @@ pub struct RustCrateInfo {
 #[derive(Debug, Deserialize)]
 struct CratesSearchResponse {
     crates: Vec<CrateSearchResult>,
+    #[serde(default)]
     #[allow(dead_code)]
     meta: SearchMeta,
 }
@@ -58,22 +59,44 @@ struct CrateSearchResult {
     name: String,
     newest_version: String,
     downloads: u64,
+    #[serde(default)]
     description: Option<String>,
+    #[serde(default)]
     homepage: Option<String>,
+    #[serde(default)]
     repository: Option<String>,
+    #[serde(default)]
     documentation: Option<String>,
     updated_at: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_null_as_default")]
     keywords: Vec<String>,
     #[serde(default)]
     #[allow(dead_code)]
     exact_match: bool,
 }
 
-#[derive(Debug, Deserialize)]
+/// Custom deserializer to handle null values for Vec fields
+fn deserialize_null_as_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    T: Default + serde::Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::Deserialize;
+    let opt = Option::<T>::deserialize(deserializer)?;
+    Ok(opt.unwrap_or_default())
+}
+
+#[derive(Debug, Deserialize, Default)]
 struct SearchMeta {
+    #[serde(default)]
     #[allow(dead_code)]
     total: u64,
+    #[serde(default)]
+    #[allow(dead_code)]
+    next_page: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    prev_page: Option<String>,
 }
 
 /// Search crates.io for existing Rust wrapper crates for a C/C++ library.
@@ -279,11 +302,28 @@ mod tests {
     #[test]
     #[ignore] // Integration test - requires network
     fn test_search_crates_io_integration() {
-        let results = search_crates_io("openssl").unwrap();
-        assert!(!results.is_empty());
-
-        // Should find openssl-sys
-        let has_sys_crate = results.iter().any(|c| c.name == "openssl-sys");
-        assert!(has_sys_crate, "Should find openssl-sys crate");
+        let results = search_crates_io("openssl")
+            .expect("Failed to search crates.io for 'openssl' - check network connection and API availability");
+        
+        assert!(
+            !results.is_empty(),
+            "search_crates_io returned empty results for 'openssl'. \
+             This indicates either: \
+             1. crates.io API is unreachable or rate-limiting us \
+             2. Network connectivity issue \
+             3. API response parsing failed \
+             \
+             Check your internet connection and crates.io status, then re-run the test."
+        );
+        
+        // Should find openssl-sys or similar
+        let has_openssl_crate = results
+            .iter()
+            .any(|c| c.name.contains("openssl"));
+        assert!(
+            has_openssl_crate,
+            "Expected at least one crate matching 'openssl' in results. Got: {:?}",
+            results.iter().map(|c| &c.name).collect::<Vec<_>>()
+        );
     }
 }

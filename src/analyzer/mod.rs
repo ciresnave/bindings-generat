@@ -45,6 +45,7 @@ pub mod api_sequences;
 pub mod ast;
 pub mod async_patterns;
 pub mod attributes;
+pub mod builder_typestate;
 pub mod callback_analysis;
 pub mod cross_references;
 pub mod error_docs;
@@ -55,6 +56,7 @@ pub mod global_state;
 pub mod lifetime;
 pub mod llm_doc_orchestrator;
 pub mod llm_parameters;
+pub mod local_llm;
 pub mod numeric_constraints;
 pub mod ownership;
 pub mod patterns;
@@ -81,6 +83,7 @@ pub use async_patterns::{
     PollingPattern, generate_async_wrapper,
 };
 pub use attributes::{Attribute, AttributeAnalyzer, AttributeInfo, AttributeSource, AttributeType};
+pub use builder_typestate::{BuilderTypestateAnalysis, BuilderTypestateGenerator};
 pub use callback_analysis::{
     CallbackAnalyzer, CallbackInfo, CallbackLifetime, CallbackSemantics, CallbackThreadSafety,
     ContextOwnership, InvocationCount,
@@ -166,9 +169,6 @@ pub use version_features::{
 use crate::ffi::FfiInfo;
 use anyhow::Result;
 
-// Import generator types needed for analysis
-use crate::generator::builder_typestate::{BuilderTypestateAnalysis, BuilderTypestateGenerator};
-
 /// Complete analysis result
 #[derive(Debug, Clone)]
 pub struct AnalysisResult {
@@ -222,10 +222,10 @@ pub fn analyze_ffi(ffi_info: &FfiInfo) -> Result<AnalysisResult> {
     // TODO: Make analyze_ffi async or run this in a separate phase
     let enhanced_docs = None;
 
-    // Builder typestate analysis
+    // Builder typestate analysis - pass raii_patterns to filter out non-handle functions
     let builder_typestates = {
         let generator = BuilderTypestateGenerator::new();
-        let analysis = generator.analyze(ffi_info);
+        let analysis = generator.analyze(ffi_info, Some(&raii_patterns));
         Some(analysis)
     };
 
@@ -255,14 +255,8 @@ pub fn analyze_ffi(ffi_info: &FfiInfo) -> Result<AnalysisResult> {
 pub async fn analyze_ffi_async(
     ffi_info: &FfiInfo,
     analysis: &mut AnalysisResult,
-    use_llm: bool,
 ) -> Result<()> {
     use tracing::{info, warn};
-
-    if !use_llm {
-        info!("Skipping async LLM analysis (LLM disabled)");
-        return Ok(());
-    }
 
     info!("Running async LLM-powered analyzers...");
 

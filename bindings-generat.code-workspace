@@ -1,0 +1,14 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../cudnn-sys-test"
+		},
+		{
+			"path": "../bindings-generat-common"
+		}
+	],
+	"settings": {}
+}

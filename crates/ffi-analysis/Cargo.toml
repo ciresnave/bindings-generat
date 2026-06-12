@@ -1,0 +1,27 @@
+[package]
+    authors     = ["Eric Evans <ciresnave@gmail.com>"]
+    description = "Language-agnostic FFI analysis and pattern detection"
+    edition     = "2024"
+    license     = "MIT OR Apache-2.0"
+    name        = "ffi-analysis"
+    version     = "0.1.0"
+
+[dependencies]
+    anyhow            = { workspace = true }
+    base64            = { workspace = true }
+    c_header_analyzer = { workspace = true }
+    chrono            = { workspace = true }
+    enrichment        = { workspace = true }
+    once_cell         = { workspace = true }
+    regex             = { workspace = true }
+    reqwest           = { workspace = true }
+    serde             = { workspace = true }
+    serde_json        = { workspace = true }
+    thiserror         = { workspace = true }
+    tokio             = { workspace = true }
+    tracing           = { workspace = true }
+    urlencoding       = { workspace = true }
+    walkdir           = { workspace = true }
+
+[dev-dependencies]
+    tempfile = { workspace = true }

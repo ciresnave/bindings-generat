@@ -11,6 +11,8 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fmt;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 /// A small, structured representation of a parsed type expression.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -136,6 +138,8 @@ pub struct FfiInfo {
     pub dependencies: Vec<String>,
     /// Type aliases (e.g., "cudnnHandle_t" -> TypeSpec for `*mut cudnnContext`)
     pub type_aliases: HashMap<String, TypeSpec>,
+    /// Detected libraries with their associated declarations and enrichment
+    pub libraries: Vec<LibraryInfo>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -149,6 +153,10 @@ pub struct FfiFunction {
     /// Structured return type information (pointers, qualifiers, arrays, fn ptrs).
     pub return_spec: Option<TypeSpec>,
     pub docs: Option<String>,
+    /// Which library declared this function (detected from header path or prefix)
+    pub source_library: Option<String>,
+    /// Which header file declared this function
+    pub source_file: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -174,6 +182,10 @@ pub struct FfiType {
     pub is_opaque: bool,
     pub docs: Option<String>,
     pub fields: Vec<FfiField>,
+    /// Which library declared this type
+    pub source_library: Option<String>,
+    /// Which header file declared this type
+    pub source_file: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -233,8 +245,112 @@ impl FfiInfo {
             opaque_types: Vec::new(),
             dependencies: Vec::new(),
             type_aliases: HashMap::new(),
+            libraries: Vec::new(),
         }
     }
+}
+
+// ============================================================================
+// Library Discovery & Tracking
+// ============================================================================
+
+/// Early-stage library information, populated before and during FFI analysis.
+/// This is the authoritative source for library metadata that gets enriched
+/// throughout the discovery and analysis process.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LibraryInfo {
+    /// Library name (e.g., "cuda", "cudnn")
+    pub name: String,
+    
+    /// Header files associated with this library
+    pub headers: Vec<PathBuf>,
+    
+    /// Library version if detected
+    pub version: Option<String>,
+    
+    /// Homepage/repository URL (populated during discovery)
+    pub homepage: Option<String>,
+    
+    /// Documentation URL or summary (populated during discovery)
+    pub documentation: Option<String>,
+    
+    /// License information (populated during discovery)
+    pub license: Option<String>,
+    
+    /// Crates.io information if this is a known crate (populated during discovery)
+    pub crate_info: Option<CrateInfo>,
+    
+    /// Functions belonging to this library (populated during parsing)
+    pub functions: Vec<String>,
+    
+    /// Types belonging to this library (populated during parsing)
+    pub types: Vec<String>,
+}
+
+/// Information from crates.io or similar registry
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CrateInfo {
+    pub crate_name: String,
+    pub latest_version: Option<String>,
+    pub downloads: Option<u64>,
+    pub repository: Option<String>,
+}
+
+impl LibraryInfo {
+    /// Create a new LibraryInfo with minimal information
+    pub fn new(name: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            headers: Vec::new(),
+            version: None,
+            homepage: None,
+            documentation: None,
+            license: None,
+            crate_info: None,
+            functions: Vec::new(),
+            types: Vec::new(),
+        }
+    }
+    
+    /// Add a header file to this library
+    pub fn add_header(&mut self, header: PathBuf) {
+        if !self.headers.contains(&header) {
+            self.headers.push(header);
+        }
+    }
+    
+    /// Record that a function belongs to this library
+    pub fn add_function(&mut self, function_name: String) {
+        if !self.functions.contains(&function_name) {
+            self.functions.push(function_name);
+        }
+    }
+    
+    /// Record that a type belongs to this library
+    pub fn add_type(&mut self, type_name: String) {
+        if !self.types.contains(&type_name) {
+            self.types.push(type_name);
+        }
+    }
+}
+
+/// Discover libraries from header files before parsing.
+/// This creates initial LibraryInfo entries that will be enriched during analysis.
+pub fn discover_libraries_from_headers(headers: &[PathBuf]) -> Vec<LibraryInfo> {
+    let mut libraries: HashMap<String, LibraryInfo> = HashMap::new();
+    
+    for header in headers {
+        if let Some(lib_name) = extract_library_from_path(header) {
+            libraries
+                .entry(lib_name.clone())
+                .or_insert_with(|| LibraryInfo::new(lib_name))
+                .add_header(header.clone());
+        }
+    }
+    
+    let mut result: Vec<LibraryInfo> = libraries.into_values().collect();
+    result.sort_by(|a, b| a.name.cmp(&b.name));
+    result
 }
 
 // --- Parsing of bindgen-generated Rust bindings ---
@@ -244,6 +360,15 @@ use syn::{File, ForeignItem, ForeignItemFn, Item, ItemEnum, ItemStruct, ItemType
 
 /// Parse the generated FFI bindings to extract information
 pub fn parse_ffi_bindings(bindings_code: &str) -> Result<FfiInfo> {
+    parse_ffi_bindings_with_libraries(bindings_code, &HashMap::new(), &mut Vec::new())
+}
+
+/// Parse FFI bindings with source map and library tracking
+fn parse_ffi_bindings_with_libraries(
+    bindings_code: &str,
+    source_map: &HashMap<String, PathBuf>,
+    libraries: &mut Vec<LibraryInfo>,
+) -> Result<FfiInfo> {
     // Parse the generated Rust code using `syn`.
     let syntax_tree: File =
         syn::parse_str(bindings_code).context("Failed to parse generated bindings as Rust code")?;
@@ -254,10 +379,10 @@ pub fn parse_ffi_bindings(bindings_code: &str) -> Result<FfiInfo> {
         match item {
             Item::ForeignMod(foreign_mod) => {
                 for foreign_item in foreign_mod.items {
-                    if let ForeignItem::Fn(func) = foreign_item {
-                        if let Some(ffi_func) = parse_foreign_function(func) {
-                            ffi_info.functions.push(ffi_func);
-                        }
+                    if let ForeignItem::Fn(func) = foreign_item
+                        && let Some(ffi_func) = parse_foreign_function(func)
+                    {
+                        ffi_info.functions.push(ffi_func);
                     }
                 }
             }
@@ -313,7 +438,7 @@ pub fn parse_ffi_bindings(bindings_code: &str) -> Result<FfiInfo> {
                     _ => quote!(#expr).to_string(),
                 };
 
-                let ty_spec = parse_type_spec(&*item_const.ty);
+                let ty_spec = parse_type_spec(&item_const.ty);
                 let ty_base = ty_spec
                     .base
                     .clone()
@@ -333,6 +458,10 @@ pub fn parse_ffi_bindings(bindings_code: &str) -> Result<FfiInfo> {
 
     // Detect external library dependencies by analyzing function name prefixes
     ffi_info.dependencies = detect_dependencies(&ffi_info.functions);
+
+    // Populate library tracking - enriches LibraryInfo and stores directly in FfiInfo
+    // Single source of truth: LibraryInfo is the authoritative library metadata
+    populate_library_tracking(&mut ffi_info, source_map, libraries);
 
     Ok(ffi_info)
 }
@@ -378,6 +507,176 @@ fn detect_dependencies(functions: &[FfiFunction]) -> Vec<String> {
     dependencies
 }
 
+/// ParseCallbacks implementation that tracks source file locations during bindgen
+/// Note: Currently unused because bindgen's ParseCallbacks API doesn't expose source locations
+/// Keeping this structure for future enhancement when/if bindgen adds source tracking
+#[derive(Debug, Clone)]
+#[allow(dead_code)]
+struct SourceTrackingCallbacks {
+    /// Map from item name (function/type) to source file path
+    source_map: Arc<Mutex<HashMap<String, PathBuf>>>,
+}
+
+impl SourceTrackingCallbacks {
+    fn new() -> Self {
+        Self {
+            source_map: Arc::new(Mutex::new(HashMap::new())),
+        }
+    }
+
+    #[allow(dead_code)]
+    fn get_source_map(&self) -> HashMap<String, PathBuf> {
+        self.source_map.lock().unwrap().clone()
+    }
+}
+
+impl bindgen::callbacks::ParseCallbacks for SourceTrackingCallbacks {
+    // Note: bindgen's ParseCallbacks API doesn't directly expose source locations
+    // We'll use a different strategy: analyze header file patterns
+}
+
+/// Populate library tracking by associating functions/types with LibraryInfo.
+/// Updates the LibraryInfo entries and populates FfiInfo.libraries summary.
+/// This runs DURING parsing to incrementally build library associations.
+fn populate_library_tracking(
+    ffi_info: &mut FfiInfo,
+    source_map: &HashMap<String, PathBuf>,
+    libraries: &mut Vec<LibraryInfo>,
+) {
+    use std::collections::HashMap;
+
+    // Build a lookup map from library name to LibraryInfo
+    let mut lib_map: HashMap<String, &mut LibraryInfo> = libraries
+        .iter_mut()
+        .map(|lib| (lib.name.clone(), lib))
+        .collect();
+
+    // If no libraries were discovered, create them on the fly (backwards compatibility)
+    let mut discovered_libs: HashMap<String, LibraryInfo> = HashMap::new();
+
+    // Process functions - use source_map if available, otherwise fall back to prefix detection
+    for func in &mut ffi_info.functions {
+        // Try to get source file from source_map
+        let source_file = source_map.get(&func.name).cloned();
+        
+        let library_name = if let Some(ref file_path) = source_file {
+            func.source_file = Some(file_path.clone());
+            extract_library_from_path(file_path)
+        } else {
+            // Fallback: try prefix-based detection for backwards compatibility
+            extract_library_from_function_name(&func.name)
+        };
+        
+        if let Some(ref lib_name) = library_name {
+            func.source_library = Some(lib_name.clone());
+            
+            // Update LibraryInfo or create new one
+            if let Some(lib_info) = lib_map.get_mut(lib_name) {
+                lib_info.add_function(func.name.clone());
+            } else if let Some(lib_info) = discovered_libs.get_mut(lib_name) {
+                lib_info.add_function(func.name.clone());
+            } else {
+                let mut new_lib = LibraryInfo::new(lib_name.clone());
+                new_lib.add_function(func.name.clone());
+                discovered_libs.insert(lib_name.clone(), new_lib);
+            }
+        }
+    }
+
+    // Process types similarly
+    for ty in &mut ffi_info.types {
+        let source_file = source_map.get(&ty.name).cloned();
+        
+        let library_name = if let Some(ref file_path) = source_file {
+            ty.source_file = Some(file_path.clone());
+            extract_library_from_path(file_path)
+        } else {
+            // Fallback: try prefix-based detection
+            extract_library_from_type_name(&ty.name)
+        };
+        
+        if let Some(ref lib_name) = library_name {
+            ty.source_library = Some(lib_name.clone());
+            
+            // Update LibraryInfo or create new one
+            if let Some(lib_info) = lib_map.get_mut(lib_name) {
+                lib_info.add_type(ty.name.clone());
+            } else if let Some(lib_info) = discovered_libs.get_mut(lib_name) {
+                lib_info.add_type(ty.name.clone());
+            } else {
+                let mut new_lib = LibraryInfo::new(lib_name.clone());
+                new_lib.add_type(ty.name.clone());
+                discovered_libs.insert(lib_name.clone(), new_lib);
+            }
+        }
+    }
+    
+    // Add any newly discovered libraries to the main list
+    for (_, lib) in discovered_libs {
+        libraries.push(lib);
+    }
+    
+    // Store LibraryInfo directly in FfiInfo - single source of truth
+    ffi_info.libraries = libraries.clone();
+}
+
+/// Extract library name from a header file path
+/// e.g., "cudnn.h" -> Some("cudnn"), "/path/to/cuda_runtime.h" -> Some("cuda")
+fn extract_library_from_path(path: &PathBuf) -> Option<String> {
+    let file_name = path.file_name()?.to_str()?;
+    
+    // Remove extension
+    let name_without_ext = file_name.strip_suffix(".h")
+        .or_else(|| file_name.strip_suffix(".hpp"))
+        .unwrap_or(file_name);
+    
+    // Common patterns:
+    // cudnn.h -> cudnn
+    // cuda_runtime.h -> cuda
+    // cublas_v2.h -> cublas
+    // nccl.h -> nccl
+    
+    // Extract base library name (first component before underscore or version)
+    let base_name = name_without_ext
+        .split('_')
+        .next()
+        .unwrap_or(name_without_ext)
+        .split('.')
+        .next()
+        .unwrap_or(name_without_ext);
+    
+    // Handle version suffixes (e.g., "v2")
+    let clean_name = base_name.trim_end_matches(|c: char| c.is_ascii_digit());
+    let clean_name = clean_name.trim_end_matches('v');
+    
+    if clean_name.is_empty() {
+        None
+    } else {
+        Some(clean_name.to_lowercase())
+    }
+}
+
+/// Fallback: Extract library name from function name using known prefixes
+fn extract_library_from_function_name(func_name: &str) -> Option<String> {
+    let lower_name = func_name.to_lowercase();
+    let known_prefixes = [
+        "cudnn", "cuda", "cublas", "cufft", "curand",
+        "cusparse", "cusolver", "nccl", "nvrtc", "npp"
+    ];
+    
+    for prefix in &known_prefixes {
+        if lower_name.starts_with(prefix) {
+            return Some(prefix.to_string());
+        }
+    }
+    None
+}
+
+/// Fallback: Extract library name from type name using known prefixes
+fn extract_library_from_type_name(type_name: &str) -> Option<String> {
+    extract_library_from_function_name(type_name)
+}
+
 fn parse_foreign_function(func: ForeignItemFn) -> Option<FfiFunction> {
     let parsed = quote!(#func).to_string();
     let name = func.sig.ident.to_string();
@@ -387,27 +686,27 @@ fn parse_foreign_function(func: ForeignItemFn) -> Option<FfiFunction> {
         .inputs
         .iter()
         .filter_map(|arg| {
-            if let syn::FnArg::Typed(pat_type) = arg {
-                if let syn::Pat::Ident(pat_ident) = &*pat_type.pat {
-                    let param_name = pat_ident.ident.to_string();
-                    let ty = &pat_type.ty;
-                    let param_parsed = quote!(#pat_type).to_string();
+            if let syn::FnArg::Typed(pat_type) = arg
+                && let syn::Pat::Ident(pat_ident) = &*pat_type.pat
+            {
+                let param_name = pat_ident.ident.to_string();
+                let ty = &pat_type.ty;
+                let param_parsed = quote!(#pat_type).to_string();
 
-                    let ty_spec = parse_type_spec(&*ty);
-                    let ty_base = ty_spec
-                        .base
-                        .clone()
-                        .unwrap_or_else(|| ty_spec.parsed_from.clone());
+                let ty_spec = parse_type_spec(ty);
+                let ty_base = ty_spec
+                    .base
+                    .clone()
+                    .unwrap_or_else(|| ty_spec.parsed_from.clone());
 
-                    return Some(FfiParam {
-                        parsed_from: param_parsed,
-                        name: param_name,
-                        ty: ty_base,
-                        pointer_depth: ty_spec.pointer_depth,
-                        pointer_mut: ty_spec.pointer_mut.clone(),
-                        ty_spec,
-                    });
-                }
+                return Some(FfiParam {
+                    parsed_from: param_parsed,
+                    name: param_name,
+                    ty: ty_base,
+                    pointer_depth: ty_spec.pointer_depth,
+                    pointer_mut: ty_spec.pointer_mut.clone(),
+                    ty_spec,
+                });
             }
             None
         })
@@ -416,7 +715,7 @@ fn parse_foreign_function(func: ForeignItemFn) -> Option<FfiFunction> {
     let (return_type, return_spec) = match &func.sig.output {
         syn::ReturnType::Default => ("()".to_string(), None),
         syn::ReturnType::Type(_, ty) => {
-            let spec = parse_type_spec(&*ty);
+            let spec = parse_type_spec(ty);
             let base = spec
                 .base
                 .clone()
@@ -434,6 +733,8 @@ fn parse_foreign_function(func: ForeignItemFn) -> Option<FfiFunction> {
         return_type,
         return_spec,
         docs,
+        source_library: None,
+        source_file: None,
     })
 }
 
@@ -475,6 +776,8 @@ fn parse_struct(item_struct: ItemStruct) -> Option<FfiType> {
         is_opaque,
         docs,
         fields,
+        source_library: None,
+        source_file: None,
     })
 }
 
@@ -522,11 +825,11 @@ fn parse_enum(item_enum: ItemEnum) -> Option<FfiEnum> {
 }
 
 fn is_opaque_type(item_type: &ItemType) -> bool {
-    if let syn::Type::Path(type_path) = &*item_type.ty {
-        if let Some(segment) = type_path.path.segments.first() {
-            let ident = segment.ident.to_string();
-            return ident == "c_void" || ident.ends_with("_impl") || ident.ends_with("_internal");
-        }
+    if let syn::Type::Path(type_path) = &*item_type.ty
+        && let Some(segment) = type_path.path.segments.first()
+    {
+        let ident = segment.ident.to_string();
+        return ident == "c_void" || ident.ends_with("_impl") || ident.ends_with("_internal");
     }
     false
 }
@@ -539,7 +842,7 @@ fn parse_type_spec(ty: &syn::Type) -> TypeSpec {
 
         match ty {
             syn::Type::Array(type_array) => {
-                let elem_spec = rec(&*type_array.elem);
+                let elem_spec = rec(&type_array.elem);
                 // try to extract length if literal integer
                 let len = match &type_array.len {
                     syn::Expr::Lit(expr_lit) => {
@@ -568,7 +871,7 @@ fn parse_type_spec(ty: &syn::Type) -> TypeSpec {
                 }
             }
             syn::Type::Slice(type_slice) => {
-                let elem_spec = rec(&*type_slice.elem);
+                let elem_spec = rec(&type_slice.elem);
                 TypeSpec {
                     parsed_from: parsed.clone(),
                     base: elem_spec.base.clone(),
@@ -589,8 +892,9 @@ fn parse_type_spec(ty: &syn::Type) -> TypeSpec {
                 let params = barefn
                     .inputs
                     .iter()
-                    .map(|arg| match &arg.ty {
-                        ty => rec(ty),
+                    .map(|arg| {
+                        let ty = &arg.ty;
+                        rec(ty)
                     })
                     .collect::<Vec<_>>();
 
@@ -605,7 +909,7 @@ fn parse_type_spec(ty: &syn::Type) -> TypeSpec {
                         array: None,
                         fn_ptr: None,
                     },
-                    syn::ReturnType::Type(_, ty) => rec(&*ty),
+                    syn::ReturnType::Type(_, ty) => rec(ty),
                 };
 
                 TypeSpec {
@@ -624,7 +928,7 @@ fn parse_type_spec(ty: &syn::Type) -> TypeSpec {
                 }
             }
             syn::Type::Ptr(type_ptr) => {
-                let mut inner = rec(&*type_ptr.elem);
+                let mut inner = rec(&type_ptr.elem);
                 // this pointer adds one level at the front
                 inner.pointer_depth += 1;
                 inner.pointer_mut.insert(0, type_ptr.mutability.is_some());
@@ -632,7 +936,7 @@ fn parse_type_spec(ty: &syn::Type) -> TypeSpec {
                 inner
             }
             syn::Type::Reference(type_ref) => {
-                let mut inner = rec(&*type_ref.elem);
+                let mut inner = rec(&type_ref.elem);
                 inner.pointer_depth += 1;
                 inner.pointer_mut.insert(0, type_ref.mutability.is_some());
                 inner.parsed_from = parsed.clone();
@@ -676,8 +980,8 @@ fn parse_type_spec(ty: &syn::Type) -> TypeSpec {
                     fn_ptr: None,
                 }
             }
-            syn::Type::Paren(tp) => rec(&*tp.elem),
-            syn::Type::Group(tp) => rec(&*tp.elem),
+            syn::Type::Paren(tp) => rec(&tp.elem),
+            syn::Type::Group(tp) => rec(&tp.elem),
             other => TypeSpec {
                 parsed_from: parsed.clone(),
                 base: Some(quote!(#other).to_string()),
@@ -698,14 +1002,12 @@ fn extract_docs(attrs: &[syn::Attribute]) -> Option<String> {
     let mut docs = Vec::new();
 
     for attr in attrs {
-        if attr.path().is_ident("doc") {
-            if let syn::Meta::NameValue(meta_name_value) = &attr.meta {
-                if let syn::Expr::Lit(expr_lit) = &meta_name_value.value {
-                    if let syn::Lit::Str(lit_str) = &expr_lit.lit {
-                        docs.push(lit_str.value().trim().to_string());
-                    }
-                }
-            }
+        if attr.path().is_ident("doc")
+            && let syn::Meta::NameValue(meta_name_value) = &attr.meta
+            && let syn::Expr::Lit(expr_lit) = &meta_name_value.value
+            && let syn::Lit::Str(lit_str) = &expr_lit.lit
+        {
+            docs.push(lit_str.value().trim().to_string());
         }
     }
 
@@ -723,17 +1025,44 @@ pub fn analyze_headers<P: AsRef<std::path::Path>>(
     headers: &[P],
     clang_args: &[String],
 ) -> Result<FfiInfo> {
+    let (_bindings_str, ffi_info) = analyze_headers_with_raw(headers, clang_args)?;
+    Ok(ffi_info)
+}
+
+/// Run `bindgen` on the provided header files and return both raw bindings and parsed `FfiInfo`.
+/// This is useful when you need both the raw string output and the structured data.
+pub fn analyze_headers_with_raw<P: AsRef<std::path::Path>>(
+    headers: &[P],
+    clang_args: &[String],
+) -> Result<(String, FfiInfo)> {
     if headers.is_empty() {
-        return Ok(FfiInfo::new());
+        return Ok((String::new(), FfiInfo::new()));
     }
 
+    // Step 1: Discover libraries from headers BEFORE parsing
+    let header_paths: Vec<PathBuf> = headers.iter().map(|h| h.as_ref().to_path_buf()).collect();
+    let mut libraries = discover_libraries_from_headers(&header_paths);
+
+    // Create source tracking callbacks
+    // Note: bindgen's ParseCallbacks don't provide source location info directly
+    // We'll build a source map by analyzing which header files are being processed
+    let callbacks = SourceTrackingCallbacks::new();
+    
     let mut builder = bindgen::Builder::default()
         .generate_comments(true)
-        .derive_default(true);
+        .derive_default(true)
+        .parse_callbacks(Box::new(callbacks.clone()));
 
+    // Build a map of header files we're processing
+    let mut header_map: HashMap<String, PathBuf> = HashMap::new();
     for header in headers {
-        let path = header.as_ref().to_string_lossy().to_string();
-        builder = builder.header(path);
+        let path: &std::path::Path = header.as_ref();
+        if let Some(file_name) = path.file_name() {
+            if let Some(name_str) = file_name.to_str() {
+                header_map.insert(name_str.to_string(), path.to_path_buf());
+            }
+        }
+        builder = builder.header(path.to_string_lossy().to_string());
     }
 
     for arg in clang_args {
@@ -745,8 +1074,26 @@ pub fn analyze_headers<P: AsRef<std::path::Path>>(
         .context("bindgen failed to generate bindings (is libclang available?)")?;
 
     let code = bindings.to_string();
-    let info = parse_ffi_bindings(&code)?;
-    Ok(info)
+    
+    // For now, use header_map as our source map since bindgen doesn't expose locations
+    // This will match functions to headers based on naming patterns
+    let source_map = build_source_map_from_headers(&code, headers);
+    
+    // Step 2: Parse with library tracking - this will populate libraries with functions/types
+    let info = parse_ffi_bindings_with_libraries(&code, &source_map, &mut libraries)?;
+    Ok((code, info))
+}
+
+/// Build a source map by analyzing the generated code and matching with input headers
+/// This is a workaround since bindgen doesn't expose source locations via ParseCallbacks
+#[allow(unused_variables)]
+fn build_source_map_from_headers<P: AsRef<std::path::Path>>(
+    _generated_code: &str,
+    headers: &[P],
+) -> HashMap<String, PathBuf> {
+    // For now, return empty map - source tracking will use path-based detection
+    // A future enhancement could parse generated comments for source hints
+    HashMap::new()
 }
 
 // note: the single `analyze_headers` API now accepts explicit clang args.

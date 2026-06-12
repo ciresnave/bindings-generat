@@ -59,14 +59,40 @@ pub fn iterative_build_and_refine(
         }
 
         // Parse errors from both stderr and stdout (linker errors often go to stdout on Windows)
-        let stderr = String::from_utf8_lossy(&build_output.stderr);
-        let stdout = String::from_utf8_lossy(&build_output.stdout);
+        let mut stderr = String::from_utf8_lossy(&build_output.stderr).to_string();
+        let mut stdout = String::from_utf8_lossy(&build_output.stdout).to_string();
+
+        // Check for workspace configuration error (non-critical)
+        if stderr.contains("current package believes it's in a workspace when it's not") 
+            || stderr.contains("workspace.members") 
+            || stderr.contains("workspace.exclude") {
+            warn!("Detected workspace configuration issue - attempting to rebuild with --manifest-path");
+            
+            // Try again with manifest path
+            let cargo_toml = output_dir.join("Cargo.toml");
+            let retry_output = Command::new("cargo")
+                .arg("build")
+                .arg("--manifest-path")
+                .arg(&cargo_toml)
+                .output()
+                .context("Failed to run cargo build with --manifest-path")?;
+                
+            if retry_output.status.success() {
+                info!("✓ Build successful using --manifest-path!");
+                return Ok(BuildResult::Success);
+            }
+            
+            // Update stderr/stdout with retry output for further error analysis
+            stderr = String::from_utf8_lossy(&retry_output.stderr).to_string();
+            stdout = String::from_utf8_lossy(&retry_output.stdout).to_string();
+            info!("Retry build also failed, analyzing new errors");
+        }
 
         // Show what we're getting
         info!(
             "Build output: stderr={} bytes, stdout={} bytes",
-            build_output.stderr.len(),
-            build_output.stdout.len()
+            stderr.len(),
+            stdout.len()
         );
 
         // Debug: show lines containing "unresolved" to diagnose parsing
@@ -223,12 +249,43 @@ pub fn iterative_build_and_refine(
 fn run_cargo_build(output_dir: &Path) -> Result<std::process::Output> {
     debug!("Running cargo build in {}", output_dir.display());
 
-    Command::new("cargo")
-        .arg("build")
-        // Don't use --message-format=short as it may suppress linker errors
-        .current_dir(output_dir)
-        .output()
+    // First try to detect if we're inside another workspace
+    // by checking if Cargo.toml exists and if parent directories have workspace Cargo.toml
+    let cargo_toml = output_dir.join("Cargo.toml");
+    let use_manifest_path = cargo_toml.exists() && is_nested_in_workspace(output_dir);
+
+    let mut cmd = Command::new("cargo");
+    cmd.arg("build");
+    
+    if use_manifest_path {
+        debug!("Detected workspace nesting, using --manifest-path");
+        cmd.arg("--manifest-path").arg(&cargo_toml);
+    } else {
+        cmd.current_dir(output_dir);
+    }
+
+    cmd.output()
         .context("Failed to run cargo build")
+}
+
+/// Check if output_dir is nested inside another Cargo workspace
+fn is_nested_in_workspace(output_dir: &Path) -> bool {
+    let mut current = output_dir.parent();
+    
+    while let Some(dir) = current {
+        let workspace_toml = dir.join("Cargo.toml");
+        if workspace_toml.exists() {
+            // Check if it's a workspace by looking for [workspace] section
+            if let Ok(content) = std::fs::read_to_string(&workspace_toml)
+                && content.contains("[workspace]") {
+                debug!("Found parent workspace at: {}", dir.display());
+                return true;
+            }
+        }
+        current = dir.parent();
+    }
+    
+    false
 }
 
 /// Run cargo fix to automatically fix warnings
@@ -239,6 +296,7 @@ fn run_cargo_fix(output_dir: &Path) -> Result<bool> {
         .arg("fix")
         .arg("--allow-dirty")
         .arg("--allow-staged")
+        .arg("--allow-no-vcs")
         .current_dir(output_dir)
         .output()
         .context("Failed to run cargo fix")?;

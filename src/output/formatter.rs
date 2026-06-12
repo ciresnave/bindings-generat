@@ -13,6 +13,7 @@ pub fn format_code(output_dir: &Path) -> Result<()> {
     }
 
     debug!("Running rustfmt on {}", lib_rs_path.display());
+    eprintln!("DEBUG (formatter): Running rustfmt ONLY on lib.rs, NOT on ffi_bindings.rs");
 
     let output = Command::new("rustfmt")
         .arg(&lib_rs_path)

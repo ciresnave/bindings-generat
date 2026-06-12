@@ -57,6 +57,10 @@ pub struct Cli {
     #[arg(long)]
     pub non_interactive: bool,
 
+    /// Enable conversational mode with AI assistant (opens chat UI)
+    #[arg(long)]
+    pub conversational: bool,
+
     /// Code style profile (minimal/ergonomic/zero-cost)
     #[arg(long, value_name = "PROFILE", default_value = "ergonomic")]
     pub style: String,
@@ -79,9 +83,46 @@ pub struct Cli {
     /// Bundle the library into the generated crate (opt-in; obeys license)
     #[arg(long = "bundle-library")]
     pub bundle_library: bool,
+
+    /// Disable runtime dynamic loading (enabled by default)
+    #[arg(long = "no-runtime-loading")]
+    pub no_runtime_loading: bool,
+
+    /// Disable performance benchmarks generation (enabled by default)
+    #[arg(long = "no-benchmark")]
+    pub no_benchmark: bool,
+
+    /// Disable fetching documentation from library websites (enabled by default)
+    #[arg(long = "no-fetch-docs")]
+    pub no_fetch_docs: bool,
+
+    /// Disable trait generation from FFI patterns (enabled by default)
+    #[arg(long = "no-generate-traits")]
+    pub no_generate_traits: bool,
+
     /// Enable build-time library discovery (deprecated; opt-in)
     #[arg(long = "enable-build-discovery")]
     pub enable_build_discovery: bool,
+
+    /// Disable running `cargo test` on the generated crate after successful build
+    #[arg(long = "no-test-validation")]
+    pub no_test_validation: bool,
+
+    /// Mark runtime tests with #[ignore] attribute (for crates published without library access)
+    #[arg(long = "ignore-runtime-tests")]
+    pub ignore_runtime_tests: bool,
+
+    /// Disable automatic contribution to library database (enabled by default)
+    #[arg(long = "no-auto-contribute")]
+    pub no_auto_contribute: bool,
+
+    /// Disable LLM orchestration mode and use fixed pipeline instead
+    #[arg(long = "no-orchestrate")]
+    pub no_orchestrate: bool,
+
+    /// Disable real-time dashboard during generation
+    #[arg(long)]
+    pub no_dashboard: bool,
 }
 
 impl Cli {
@@ -136,6 +177,7 @@ mod tests {
             no_llm: false,
             interactive: false,
             non_interactive: false,
+            conversational: false,
             style: "ergonomic".to_string(),
             cache_dir: None,
             dry_run: false,
@@ -143,6 +185,15 @@ mod tests {
             verbose: false,
             bundle_library: false,
             enable_build_discovery: false,
+        no_runtime_loading: false,
+        no_benchmark: false,
+        no_fetch_docs: false,
+        no_generate_traits: false,
+        no_test_validation: false,
+        ignore_runtime_tests: false,
+        no_auto_contribute: false,
+        no_orchestrate: false,
+        no_dashboard: false,
         };
 
         assert_eq!(cli.get_output_dir(), PathBuf::from("./bindings-output"));
@@ -162,6 +213,7 @@ mod tests {
             no_llm: false,
             interactive: false,
             non_interactive: false,
+            conversational: false,
             style: "ergonomic".to_string(),
             cache_dir: None,
             dry_run: false,
@@ -169,6 +221,15 @@ mod tests {
             verbose: false,
             bundle_library: false,
             enable_build_discovery: false,
+        no_runtime_loading: false,
+        no_benchmark: false,
+        no_fetch_docs: false,
+        no_generate_traits: false,
+        no_test_validation: false,
+        ignore_runtime_tests: false,
+        no_auto_contribute: false,
+        no_orchestrate: false,
+        no_dashboard: false,
         };
 
         assert_eq!(cli.get_output_dir(), PathBuf::from("/custom/path"));
@@ -188,6 +249,7 @@ mod tests {
             no_llm: false,
             interactive: false,
             non_interactive: false,
+            conversational: false,
             style: "ergonomic".to_string(),
             cache_dir: None,
             dry_run: false,
@@ -195,6 +257,15 @@ mod tests {
             verbose: false,
             bundle_library: false,
             enable_build_discovery: false,
+        no_runtime_loading: false,
+        no_benchmark: false,
+        no_fetch_docs: false,
+        no_generate_traits: false,
+        no_test_validation: false,
+        ignore_runtime_tests: false,
+        no_auto_contribute: false,
+        no_orchestrate: false,
+        no_dashboard: false,
         };
 
         // Verify default values
@@ -221,6 +292,7 @@ mod tests {
             no_llm: true,
             interactive: false,
             non_interactive: false,
+            conversational: false,
             style: "ergonomic".to_string(),
             cache_dir: None,
             dry_run: false,
@@ -228,6 +300,15 @@ mod tests {
             verbose: false,
             bundle_library: false,
             enable_build_discovery: false,
+        no_runtime_loading: false,
+        no_benchmark: false,
+        no_fetch_docs: false,
+        no_generate_traits: false,
+        no_test_validation: false,
+        ignore_runtime_tests: false,
+        no_auto_contribute: false,
+        no_orchestrate: false,
+        no_dashboard: false,
         };
 
         assert!(cli.no_llm);
@@ -248,6 +329,7 @@ mod tests {
             no_llm: false,
             interactive: true,
             non_interactive: false,
+            conversational: false,
             style: "ergonomic".to_string(),
             cache_dir: None,
             dry_run: false,
@@ -255,6 +337,15 @@ mod tests {
             verbose: false,
             bundle_library: false,
             enable_build_discovery: false,
+        no_runtime_loading: false,
+        no_benchmark: false,
+        no_fetch_docs: false,
+        no_generate_traits: false,
+        no_test_validation: false,
+        ignore_runtime_tests: false,
+        no_auto_contribute: false,
+        no_orchestrate: false,
+        no_dashboard: false,
         };
 
         assert!(interactive.interactive);
@@ -273,6 +364,7 @@ mod tests {
             no_llm: false,
             interactive: false,
             non_interactive: true,
+            conversational: false,
             style: "ergonomic".to_string(),
             cache_dir: None,
             dry_run: false,
@@ -280,6 +372,15 @@ mod tests {
             verbose: false,
             bundle_library: false,
             enable_build_discovery: false,
+        no_runtime_loading: false,
+        no_benchmark: false,
+        no_fetch_docs: false,
+        no_generate_traits: false,
+        no_test_validation: false,
+        ignore_runtime_tests: false,
+        no_auto_contribute: false,
+        no_orchestrate: false,
+        no_dashboard: false,
         };
 
         assert!(!non_interactive.interactive);
@@ -303,6 +404,7 @@ mod tests {
                 no_llm: false,
                 interactive: false,
                 non_interactive: false,
+                conversational: false,
                 style: style.to_string(),
                 cache_dir: None,
                 dry_run: false,
@@ -310,6 +412,15 @@ mod tests {
                 verbose: false,
                 bundle_library: false,
                 enable_build_discovery: false,
+            no_runtime_loading: false,
+            no_benchmark: false,
+            no_fetch_docs: false,
+            no_generate_traits: false,
+            no_test_validation: false,
+            ignore_runtime_tests: false,
+            no_auto_contribute: false,
+            no_orchestrate: false,
+            no_dashboard: false,
             };
 
             assert_eq!(cli.style, style);
@@ -330,6 +441,7 @@ mod tests {
             no_llm: false,
             interactive: false,
             non_interactive: false,
+            conversational: false,
             style: "ergonomic".to_string(),
             cache_dir: None,
             dry_run: false,
@@ -337,6 +449,15 @@ mod tests {
             verbose: true,
             bundle_library: false,
             enable_build_discovery: false,
+        no_runtime_loading: false,
+        no_benchmark: false,
+        no_fetch_docs: false,
+        no_generate_traits: false,
+        no_test_validation: false,
+        ignore_runtime_tests: false,
+        no_auto_contribute: false,
+        no_orchestrate: false,
+        no_dashboard: false,
         };
 
         assert!(cli.verbose);
@@ -356,6 +477,7 @@ mod tests {
             no_llm: false,
             interactive: false,
             non_interactive: false,
+            conversational: false,
             style: "ergonomic".to_string(),
             cache_dir: None,
             dry_run: true,
@@ -363,6 +485,15 @@ mod tests {
             verbose: false,
             bundle_library: false,
             enable_build_discovery: false,
+        no_runtime_loading: false,
+        no_benchmark: false,
+        no_fetch_docs: false,
+        no_generate_traits: false,
+        no_test_validation: false,
+        ignore_runtime_tests: false,
+        no_auto_contribute: false,
+        no_orchestrate: false,
+        no_dashboard: false,
         };
 
         assert!(cli.dry_run);
@@ -383,6 +514,7 @@ mod tests {
             link_libs: Vec::new(),
             lib_paths: Vec::new(),
             model: "qwen2.5-coder:1.5b".to_string(),
+            conversational: false,
             no_llm: false,
             interactive: false,
             non_interactive: false,
@@ -393,6 +525,15 @@ mod tests {
             verbose: false,
             bundle_library: false,
             enable_build_discovery: false,
+        no_runtime_loading: false,
+        no_benchmark: false,
+        no_fetch_docs: false,
+        no_generate_traits: false,
+        no_test_validation: false,
+        ignore_runtime_tests: false,
+        no_auto_contribute: false,
+        no_orchestrate: false,
+        no_dashboard: false,
         };
 
         assert_eq!(cli.include_dirs.len(), 3);
@@ -415,6 +556,7 @@ mod tests {
             no_llm: false,
             interactive: false,
             non_interactive: false,
+            conversational: false,
             style: "ergonomic".to_string(),
             cache_dir: None,
             dry_run: false,
@@ -422,6 +564,15 @@ mod tests {
             verbose: false,
             bundle_library: false,
             enable_build_discovery: false,
+        no_runtime_loading: false,
+        no_benchmark: false,
+        no_fetch_docs: false,
+        no_generate_traits: false,
+        no_test_validation: false,
+        ignore_runtime_tests: false,
+        no_auto_contribute: false,
+        no_orchestrate: false,
+        no_dashboard: false,
         };
 
         assert_eq!(cli.link_libs.len(), 2);
@@ -445,6 +596,7 @@ mod tests {
             no_llm: false,
             interactive: false,
             non_interactive: false,
+            conversational: false,
             style: "ergonomic".to_string(),
             cache_dir: Some(custom_cache.clone()),
             dry_run: false,
@@ -452,6 +604,15 @@ mod tests {
             verbose: false,
             bundle_library: false,
             enable_build_discovery: false,
+        no_runtime_loading: false,
+        no_benchmark: false,
+        no_fetch_docs: false,
+        no_generate_traits: false,
+        no_test_validation: false,
+        ignore_runtime_tests: false,
+        no_auto_contribute: false,
+        no_orchestrate: false,
+        no_dashboard: false,
         };
 
         assert_eq!(cli.cache_dir, Some(custom_cache));
@@ -471,6 +632,7 @@ mod tests {
             no_llm: false,
             interactive: false,
             non_interactive: false,
+            conversational: false,
             style: "ergonomic".to_string(),
             cache_dir: None,
             dry_run: false,
@@ -478,6 +640,15 @@ mod tests {
             verbose: false,
             bundle_library: false,
             enable_build_discovery: false,
+        no_runtime_loading: false,
+        no_benchmark: false,
+        no_fetch_docs: false,
+        no_generate_traits: false,
+        no_test_validation: false,
+        ignore_runtime_tests: false,
+        no_auto_contribute: false,
+        no_orchestrate: false,
+        no_dashboard: false,
         };
 
         assert_eq!(cli.lib_name, Some("my_custom_lib".to_string()));

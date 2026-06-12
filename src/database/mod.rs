@@ -4,12 +4,15 @@
 //! including metadata about installation sources, platform-specific files,
 //! and detection symbols.
 
+pub mod auto_update;
 pub mod remote;
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use tracing::{debug, info};
+
+pub use auto_update::{DatabaseUpdateManager, UpdateConfig, CommunityContributor, LibraryValidator};
 
 /// Complete library database
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -37,6 +40,9 @@ pub struct LibraryEntry {
     /// Known Rust crates that wrap this library
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rust_wrappers: Vec<RustWrapper>,
+    /// Cross-platform dependencies (required on all platforms)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dependencies: Vec<String>,
     pub platforms: HashMap<String, PlatformInfo>,
 }
 
@@ -365,6 +371,7 @@ impl LibraryDatabase {
             license: None,
             redistributable: false,
             rust_wrappers,
+            dependencies: vec![],
             platforms: HashMap::new(), // Would need to be populated
         };
 
@@ -446,7 +453,7 @@ fn generate_library_toml(entry: &LibraryEntry) -> Result<String> {
 }
 
 /// Get the current platform identifier
-fn get_current_platform() -> String {
+pub fn get_current_platform() -> String {
     #[cfg(target_os = "windows")]
     return "windows".to_string();
 

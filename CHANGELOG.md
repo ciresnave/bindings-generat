@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Archive support (.zip, .tar.gz, .tar, .gz formats)
 - Remote URL downloads (http/https)
 - Interactive mode for ambiguous pattern clarification
-- Offline mode (--no-llm flag) using rule-based generation only
+- ~~Offline mode (--no-llm flag) using rule-based generation only~~ (Deprecated: LLM now required)
 - Library discovery system with community database
 - Automated library installation and linking
 - Build.rs generation with iterative refinement

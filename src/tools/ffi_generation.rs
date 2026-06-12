@@ -19,12 +19,15 @@ impl Tool for FfiGenerationTool {
     }
 
     fn execute(&self, mut context: ToolContext) -> Result<ToolResult> {
+        let config = crate::Config::default();
         // Use existing FFI generation logic
         let (ffi_info, bindings_code) = crate::ffi::generate_and_parse_ffi(
             &context.headers,
             &context.lib_name,
             &context.source_path,
-            &crate::Config::default(), // TODO: pass proper config
+            config.bindgen_timeout_secs,
+            &config.include_dirs,
+            &config.lib_paths,
         )?;
 
         context.ffi_code = Some(bindings_code);

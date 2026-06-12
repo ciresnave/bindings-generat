@@ -1,0 +1,21 @@
+[package]
+    authors     = ["Eric Evans <ciresnave@gmail.com>"]
+    description = "Unsafe FFI bindings generation for Rust"
+    edition     = "2024"
+    license     = "MIT OR Apache-2.0"
+    name        = "ffi-bindings-gen-rust"
+    version     = "0.1.0"
+
+[dependencies]
+    anyhow            = { workspace = true }
+    bindgen           = { workspace = true }
+    c_header_analyzer = { workspace = true }
+    ffi-analysis      = { workspace = true }
+    proc-macro2       = { workspace = true }
+    quote             = { workspace = true }
+    regex             = { workspace = true }
+    serde             = { workspace = true }
+    serde_json        = { workspace = true }
+    syn               = { workspace = true }
+    thiserror         = { workspace = true }
+    tracing           = { workspace = true }

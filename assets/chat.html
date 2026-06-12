@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Bindings Generator - AI Assistant</title>
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+                background: #1a1a1a;
+                color: #e0e0e0;
+                height: 100vh;
+                display: flex;
+                flex-direction: column;
+            }
+
+            .header {
+                background: #2a2a2a;
+                padding: 1rem 2rem;
+                border-bottom: 1px solid #3a3a3a;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+                color: #4a9eff;
+            }
+
+            .phase-indicator {
+                padding: 0.5rem 1rem;
+                background: #3a4a5a;
+                border-radius: 4px;
+                font-size: 0.9rem;
+            }
+
+            .main-container {
+                display: flex;
+                flex: 1;
+                overflow: hidden;
+            }
+
+            .chat-panel {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                border-right: 1px solid #3a3a3a;
+            }
+
+            .messages {
+                flex: 1;
+                overflow-y: auto;
+                padding: 1rem;
+                display: flex;
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .message {
+                display: flex;
+                gap: 0.75rem;
+                padding: 1rem;
+                border-radius: 8px;
+                animation: fadeIn 0.3s;
+            }
+
+            @keyframes fadeIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(10px);
+                }
+
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            .message.system {
+                background: #2a2a3a;
+                border-left: 3px solid #6a6aaa;
+            }
+
+            .message.user {
+                background: #2a3a2a;
+                border-left: 3px solid #4a9a4a;
+            }
+
+            .message.assistant {
+                background: #2a3a4a;
+                border-left: 3px solid #4a8aff;
+            }
+
+            .message.tool {
+                background: #3a2a2a;
+                border-left: 3px solid #aa6a6a;
+                font-family: 'Courier New', monospace;
+                font-size: 0.9rem;
+            }
+
+            .message-emoji {
+                font-size: 1.5rem;
+                flex-shrink: 0;
+            }
+
+            .message-content {
+                flex: 1;
+            }
+
+            .message-header {
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 0.5rem;
+                font-size: 0.85rem;
+                opacity: 0.7;
+            }
+
+            .message-text {
+                line-height: 1.6;
+                white-space: pre-wrap;
+            }
+
+            .tool-suggestions {
+                display: flex;
+                gap: 0.5rem;
+                margin-top: 0.75rem;
+                flex-wrap: wrap;
+            }
+
+            .tool-button {
+                padding: 0.5rem 1rem;
+                background: #4a8aff;
+                border: none;
+                border-radius: 4px;
+                color: white;
+                cursor: pointer;
+                font-size: 0.9rem;
+                transition: all 0.2s;
+            }
+
+            .tool-button:hover {
+                background: #5a9aff;
+                transform: translateY(-2px);
+            }
+
+            .tool-button:active {
+                transform: translateY(0);
+            }
+
+            .tool-result {
+                margin-top: 0.5rem;
+                padding: 0.75rem;
+                background: #1a1a1a;
+                border-radius: 4px;
+                border-left: 3px solid #4a9a4a;
+            }
+
+            .tool-result.error {
+                border-left-color: #ff4a4a;
+            }
+
+            .input-area {
+                border-top: 1px solid #3a3a3a;
+                padding: 1rem;
+                background: #2a2a2a;
+            }
+
+            .input-container {
+                display: flex;
+                gap: 0.5rem;
+            }
+
+            #messageInput {
+                flex: 1;
+                padding: 0.75rem;
+                background: #1a1a1a;
+                border: 1px solid #3a3a3a;
+                border-radius: 4px;
+                color: #e0e0e0;
+                font-size: 1rem;
+                font-family: inherit;
+            }
+
+            #messageInput:focus {
+                outline: none;
+                border-color: #4a8aff;
+            }
+
+            .send-button {
+                padding: 0.75rem 1.5rem;
+                background: #4a8aff;
+                border: none;
+                border-radius: 4px;
+                color: white;
+                cursor: pointer;
+                font-size: 1rem;
+                font-weight: 500;
+                transition: background 0.2s;
+            }
+
+            .send-button:hover {
+                background: #5a9aff;
+            }
+
+            .send-button:disabled {
+                background: #3a3a3a;
+                cursor: not-allowed;
+            }
+
+            .action-buttons {
+                display: flex;
+                gap: 0.5rem;
+                margin-top: 0.5rem;
+            }
+
+            .action-button {
+                padding: 0.5rem 1rem;
+                background: #3a3a3a;
+                border: 1px solid #4a4a4a;
+                border-radius: 4px;
+                color: #e0e0e0;
+                cursor: pointer;
+                font-size: 0.85rem;
+            }
+
+            .action-button:hover {
+                background: #4a4a4a;
+            }
+
+            .action-button.complete {
+                background: #4a9a4a;
+                border-color: #5aaa5a;
+            }
+
+            .action-button.skip {
+                background: #aa8a4a;
+                border-color: #ba9a5a;
+            }
+
+            .results-panel {
+                width: 400px;
+                background: #2a2a2a;
+                padding: 1rem;
+                overflow-y: auto;
+            }
+
+            .results-panel h2 {
+                font-size: 1.2rem;
+                margin-bottom: 1rem;
+                color: #4a8aff;
+            }
+
+            .tool-execution {
+                background: #1a1a1a;
+                padding: 0.75rem;
+                border-radius: 4px;
+                margin-bottom: 0.5rem;
+                border-left: 3px solid #4a9a4a;
+            }
+
+            .tool-execution.failed {
+                border-left-color: #ff4a4a;
+            }
+
+            .tool-name {
+                font-weight: 600;
+                color: #4a8aff;
+                margin-bottom: 0.25rem;
+            }
+
+            .tool-duration {
+                font-size: 0.8rem;
+                opacity: 0.6;
+            }
+
+            .waiting-indicator {
+                padding: 0.75rem;
+                background: #3a3a2a;
+                border-radius: 4px;
+                text-align: center;
+                margin-bottom: 1rem;
+                animation: pulse 2s infinite;
+            }
+
+            @keyframes pulse {
+
+                0%,
+                100% {
+                    opacity: 1;
+                }
+
+                50% {
+                    opacity: 0.6;
+                }
+            }
+
+            .status-indicator {
+                display: inline-block;
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: #4a9a4a;
+                margin-right: 0.5rem;
+            }
+
+            .status-indicator.waiting {
+                background: #aa8a4a;
+            }
+
+            .status-indicator.paused {
+                background: #aa4a4a;
+            }
+        </style>
+    </head>
+
+    <body>
+        <div class="header">
+            <h1>🤖 AI-Assisted Bindings Generation</h1>
+            <div class="phase-indicator">
+                <span class="status-indicator" id="statusIndicator"></span>
+                <span id="currentPhase">Initializing...</span>
+            </div>
+        </div>
+
+        <div class="main-container">
+            <div class="chat-panel">
+                <div class="messages" id="messages"></div>
+
+                <div class="input-area">
+                    <div id="waitingIndicator" class="waiting-indicator" style="display: none;">
+                        ⏳ Waiting for your input...
+                    </div>
+                    <div class="input-container">
+                        <input type="text" id="messageInput" placeholder="Type your message to the AI assistant..."
+                            disabled>
+                        <button class="send-button" id="sendButton" disabled>Send</button>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="action-button complete" id="completeButton" disabled>
+                            ✓ Mark Complete
+                        </button>
+                        <button class="action-button skip" id="skipButton" disabled>
+                            ⏭️ Skip Phase
+                        </button>
+                        <button class="action-button" id="pauseButton" disabled>
+                            ⏸️ Pause
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-panel">
+                <h2>📊 Tool Executions</h2>
+                <div id="toolExecutions"></div>
+            </div>
+        </div>
+
+        <script>
+            let ws = null;
+            let currentState = {
+                awaiting_input: false,
+                is_paused: false,
+                phase: 'Discovery'
+            };
+
+            function connect() {
+                ws = new WebSocket(`ws://${window.location.host}/ws`);
+
+                ws.onopen = () => {
+                    console.log('Connected to server');
+                };
+
+                ws.onmessage = (event) => {
+                    const data = JSON.parse(event.data);
+                    handleMessage(data);
+                };
+
+                ws.onerror = (error) => {
+                    console.error('WebSocket error:', error);
+                };
+
+                ws.onclose = () => {
+                    console.log('Disconnected from server');
+                    setTimeout(connect, 3000); // Reconnect after 3 seconds
+                };
+            }
+
+            function handleMessage(data) {
+                if (data.type === 'chat_message') {
+                    addMessage(data.message);
+                } else if (data.type === 'conversation_state') {
+                    updateState(data.state);
+                } else if (data.type === 'tool_execution') {
+                    addToolExecution(data.execution);
+                }
+            }
+
+            function addMessage(message) {
+                const messagesDiv = document.getElementById('messages');
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${message.role}`;
+
+                let emoji = '';
+                switch (message.role) {
+                    case 'system': emoji = '⚙️'; break;
+                    case 'user': emoji = '👤'; break;
+                    case 'assistant': emoji = '🤖'; break;
+                    case 'tool': emoji = '🔧'; break;
+                }
+
+                let html = `
+                <div class="message-emoji">${emoji}</div>
+                <div class="message-content">
+                    <div class="message-header">
+                        <span>${message.role}</span>
+                        <span>${new Date(message.timestamp).toLocaleTimeString()}</span>
+                    </div>
+                    <div class="message-text">${escapeHtml(message.content)}</div>
+            `;
+
+                if (message.suggested_tools && message.suggested_tools.length > 0) {
+                    html += '<div class="tool-suggestions">';
+                    message.suggested_tools.forEach(tool => {
+                        html += `
+                        <button class="tool-button" onclick="approveTool('${tool.tool_name}')">
+                            🔧 ${tool.tool_name}
+                        </button>
+                    `;
+                    });
+                    html += '</div>';
+                }
+
+                if (message.tool_result) {
+                    const result = message.tool_result;
+                    html += `
+                    <div class="tool-result ${result.success ? '' : 'error'}">
+                        <strong>${result.tool_name}</strong> 
+                        (${result.duration_ms}ms)
+                        <br>
+                        ${result.formatted_result}
+                    </div>
+                `;
+                }
+
+                html += '</div>';
+                messageDiv.innerHTML = html;
+                messagesDiv.appendChild(messageDiv);
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }
+
+            function updateState(state) {
+                currentState = state;
+
+                // Update phase indicator
+                document.getElementById('currentPhase').textContent = state.current_phase;
+
+                // Update status indicator
+                const indicator = document.getElementById('statusIndicator');
+                const waitingDiv = document.getElementById('waitingIndicator');
+
+                if (state.is_paused) {
+                    indicator.className = 'status-indicator paused';
+                    waitingDiv.style.display = 'none';
+                } else if (state.awaiting_user_input) {
+                    indicator.className = 'status-indicator waiting';
+                    waitingDiv.style.display = 'block';
+                } else {
+                    indicator.className = 'status-indicator';
+                    waitingDiv.style.display = 'none';
+                }
+
+                // Enable/disable controls
+                const canInteract = state.awaiting_user_input && !state.is_paused;
+                document.getElementById('messageInput').disabled = !canInteract;
+                document.getElementById('sendButton').disabled = !canInteract;
+                document.getElementById('completeButton').disabled = !canInteract;
+                document.getElementById('skipButton').disabled = !canInteract;
+                document.getElementById('pauseButton').disabled = state.is_paused;
+                document.getElementById('pauseButton').textContent = state.is_paused ? '▶️ Resume' : '⏸️ Pause';
+            }
+
+            function sendMessage() {
+                const input = document.getElementById('messageInput');
+                const message = input.value.trim();
+                if (!message) return;
+
+                ws.send(JSON.stringify({
+                    type: 'user_action',
+                    action: {
+                        Message: message
+                    }
+                }));
+
+                input.value = '';
+            }
+
+            function approveTool(toolName) {
+                ws.send(JSON.stringify({
+                    type: 'user_action',
+                    action: {
+                        ApproveTool: {
+                            tool_name: toolName,
+                            parameters: null
+                        }
+                    }
+                }));
+            }
+
+            function complete() {
+                ws.send(JSON.stringify({
+                    type: 'user_action',
+                    action: 'Complete'
+                }));
+            }
+
+            function skipPhase() {
+                ws.send(JSON.stringify({
+                    type: 'user_action',
+                    action: 'SkipPhase'
+                }));
+            }
+
+            function togglePause() {
+                if (currentState.is_paused) {
+                    ws.send(JSON.stringify({
+                        type: 'user_action',
+                        action: 'Resume'
+                    }));
+                } else {
+                    ws.send(JSON.stringify({
+                        type: 'user_action',
+                        action: 'Pause'
+                    }));
+                }
+            }
+
+            function addToolExecution(execution) {
+                const div = document.getElementById('toolExecutions');
+                const execDiv = document.createElement('div');
+                execDiv.className = `tool-execution ${execution.success ? '' : 'failed'}`;
+                execDiv.innerHTML = `
+                <div class="tool-name">${execution.tool_name}</div>
+                <div class="tool-duration">${execution.duration_ms || 0}ms</div>
+            `;
+                div.insertBefore(execDiv, div.firstChild);
+            }
+
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            // Event listeners
+            document.getElementById('sendButton').onclick = sendMessage;
+            document.getElementById('completeButton').onclick = complete;
+            document.getElementById('skipButton').onclick = skipPhase;
+            document.getElementById('pauseButton').onclick = togglePause;
+
+            document.getElementById('messageInput').onkeypress = (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            };
+
+            // Connect on load
+            connect();
+        </script>
+    </body>
+
+</html>

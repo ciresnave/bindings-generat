@@ -1,34 +1,22 @@
 //! Integration test to verify functional test generation
 
 use bindings_generat::analyzer::LlmCodeExample;
-use bindings_generat::ffi::{FfiFunction, FfiParam};
 use bindings_generat::generator::functional_tests;
+use bindings_generat::test_helpers::*;
 
 #[test]
 fn test_functional_test_generation_output() {
     let functions = vec![
-        FfiFunction {
-            name: "cuda_malloc".to_string(),
-            return_type: "int".to_string(),
-            params: vec![FfiParam {
-                name: "size".to_string(),
-                ty: "size_t".to_string(),
-                is_pointer: false,
-                is_mut: false,
-            }],
-            docs: None,
-        },
-        FfiFunction {
-            name: "cuda_free".to_string(),
-            return_type: "void".to_string(),
-            params: vec![FfiParam {
-                name: "ptr".to_string(),
-                ty: "void*".to_string(),
-                is_pointer: true,
-                is_mut: false,
-            }],
-            docs: None,
-        },
+        make_test_function(
+            "cuda_malloc",
+            vec![make_simple_param("size", "size_t")],
+            "int"
+        ),
+        make_test_function(
+            "cuda_free",
+            vec![make_ptr_param("ptr", "void")],
+            "void"
+        ),
     ];
 
     let output = functional_tests::generate_functional_tests(&functions, &[], "test_lib");
@@ -70,17 +58,11 @@ fn test_functional_test_generation_output() {
 
 #[test]
 fn test_functional_test_with_examples() {
-    let functions = vec![FfiFunction {
-        name: "create_buffer".to_string(),
-        return_type: "int".to_string(),
-        params: vec![FfiParam {
-            name: "size".to_string(),
-            ty: "size_t".to_string(),
-            is_pointer: false,
-            is_mut: false,
-        }],
-        docs: None,
-    }];
+    let functions = vec![make_test_function(
+        "create_buffer",
+        vec![make_simple_param("size", "size_t")],
+        "int"
+    )];
 
     // Provide an actual example from documentation
     let examples = vec![LlmCodeExample {

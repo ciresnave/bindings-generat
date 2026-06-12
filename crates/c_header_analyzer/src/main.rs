@@ -17,7 +17,7 @@ struct Args {
 fn main() -> Result<()> {
     let args = Args::parse();
 
-    let info = c_header_analyzer::analyze_headers(&args.headers)?;
+    let info = c_header_analyzer::analyze_headers(&args.headers, &[])?;
 
     if let Some(out) = args.output {
         let f = std::fs::File::create(out)?;

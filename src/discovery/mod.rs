@@ -1,19 +1,25 @@
+pub mod bundling;
 pub mod changelog_parser;
 pub mod crates_io;
+pub mod doc_fetcher;
 pub mod google_search;
 pub mod headers;
 pub mod libraries;
+pub mod runtime_loading;
 
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 
+pub use bundling::{Bundler, BundlingConfig, BundlingResult, Platform};
 pub use changelog_parser::{
     BreakingChange, ChangelogEntry, ChangelogParser, DeprecationInfo, MigrationGuide,
 };
 pub use crates_io::{RustCrateInfo, format_downloads, is_likely_ffi_crate, search_crates_io};
+pub use doc_fetcher::{DocumentationContent, DocumentationFetcher, LlmDocumentationEnhancer};
 pub use google_search::{
     LibraryInfo, SearchResult, analyze_results, search_library, search_library_enhanced,
 };
+pub use runtime_loading::{RuntimeLoadingConfig, RuntimeLoaderGenerator};
 
 /// Information about discovered C/C++ library
 #[derive(Debug, Clone)]

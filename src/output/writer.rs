@@ -1,23 +1,27 @@
-use crate::database;
 use anyhow::{Context, Result};
 use std::fs;
 use std::path::Path;
 use tracing::{debug, info};
 
+/// Container for all generated code content to be written
+pub struct OutputContent<'a> {
+    pub lib_rs: &'a str,
+    pub ffi_bindings: &'a str,
+    pub ffi_dynamic: &'a str,
+    pub tests: &'a str,
+    pub runtime_tests: &'a str,
+    pub functional_tests: &'a str,
+    pub loader: &'a str,
+    pub discovery_shared: &'a str,
+    pub discovery_install: &'a str,
+    pub lib_name: &'a str,
+    pub dependencies: &'a [String],
+}
+
 /// Write generated code to output directory
 pub fn write_generated_code(
     output_dir: &Path,
-    lib_rs_content: &str,
-    ffi_bindings: &str,
-    ffi_dynamic: &str,
-    tests_content: &str,
-    runtime_tests_content: &str,
-    functional_tests_content: &str,
-    loader_content: &str,
-    discovery_shared_content: &str,
-    discovery_install_content: &str,
-    lib_name: &str,
-    dependencies: &[String],
+    content: &OutputContent,
     config: &crate::Config,
 ) -> Result<()> {
     if config.dry_run {
@@ -44,11 +48,11 @@ pub fn write_generated_code(
             info!("  Would create: {}", output_dir.join(file).display());
         }
 
-        info!("  lib.rs content: {} bytes", lib_rs_content.len());
-        info!("  ffi_bindings.rs content: {} bytes", ffi_bindings.len());
+        info!("  lib.rs content: {} bytes", content.lib_rs.len());
+        info!("  ffi_bindings.rs content: {} bytes", content.ffi_bindings.len());
         info!(
             "  ffi.rs (dynamic shim) content: {} bytes",
-            ffi_dynamic.len()
+            content.ffi_dynamic.len()
         );
 
         return Ok(());
@@ -59,45 +63,65 @@ pub fn write_generated_code(
     fs::create_dir_all(output_dir.join("tests")).context("Failed to create tests dir")?;
 
     // Primary crate sources
-    fs::write(output_dir.join("src").join("lib.rs"), lib_rs_content)
+    fs::write(output_dir.join("src").join("lib.rs"), content.lib_rs)
         .context("Failed to write lib.rs")?;
-    write_ffi_bindings(output_dir, ffi_bindings)?;
-    write_ffi_dynamic(output_dir, ffi_dynamic)?;
-    fs::write(output_dir.join("src").join("loader.rs"), loader_content)
+    write_ffi_bindings(output_dir, content.ffi_bindings)?;
+    write_ffi_dynamic(output_dir, content.ffi_dynamic)?;
+    fs::write(output_dir.join("src").join("loader.rs"), content.loader)
         .context("Failed to write loader.rs")?;
     fs::write(
         output_dir.join("src").join("discovery_shared.rs"),
-        discovery_shared_content,
+        content.discovery_shared,
     )
     .context("Failed to write discovery_shared.rs")?;
     fs::write(
         output_dir.join("src").join("discovery_install.rs"),
-        discovery_install_content,
+        content.discovery_install,
     )
     .context("Failed to write discovery_install.rs")?;
 
     // Tests and supporting files
-    write_tests(output_dir, tests_content)?;
-    write_runtime_tests(output_dir, runtime_tests_content)?;
-    write_functional_tests(output_dir, functional_tests_content)?;
-    write_readme(output_dir, lib_name)?;
+    write_tests(output_dir, content.tests)?;
+    write_runtime_tests(output_dir, content.runtime_tests)?;
+    write_functional_tests(output_dir, content.functional_tests)?;
+    write_readme(output_dir, content.lib_name)?;
     write_gitignore(output_dir)?;
 
     // Minimal build.rs that reuses generated discovery_shared.rs at build time
-    let build_rs = r#"include!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/discovery_shared.rs"));
+    let bundle_dir = output_dir.join("bundled_libs");
+    let build_rs = if bundle_dir.exists() && bundle_dir.is_dir() {
+        // If we have bundled libs, instruct cargo to link-search the bundled directory
+        let mut content = String::new();
+        content.push_str("include!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/src/discovery_shared.rs\"));\n\n");
+        content.push_str("fn main() {\n");
+        content.push_str(&format!("    println!(\"cargo:rustc-link-search=native={}\");\n", bundle_dir.display()));
+
+        // Add rerun-if-changed for each bundled file so rebuilds pick up changes
+        if let Ok(entries) = std::fs::read_dir(&bundle_dir) {
+            for e in entries.flatten() {
+                let p = e.path();
+                content.push_str(&format!("    println!(\"cargo:rerun-if-changed={}\");\n", p.display()));
+            }
+        }
+
+        content.push_str("}\n");
+        content
+    } else {
+        let s = r#"include!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/discovery_shared.rs"));
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
 }
 "#;
+        s.to_string()
+    };
+
     fs::write(output_dir.join("build.rs"), build_rs).context("Failed to write build.rs")?;
 
     // Write Cargo.toml, include runtime deps when dynamic shim present
     write_cargo_toml(
         output_dir,
-        lib_name,
-        dependencies,
-        !ffi_dynamic.trim().is_empty(),
+        content.lib_name,        content.dependencies,        !content.ffi_dynamic.trim().is_empty(),
     )?;
 
     Ok(())
@@ -121,8 +145,32 @@ fn write_gitignore(output_dir: &Path) -> Result<()> {
 fn write_ffi_bindings(output_dir: &Path, bindings: &str) -> Result<()> {
     let ffi_bindings_path = output_dir.join("src").join("ffi_bindings.rs");
     debug!("Writing {}", ffi_bindings_path.display());
+    eprintln!("DEBUG ({:?}) write_ffi_bindings: Writing to {}", std::time::SystemTime::now(), ffi_bindings_path.display());
+    eprintln!("DEBUG ({:?}) write_ffi_bindings: Received {} bytes to write", std::time::SystemTime::now(), bindings.len());
+    
+    // DEBUG: Write to a test file first
+    let debug_path = output_dir.join("src").join("DEBUG_ffi_before_write.txt");
+    fs::write(&debug_path, bindings).context("Failed to write debug file")?;
+    eprintln!("DEBUG: Wrote {} bytes to {}", bindings.len(), debug_path.display());
 
     fs::write(&ffi_bindings_path, bindings).context("Failed to write ffi_bindings.rs")?;
+    
+    // Verify what was written
+    eprintln!("DEBUG ({:?}) write_ffi_bindings: Reading back from {}", std::time::SystemTime::now(), ffi_bindings_path.display());
+    let written_content = fs::read_to_string(&ffi_bindings_path).context("Failed to read back ffi_bindings.rs")?;
+    eprintln!("DEBUG ({:?}) write_ffi_bindings: File contains {} bytes immediately after write", std::time::SystemTime::now(), written_content.len());
+    
+    // Check if aliases section exists (note: may be empty if all names are already Rust-style)
+    if written_content.contains("// Rust-style name aliases") {
+        if written_content.contains("pub use") {
+            eprintln!("DEBUG: ✓ Aliases section with {} alias statements found", written_content.matches("pub use").count());
+        } else {
+            eprintln!("DEBUG: ✓ Aliases section present (no aliases needed - names already Rust-style)");
+        }
+    } else {
+        eprintln!("DEBUG: ⚠ Aliases section header not found - this may indicate a generation issue");
+    }
+    
     Ok(())
 }
 
@@ -233,6 +281,12 @@ version = "0.1.0"
 edition = "2021"
 description = "Generated bindings for {}"
 
+[lib]
+doctest = false
+
+# Prevent cargo from considering this a workspace member if placed inside another workspace
+[workspace]
+
 [dependencies]
 "#,
         crate_name, lib_name
@@ -241,11 +295,18 @@ description = "Generated bindings for {}"
     if include_runtime {
         toml.push_str(
             r#"anyhow = "1.0"
+dirs = "5.0"
+glob = "0.3"
 libloading = "0.8"
 once_cell = "1.18"
 "#,
         );
     }
+
+    // Add optional tracing dependency for instrumentation
+    toml.push_str(r#"tracing = { version = "0.1", optional = true }
+
+"#);
 
     // Append any extra dependency lines provided by the caller (already formatted)
     for dep in extra_deps {
@@ -253,6 +314,18 @@ once_cell = "1.18"
             toml.push_str(&format!("{}\n", dep));
         }
     }
+
+    // Add features section for safety modes and tracing
+    toml.push_str(
+        r#"
+[features]
+default = ["balanced"]
+strict = []
+balanced = []
+tracing = ["dep:tracing"]
+runtime-tests = []
+"#,
+    );
 
     fs::write(&cargo_toml_path, toml).context("Failed to write Cargo.toml")?;
     Ok(())
@@ -283,3 +356,4 @@ mod tests {
         let _ = fs::remove_dir_all(&tmp_dir);
     }
 }
+

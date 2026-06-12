@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
-use tracing::{debug, info, warn};
+use tracing::{debug, error, info, warn};
 
 use super::cache::Cache;
 
@@ -14,6 +14,8 @@ struct GenerateRequest {
     model: String,
     prompt: String,
     stream: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    format: Option<String>,
     options: GenerateOptions,
 }
 
@@ -39,7 +41,10 @@ impl Default for GenerateOptions {
 #[derive(Debug, Deserialize)]
 struct GenerateResponse {
     response: String,
-    #[allow(dead_code)]
+    /// Completion flag from Ollama API
+    /// Currently not checked as we use blocking requests, but part of API contract.
+    /// Would be useful for streaming responses.
+    #[allow(dead_code)] // Part of Ollama API schema, reserved for future streaming support
     done: bool,
 }
 
@@ -121,6 +126,16 @@ impl OllamaClient {
 
     /// Generate completion with retry logic
     pub fn generate(&self, model: &str, prompt: &str) -> Result<String> {
+        self.generate_internal(model, prompt, None)
+    }
+
+    /// Generate completion with JSON format constraint
+    pub fn generate_json(&self, model: &str, prompt: &str) -> Result<String> {
+        self.generate_internal(model, prompt, Some("json".to_string()))
+    }
+
+    /// Internal generate with optional format constraint
+    fn generate_internal(&self, model: &str, prompt: &str, format: Option<String>) -> Result<String> {
         // Check cache first
         if let Some(cache) = &self.cache
             && let Some(cached) = cache.get(prompt, model)
@@ -130,7 +145,7 @@ impl OllamaClient {
         }
 
         // Generate with retry
-        let response = self.generate_with_retry(model, prompt)?;
+        let response = self.generate_with_retry(model, prompt, format)?;
 
         // Cache the response
         if let Some(cache) = &self.cache
@@ -143,7 +158,7 @@ impl OllamaClient {
     }
 
     /// Generate with exponential backoff retry
-    fn generate_with_retry(&self, model: &str, prompt: &str) -> Result<String> {
+    fn generate_with_retry(&self, model: &str, prompt: &str, format: Option<String>) -> Result<String> {
         let mut last_error = None;
 
         for attempt in 0..self.max_retries {
@@ -157,26 +172,36 @@ impl OllamaClient {
                 std::thread::sleep(delay);
             }
 
-            match self.generate_once(model, prompt) {
+            match self.generate_once(model, prompt, format.clone()) {
                 Ok(response) => return Ok(response),
                 Err(e) => {
-                    warn!("LLM generation attempt {} failed: {}", attempt + 1, e);
+                    // Show the full error chain
+                    let mut error_msg = format!("{}", e);
+                    let mut source = e.source();
+                    while let Some(cause) = source {
+                        error_msg.push_str(&format!(" -> {}", cause));
+                        source = cause.source();
+                    }
+                    warn!("LLM generation attempt {} failed: {}", attempt + 1, error_msg);
                     last_error = Some(e);
                 }
             }
         }
 
-        Err(last_error.unwrap_or_else(|| anyhow::anyhow!("All retry attempts failed")))
+        let final_error = last_error.unwrap_or_else(|| anyhow::anyhow!("All retry attempts failed"));
+        error!("All {} retry attempts failed. Final error: {:?}", self.max_retries, final_error);
+        Err(final_error)
     }
 
     /// Single generation attempt
-    fn generate_once(&self, model: &str, prompt: &str) -> Result<String> {
+    fn generate_once(&self, model: &str, prompt: &str, format: Option<String>) -> Result<String> {
         debug!("Sending request to Ollama (model: {})", model);
 
         let request = GenerateRequest {
             model: model.to_string(),
             prompt: prompt.to_string(),
             stream: false,
+            format,
             options: GenerateOptions::default(),
         };
 
@@ -184,8 +209,7 @@ impl OllamaClient {
             .client
             .post(format!("{}/api/generate", self.base_url))
             .json(&request)
-            .send()
-            .context("Failed to send request to Ollama")?;
+            .send()?;
 
         if !response.status().is_success() {
             let status = response.status();
@@ -193,9 +217,13 @@ impl OllamaClient {
                 .text()
                 .unwrap_or_else(|_| String::from("(no body)"));
             
+            // Log the actual error for debugging
+            warn!("Ollama API error (status {}): {}", status, body);
+            
             // Check if this is a model not found error
             if status.as_u16() == 404 && body.contains("not found") {
-                info!("Model '{}' not found, attempting to pull it...", model);
+                warn!("Model '{}' not found. Available models: run 'ollama list'", model);
+                info!("Attempting to pull model '{}'...", model);
                 
                 // Try to pull the model
                 if let Err(pull_error) = self.pull_model(model) {

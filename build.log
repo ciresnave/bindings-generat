@@ -1,0 +1,474 @@
+warning: unused import: `LibraryFiles`
+ --> crates\tools\src\discover_documentation.rs:5:42
+  |
+5 | use enrichment::{discover_library_files, LibraryFiles};
+  |                                          ^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `FfiInfo`
+ --> crates\tools\src\parse_headers.rs:5:42
+  |
+5 | use c_header_analyzer::{analyze_headers, FfiInfo};
+  |                                          ^^^^^^^
+
+warning: unused import: `LibraryEntry`
+ --> crates\tools\src\search_symbols.rs:5:29
+  |
+5 | use library_db::{LibraryDb, LibraryEntry};
+  |                             ^^^^^^^^^^^^
+
+warning: field `context` is never read
+  --> crates\tools\src\generate_safe_wrapper.rs:14:5
+   |
+11 | struct GenerateSafeWrapperParams {
+   |        ------------------------- field in this struct
+...
+14 |     context: Option<Value>,
+   |     ^^^^^^^
+   |
+   = note: `GenerateSafeWrapperParams` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `is_destructor` is never read
+  --> crates\tools\src\suggest_tests.rs:20:5
+   |
+13 | struct SuggestTestsParams {
+   |        ------------------ field in this struct
+...
+20 |     is_destructor: bool,
+   |     ^^^^^^^^^^^^^
+   |
+   = note: `SuggestTestsParams` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: field `context` is never read
+  --> crates\tools\src\explain_decision.rs:17:5
+   |
+14 | struct ExplainDecisionParams {
+   |        --------------------- field in this struct
+...
+17 |     context: Option<String>,
+   |     ^^^^^^^
+   |
+   = note: `ExplainDecisionParams` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: field `category_count` is never read
+  --> crates\tools\src\generate_module_structure.rs:16:5
+   |
+13 | struct GenerateModuleStructureParams {
+   |        ----------------------------- field in this struct
+...
+16 |     category_count: Option<usize>,
+   |     ^^^^^^^^^^^^^^
+   |
+   = note: `GenerateModuleStructureParams` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: field `query_type` is never read
+  --> crates\tools\src\query_library_db.rs:17:5
+   |
+14 | struct QueryLibraryDbParams {
+   |        -------------------- field in this struct
+...
+17 |     query_type: Option<String>, // "exists", "versions", "metadata"
+   |     ^^^^^^^^^^
+   |
+   = note: `QueryLibraryDbParams` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: field `vcs_type` is never read
+  --> crates\tools\src\scan_repository.rs:18:5
+   |
+15 | struct ScanRepositoryParams {
+   |        -------------------- field in this struct
+...
+18 |     vcs_type: Option<String>, // "git", "svn", "hg", "auto"
+   |     ^^^^^^^^
+   |
+   = note: `ScanRepositoryParams` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: `tools` (lib) generated 9 warnings (run `cargo fix --lib -p tools` to apply 3 suggestions)
+   Compiling bindings-generat v0.1.0 (C:\Users\cires\OneDrive\Documents\projects\bindings-generat)
+warning: unused imports: `Arc` and `Mutex`
+ --> src\dashboard\mod.rs:7:17
+  |
+7 | use std::sync::{Arc, Mutex};
+  |                 ^^^  ^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `GenerationPhase`
+ --> src\dashboard\configuration_persistence.rs:7:24
+  |
+7 | use crate::dashboard::{GenerationPhase, LibraryConfig, PhasePrompt};
+  |                        ^^^^^^^^^^^^^^^
+
+warning: unused import: `debug`
+  --> src\dashboard\configuration_persistence.rs:12:15
+   |
+12 | use tracing::{debug, info, warn};
+   |               ^^^^^
+
+warning: unused import: `uuid::Uuid`
+  --> src\dashboard\event_manager.rs:12:5
+   |
+12 | use uuid::Uuid;
+   |     ^^^^^^^^^^
+
+warning: unused imports: `ApprovalDecision`, `ConfigurationManager`, `DashboardState`, `GenerationPhase`, `LibraryConfig`, `PromptHistoryEntry`, and `PromptRefiner`
+  --> src\dashboard\integration_tests.rs:8:5
+   |
+ 8 |     ApprovalDecision, ConfigurationManager, DashboardState, GenerationPhase, LibraryConfig,
+   |     ^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^
+ 9 |     PromptHistoryEntry, PromptRefiner,
+   |     ^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^
+   |
+help: if this is a test module, consider adding a `#[cfg(test)]` to the containing module
+  --> src\dashboard\mod.rs:12:1
+   |
+12 | pub mod integration_tests;
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `chrono::Utc`
+  --> src\dashboard\integration_tests.rs:11:5
+   |
+11 | use chrono::Utc;
+   |     ^^^^^^^^^^^
+   |
+help: if this is a test module, consider adding a `#[cfg(test)]` to the containing module
+  --> src\dashboard\mod.rs:12:1
+   |
+12 | pub mod integration_tests;
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ExecutionStatus` and `PhaseOutput`
+ --> src\dashboard\orchestrator_integration.rs:8:23
+  |
+8 |     DashboardMessage, ExecutionStatus, GenerationPhase, PhaseOutput,
+  |                       ^^^^^^^^^^^^^^^                   ^^^^^^^^^^^
+
+warning: unused import: `serde_json::Value`
+  --> src\dashboard\orchestrator_integration.rs:11:5
+   |
+11 | use serde_json::Value;
+   |     ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `DateTime`
+  --> src\dashboard\phase_output_converters.rs:10:14
+   |
+10 | use chrono::{DateTime, Utc};
+   |              ^^^^^^^^
+
+warning: unused imports: `GenerationPhase`, `PhaseOutput`, and `UserFeedback`
+ --> src\dashboard\prompt_refinement.rs:8:42
+  |
+8 | use crate::dashboard::{DashboardMessage, GenerationPhase, PhaseOutput, UserFeedback};
+  |                                          ^^^^^^^^^^^^^^^  ^^^^^^^^^^^  ^^^^^^^^^^^^
+
+warning: unused import: `serde_json::Value`
+  --> src\dashboard\prompt_refinement.rs:11:5
+   |
+11 | use serde_json::Value;
+   |     ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::sync::Arc`
+  --> src\dashboard\prompt_refinement.rs:12:5
+   |
+12 | use std::sync::Arc;
+   |     ^^^^^^^^^^^^^^
+
+warning: unused import: `debug`
+  --> src\dashboard\prompt_refinement.rs:14:15
+   |
+14 | use tracing::{debug, info};
+   |               ^^^^^
+
+warning: unused import: `LibraryConfig`
+ --> src\dashboard\routes.rs:5:66
+  |
+5 |     types::*, DashboardServer, ExecutionStatus, GenerationPhase, LibraryConfig, PhaseOutput,
+  |                                                                  ^^^^^^^^^^^^^
+
+warning: unused import: `serde_json::json`
+ --> src\dashboard\routes.rs:8:5
+  |
+8 | use serde_json::json;
+  |     ^^^^^^^^^^^^^^^^
+
+warning: unused imports: `ExecutionStatus`, `GenerationPhase`, `LibraryConfig`, and `PhaseOutput`
+ --> src\dashboard\server.rs:5:72
+  |
+5 |     api::DashboardServer, state::SharedDashboardState, DashboardState, ExecutionStatus,
+  |                                                                        ^^^^^^^^^^^^^^^
+6 |     GenerationPhase, LibraryConfig, PhaseOutput,
+  |     ^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^  ^^^^^^^^^^^
+
+warning: unused import: `chrono::Utc`
+ --> src\dashboard\server.rs:8:5
+  |
+8 | use chrono::Utc;
+  |     ^^^^^^^^^^^
+
+warning: unused import: `serde_json::json`
+ --> src\dashboard\server.rs:9:5
+  |
+9 | use serde_json::json;
+  |     ^^^^^^^^^^^^^^^^
+
+warning: unused import: `GenerationPhase`
+ --> src\dashboard\state.rs:4:58
+  |
+4 | use crate::dashboard::{GenerationSession, LibraryConfig, GenerationPhase};
+  |                                                          ^^^^^^^^^^^^^^^
+
+warning: unused import: `GenerationPhase`
+ --> src\dashboard\types.rs:4:24
+  |
+4 | use crate::dashboard::{GenerationPhase, LibraryConfig, PhaseOutput};
+  |                        ^^^^^^^^^^^^^^^
+
+warning: unused import: `ExecutionStatus`
+ --> src\dashboard\websocket.rs:4:54
+  |
+4 | use crate::dashboard::{GenerationPhase, PhaseOutput, ExecutionStatus};
+  |                                                      ^^^^^^^^^^^^^^^
+
+warning: unused import: `warn`
+ --> src\sub_crate_splitter\analysis.rs:7:22
+  |
+7 | use tracing::{debug, warn};
+  |                      ^^^^
+
+warning: unused import: `serde_json::json`
+ --> src\sub_crate_splitter\validation.rs:7:5
+  |
+7 | use serde_json::json;
+  |     ^^^^^^^^^^^^^^^^
+
+warning: unused import: `HashMap`
+  --> src\sub_crate_splitter\mod.rs:10:24
+   |
+10 | use std::collections::{HashMap, HashSet};
+   |                        ^^^^^^^
+
+error[E0609]: no field `session_id` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:133:35
+    |
+133 |             "session_id": session.session_id,
+    |                                   ^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `library_config`, `phases`, `created`, `completed` ... and 3 others
+
+error[E0609]: no field `library_name` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:134:37
+    |
+134 |             "library_name": session.library_name,
+    |                                     ^^^^^^^^^^^^ unknown field
+    |
+help: one of the expressions' fields has a field of the same name
+    |
+134 |             "library_name": session.library_config.library_name,
+    |                                     +++++++++++++++
+
+error[E0609]: no field `created_at` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:135:35
+    |
+135 |             "created_at": session.created_at.to_rfc3339(),
+    |                                   ^^^^^^^^^^ unknown field
+    |
+help: a field with a similar name exists
+    |
+135 -             "created_at": session.created_at.to_rfc3339(),
+135 +             "created_at": session.created.to_rfc3339(),
+    |
+
+error[E0609]: no field `completed_at` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:136:37
+    |
+136 |             "completed_at": session.completed_at.as_ref().map(|dt| dt.to_rfc3339()),
+    |                                     ^^^^^^^^^^^^ unknown field
+    |
+help: a field with a similar name exists
+    |
+136 -             "completed_at": session.completed_at.as_ref().map(|dt| dt.to_rfc3339()),
+136 +             "completed_at": session.completed.as_ref().map(|dt| dt.to_rfc3339()),
+    |
+
+error[E0282]: type annotations needed
+   --> src\dashboard\phase_output_converters.rs:136:64
+    |
+136 |             "completed_at": session.completed_at.as_ref().map(|dt| dt.to_rfc3339()),
+    |                                                                ^^  -- type must be known at this point
+    |
+help: consider giving this closure parameter an explicit type
+    |
+136 |             "completed_at": session.completed_at.as_ref().map(|dt: /* Type */| dt.to_rfc3339()),
+    |                                                                  ++++++++++++
+
+error[E0609]: no field `status` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:137:47
+    |
+137 |             "status": format!("{:?}", session.status).to_lowercase(),
+    |                                               ^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `library_config`, `phases`, `created`, `completed` ... and 3 others
+
+error[E0609]: no field `phase_outputs` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:138:37
+    |
+138 |             "total_phases": session.phase_outputs.len(),
+    |                                     ^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `library_config`, `phases`, `created`, `completed` ... and 3 others
+
+error[E0609]: no field `phase_outputs` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:139:38
+    |
+139 |             "phase_outputs": session.phase_outputs.iter()
+    |                                      ^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `library_config`, `phases`, `created`, `completed` ... and 3 others
+
+error[E0609]: no field `approved_phase_outputs` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:145:41
+    |
+145 |             "approved_outputs": session.approved_phase_outputs.iter()
+    |                                         ^^^^^^^^^^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `library_config`, `phases`, `created`, `completed` ... and 3 others
+
+error[E0282]: type annotations needed for `(_, _)`
+   --> src\dashboard\phase_output_converters.rs:146:23
+    |
+146 |                 .map(|(phase, approved)| {
+    |                       ^^^^^^^^^^^^^^^^^
+147 |                     json!({
+148 |                         "phase": phase.as_str(),
+    |                                  ----- type must be known at this point
+    |
+help: consider giving this closure parameter an explicit type, where the placeholders `_` are specified
+    |
+146 |                 .map(|(phase, approved): (_, _)| {
+    |                                        ++++++++
+
+error[E0609]: no field `phase_outputs` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:165:36
+    |
+165 |         let total_phases = session.phase_outputs.len();
+    |                                    ^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `library_config`, `phases`, `created`, `completed` ... and 3 others
+
+error[E0609]: no field `phase_outputs` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:166:41
+    |
+166 |         let successful_phases = session.phase_outputs.iter()
+    |                                         ^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `library_config`, `phases`, `created`, `completed` ... and 3 others
+
+error[E0609]: no field `phase_outputs` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:169:37
+    |
+169 |         let failed_phases = session.phase_outputs.iter()
+    |                                     ^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `library_config`, `phases`, `created`, `completed` ... and 3 others
+
+error[E0609]: no field `phase_outputs` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:172:43
+    |
+172 |         let total_errors: usize = session.phase_outputs.iter()
+    |                                           ^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `library_config`, `phases`, `created`, `completed` ... and 3 others
+
+error[E0609]: no field `phase_outputs` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:175:45
+    |
+175 |         let total_warnings: usize = session.phase_outputs.iter()
+    |                                             ^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `library_config`, `phases`, `created`, `completed` ... and 3 others
+
+error[E0609]: no field `phase_outputs` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:178:46
+    |
+178 |         let total_duration_ms: u64 = session.phase_outputs.iter()
+    |                                              ^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `library_config`, `phases`, `created`, `completed` ... and 3 others
+
+error[E0609]: no field `session_id` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:183:35
+    |
+183 |             "session_id": session.session_id,
+    |                                   ^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `library_config`, `phases`, `created`, `completed` ... and 3 others
+
+error[E0609]: no field `library_name` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:184:37
+    |
+184 |             "library_name": session.library_name,
+    |                                     ^^^^^^^^^^^^ unknown field
+    |
+help: one of the expressions' fields has a field of the same name
+    |
+184 |             "library_name": session.library_config.library_name,
+    |                                     +++++++++++++++
+
+error[E0609]: no field `library_name` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:330:21
+    |
+330 |             session.library_name,
+    |                     ^^^^^^^^^^^^ unknown field
+    |
+help: one of the expressions' fields has a field of the same name
+    |
+330 |             session.library_config.library_name,
+    |                     +++++++++++++++
+
+error[E0609]: no field `library_name` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:331:21
+    |
+331 |             session.library_name,
+    |                     ^^^^^^^^^^^^ unknown field
+    |
+help: one of the expressions' fields has a field of the same name
+    |
+331 |             session.library_config.library_name,
+    |                     +++++++++++++++
+
+error[E0609]: no field `session_id` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:332:21
+    |
+332 |             session.session_id,
+    |                     ^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `library_config`, `phases`, `created`, `completed` ... and 3 others
+
+error[E0609]: no field `phase_outputs` on type `&GenerationSession`
+   --> src\dashboard\phase_output_converters.rs:346:32
+    |
+346 |         for output in &session.phase_outputs {
+    |                                ^^^^^^^^^^^^^ unknown field
+    |
+    = note: available fields are: `id`, `library_config`, `phases`, `created`, `completed` ... and 3 others
+
+warning: unused variable: `json`
+  --> src\dashboard\phase_output_converters.rs:63:13
+   |
+63 |         let json = PhaseOutputJsonConverter::convert(output)?;
+   |             ^^^^ help: if this is intentional, prefix it with an underscore: `_json`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `previous_score`
+   --> src\learning\mod.rs:149:9
+    |
+149 |         previous_score: Option<f32>,
+    |         ^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_previous_score`
+
+Some errors have detailed explanations: E0282, E0609.
+For more information about an error, try `rustc --explain E0282`.
+warning: `bindings-generat` (lib) generated 26 warnings
+error: could not compile `bindings-generat` (lib) due to 22 previous errors; 26 warnings emitted

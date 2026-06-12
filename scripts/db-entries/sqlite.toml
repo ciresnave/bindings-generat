@@ -1,0 +1,15 @@
+[library]
+name = "sqlite"
+display_name = "SQLite"
+description = "Self-contained SQL database engine"
+redistributable = true
+license = "sqlite"
+
+[library.platforms.windows]
+symbols = ["sqlite3_open", "sqlite3_close"]
+filenames = ["sqlite3.dll"]
+
+[[library.platforms.windows.sources]]
+"type" = "direct_download"
+url = "https://www.sqlite.org/download.html"
+checksum = { algorithm = "sha256", value = "" }

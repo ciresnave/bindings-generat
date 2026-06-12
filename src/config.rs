@@ -29,10 +29,7 @@ pub struct GeneratorConfig {
     /// Link library search paths
     pub lib_paths: Vec<PathBuf>,
 
-    /// Whether to use LLM enhancement
-    pub use_llm: bool,
-
-    /// LLM model name (for Ollama)
+    /// LLM model name (for Ollama) - Required for all generation
     pub llm_model: String,
 
     /// Whether to ask questions interactively
@@ -54,9 +51,33 @@ pub struct GeneratorConfig {
     #[serde(default)]
     pub bundle_library: bool,
 
+    /// Whether to enable runtime dynamic loading (Mode 3: dlopen/LoadLibrary)
+    #[serde(default)]
+    pub runtime_loading: bool,
+
+    /// Whether to generate performance benchmarks
+    #[serde(default)]
+    pub benchmark: bool,
+
+    /// Whether to fetch documentation from library websites
+    #[serde(default)]
+    pub fetch_docs: bool,
+
+    /// Whether to generate traits from FFI patterns
+    #[serde(default)]
+    pub generate_traits: bool,
+
     /// Whether to enable build-time discovery/download (deprecated; opt-in)
     #[serde(default)]
     pub enable_build_discovery: bool,
+
+    /// Whether to run `cargo test --all-features` on the generated crate after successful build
+    #[serde(default = "default_validate_tests")]
+    pub validate_tests: bool,
+
+    /// Whether to mark runtime tests with #[ignore] (disabled by default)
+    #[serde(default)]
+    pub ignore_runtime_tests: bool,
 
     /// Bindgen timeout in seconds (default: 300 = 5 minutes)
     ///
@@ -64,10 +85,34 @@ pub struct GeneratorConfig {
     /// Increase for extremely large header files (10k+ functions).
     #[serde(default = "default_bindgen_timeout")]
     pub bindgen_timeout_secs: u64,
+
+    /// Whether to automatically contribute discovered library info to database (enabled by default)
+    #[serde(default = "default_auto_contribute")]
+    pub auto_contribute_to_db: bool,
+
+    /// Whether to use LLM orchestrator for intelligent tool calling (experimental)
+    #[serde(default)]
+    pub use_orchestration: bool,
+
+    /// Whether to enable real-time dashboard during generation
+    #[serde(default)]
+    pub dashboard_enabled: bool,
+
+    /// Whether to use conversational mode with human-in-the-loop (requires dashboard)
+    #[serde(default)]
+    pub conversational_mode: bool,
 }
 
 fn default_bindgen_timeout() -> u64 {
     300 // 5 minutes
+}
+
+fn default_validate_tests() -> bool {
+    true
+}
+
+fn default_auto_contribute() -> bool {
+    true // Enabled by default - automatic database improvement
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
@@ -116,7 +161,6 @@ impl GeneratorConfig {
             include_dirs: cli.include_dirs.clone(),
             link_libs: cli.link_libs.clone(),
             lib_paths: cli.lib_paths.clone(),
-            use_llm: !cli.no_llm,
             llm_model: cli.model.clone(),
             interactive: cli.interactive || (!cli.non_interactive),
             style,
@@ -124,8 +168,18 @@ impl GeneratorConfig {
             dry_run: cli.dry_run,
             verbose: cli.verbose,
             bundle_library: cli.bundle_library,
+            runtime_loading: !cli.no_runtime_loading,
+            benchmark: !cli.no_benchmark,
+            fetch_docs: !cli.no_fetch_docs,
+            generate_traits: !cli.no_generate_traits,
             enable_build_discovery: cli.enable_build_discovery,
+            validate_tests: !cli.no_test_validation && !cli.ignore_runtime_tests,
+            ignore_runtime_tests: cli.ignore_runtime_tests,
             bindgen_timeout_secs: default_bindgen_timeout(),
+            auto_contribute_to_db: !cli.no_auto_contribute,
+            use_orchestration: !cli.no_orchestrate,
+            dashboard_enabled: !cli.no_dashboard && !cli.non_interactive,
+            conversational_mode: cli.conversational,
         })
     }
 
@@ -154,16 +208,25 @@ impl Default for GeneratorConfig {
             include_dirs: Vec::new(),
             link_libs: Vec::new(),
             lib_paths: Vec::new(),
-            use_llm: false,
-            llm_model: "llama3.2".to_string(),
+            llm_model: "llama3.2:1b".to_string(),
             interactive: false,
             style: CodeStyle::default(),
             cache_dir: PathBuf::from(".cache"),
             dry_run: false,
             verbose: false,
             bundle_library: false,
+            runtime_loading: true,
+            benchmark: true,
+            fetch_docs: true,
+            generate_traits: true,
             enable_build_discovery: false,
             bindgen_timeout_secs: default_bindgen_timeout(),
+            validate_tests: true,
+            ignore_runtime_tests: false,
+            auto_contribute_to_db: true,
+            use_orchestration: true,
+            dashboard_enabled: true,
+            conversational_mode: false,
         }
     }
 }

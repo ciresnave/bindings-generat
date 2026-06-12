@@ -1,0 +1,15 @@
+[library]
+name = "openssl"
+display_name = "OpenSSL"
+description = "TLS/crypto library (OpenSSL)"
+redistributable = true
+license = "Apache-2.0 OR OpenSSL"
+
+[library.platforms.windows]
+symbols = ["SSL_library_init", "SSL_new"]
+filenames = ["libssl-1_1-x64.dll", "libcrypto-1_1-x64.dll"]
+
+[[library.platforms.windows.sources]]
+"type" = "direct_download"
+url = "https://www.openssl.org/source/"
+checksum = { algorithm = "sha256", value = "" }

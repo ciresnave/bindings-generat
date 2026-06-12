@@ -4,29 +4,22 @@
 
 use bindings_generat::analyzer::*;
 use bindings_generat::ffi::*;
+use bindings_generat::test_helpers::*;
 
 /// Helper to create test FFI info
 fn create_test_ffi_info() -> FfiInfo {
-    let ffi_info = FfiInfo {
-        functions: vec![
-            FfiFunction {
-                name: "createResource".to_string(),
-                params: vec![],
-                return_type: "ResourceHandle*".to_string(),
-                docs: Some("Creates a new resource".to_string()),
-            },
-            FfiFunction {
-                name: "destroyResource".to_string(),
-                params: vec![FfiParam {
-                    name: "handle".to_string(),
-                    ty: "ResourceHandle*".to_string(),
-                    is_mut: false,
-                    is_pointer: true,
-                }],
-                return_type: "void".to_string(),
-                docs: Some("Destroys a resource".to_string()),
-            },
-        ],
+    let mut create_fn = make_test_function("createResource", vec![], "ResourceHandle*");
+    create_fn.docs = Some("Creates a new resource".to_string());
+    
+    let mut destroy_fn = make_test_function(
+        "destroyResource",
+        vec![make_ptr_param("handle", "ResourceHandle")],
+        "void"
+    );
+    destroy_fn.docs = Some("Destroys a resource".to_string());
+
+    FfiInfo {
+        functions: vec![create_fn, destroy_fn],
         types: Vec::new(),
         enums: vec![FfiEnum {
             name: "Status".to_string(),
@@ -35,22 +28,24 @@ fn create_test_ffi_info() -> FfiInfo {
                     name: "SUCCESS".to_string(),
                     value: Some(0),
                     docs: Some("Operation succeeded".to_string()),
+                    parsed_from: String::new(),
                 },
                 FfiEnumVariant {
                     name: "ERROR_INVALID".to_string(),
                     value: Some(1),
                     docs: Some("Invalid parameter".to_string()),
+                    parsed_from: String::new(),
                 },
             ],
             docs: None,
+            parsed_from: String::new(),
         }],
         constants: Vec::new(),
         dependencies: Vec::new(),
         opaque_types: Vec::new(),
         type_aliases: std::collections::HashMap::new(),
-    };
-
-    ffi_info
+        libraries: vec![],
+    }
 }
 
 #[test]
@@ -78,7 +73,6 @@ fn test_analyzer_composition() {
     let _trait_analysis = TraitAnalyzer.analyze(&ffi_info);
 
     // All should complete without panic
-    assert!(true);
 }
 
 #[test]

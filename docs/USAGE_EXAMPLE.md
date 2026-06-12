@@ -342,7 +342,7 @@ If the generated code doesn't compile:
 
 ## Best Practices
 
-1. **Start Simple**: Begin with `--no-llm` and `--non-interactive`
+1. **Start Simple**: Begin with `--non-interactive`
 2. **Review Output**: Always review the generated code
 3. **Add Tests**: Write tests for your wrapper
 4. **Document Assumptions**: Add comments about thread-safety

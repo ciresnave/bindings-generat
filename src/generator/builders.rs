@@ -39,6 +39,23 @@ pub fn generate_builder(
         );
         return None;
     }
+    
+    // Validate this is actually a constructor/creator function for a handle type
+    // Check if it returns the handle type or has an output parameter of the handle type
+    let creates_handle = create_func.return_type.contains(handle_type) ||
+        create_func.params.first().map_or(false, |p| {
+            (p.ty.contains("*mut") && p.ty.contains(handle_type)) ||
+            (p.is_pointer && p.is_mut && p.ty.contains(handle_type))
+        });
+    
+    if !creates_handle {
+        debug!(
+            "Skipping builder for {}: does not create/return handle type '{}'",
+            create_func.name,
+            handle_type
+        );
+        return None;
+    }
 
     debug!(
         "Generating builder for {} with {} parameters (enriched: {})",

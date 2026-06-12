@@ -32,8 +32,8 @@
 
 pub mod benchmarks;
 pub mod builder_features;
-pub mod builder_typestate;
 pub mod builders;
+pub mod typestate_builders;
 pub mod cross_platform;
 pub mod doc_generator;
 pub mod enums;
@@ -47,14 +47,14 @@ pub mod runtime_tests;
 pub mod templates_minimal;
 pub use templates_minimal as templates;
 pub mod tests;
+pub mod traits;
 pub mod wrappers;
 
 // Re-export key types for easier access
 pub use builder_features::{BuilderConfig, BuilderGenerator, BuilderPreset, FieldValidation};
-pub use builder_typestate::{BuilderTypestateAnalysis, BuilderTypestateGenerator};
 pub use ergonomics::{ExtensionTraitGenerator, IteratorAdapterGenerator, OperatorOverloadAnalyzer};
 
-use crate::analyzer::AnalysisResult;
+use crate::analyzer::{AnalysisResult, BuilderTypestateGenerator};
 use crate::ffi::FfiInfo;
 use crate::llm::CodeEnhancements;
 use anyhow::Result;
@@ -214,7 +214,7 @@ pub fn generate_code(
 
     // Generate builder typestates if available
     if let Some(builder_analysis) = &analysis.builder_typestates {
-        let generator = builder_typestate::BuilderTypestateGenerator::new();
+        let generator = BuilderTypestateGenerator::new();
         for builder in &builder_analysis.builders {
             let builder_code = generator.generate_builder_code(builder);
             lib_rs.push_str(&builder_code);
@@ -250,6 +250,7 @@ pub fn generate_code(
         &ffi_info.types,
         &wrapper_types,
         lib_name,
+        config.ignore_runtime_tests,
     );
 
     // Generate functional tests with examples from enhanced documentation

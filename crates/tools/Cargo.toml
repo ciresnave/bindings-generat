@@ -1,0 +1,25 @@
+[package]
+    authors     = ["Eric Evans <ciresnave@gmail.com>"]
+    description = "Tool registry for LLM function calling and orchestration"
+    edition     = "2024"
+    license     = "MIT OR Apache-2.0"
+    name        = "tools"
+    version     = "0.1.0"
+
+[dependencies]
+    anyhow                  = { workspace = true }
+    async-trait             = "0.1"
+    bindings-generat-common = { workspace = true }
+    c_header_analyzer       = { workspace = true }
+    crate-splitter          = { workspace = true }
+    enrichment              = { workspace = true }
+    ffi-analysis            = { workspace = true }
+    library_db              = { workspace = true }
+    serde                   = { workspace = true }
+    serde_json              = { workspace = true }
+    thiserror               = { workspace = true }
+    tokio                   = { workspace = true }
+    tracing                 = { workspace = true }
+
+[dev-dependencies]
+    tempfile = { workspace = true }

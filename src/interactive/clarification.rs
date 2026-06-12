@@ -3,7 +3,7 @@ use dialoguer::{Confirm, Select};
 use std::io::{self, Write};
 use tracing::info;
 
-use crate::analyzer::raii::{LifecyclePair, RaiiPatterns};
+use ffi_analysis::analyzer::raii::{LifecyclePair, RaiiPatterns};
 
 /// Threshold for low-confidence lifecycle pairs that need confirmation
 const LOW_CONFIDENCE_THRESHOLD: f32 = 0.7;

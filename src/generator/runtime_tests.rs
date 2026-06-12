@@ -11,6 +11,7 @@ pub fn generate_runtime_tests(
     _types: &[FfiType],
     wrapper_types: &[(String, String)], // (handle_type, wrapper_name)
     lib_name: &str,
+    ignore_runtime_tests: bool,
 ) -> String {
     let mut code = String::new();
 
@@ -31,19 +32,19 @@ pub fn generate_runtime_tests(
     writeln!(&mut code, "use {}::*;\n", lib_name).unwrap();
 
     // Generate lifecycle tests
-    generate_lifecycle_tests(&mut code, functions, wrapper_types, lib_name);
+    generate_lifecycle_tests(&mut code, functions, wrapper_types, lib_name, ignore_runtime_tests);
 
     // Generate error handling tests
-    generate_error_handling_tests(&mut code, functions, wrapper_types);
+    generate_error_handling_tests(&mut code, functions, wrapper_types, ignore_runtime_tests);
 
     // Generate method call tests
-    generate_method_tests(&mut code, functions, wrapper_types);
+    generate_method_tests(&mut code, functions, wrapper_types, ignore_runtime_tests);
 
     // Generate resource leak tests
-    generate_resource_leak_tests(&mut code, wrapper_types);
+    generate_resource_leak_tests(&mut code, wrapper_types, ignore_runtime_tests);
 
     // Generate concurrency tests
-    generate_concurrency_tests(&mut code, wrapper_types);
+    generate_concurrency_tests(&mut code, wrapper_types, ignore_runtime_tests);
 
     code
 }
@@ -54,6 +55,7 @@ fn generate_lifecycle_tests(
     functions: &[FfiFunction],
     wrapper_types: &[(String, String)],
     _lib_name: &str,
+    ignore_runtime_tests: bool,
 ) {
     writeln!(code, "#[cfg(test)]").unwrap();
     writeln!(code, "mod lifecycle_tests {{").unwrap();
@@ -67,6 +69,9 @@ fn generate_lifecycle_tests(
             continue;
         }
 
+        if ignore_runtime_tests {
+            writeln!(code, "    #[ignore]").unwrap();
+        }
         writeln!(code, "    #[test]").unwrap();
         writeln!(
             code,

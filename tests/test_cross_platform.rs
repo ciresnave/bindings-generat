@@ -1,9 +1,8 @@
 //! Integration test for cross-platform code generation
 
 use bindings_generat::analyzer::platform::{Platform, PlatformInfo};
-use bindings_generat::ffi::{FfiFunction, FfiParam};
 use bindings_generat::generator::cross_platform;
-
+use bindings_generat::test_helpers::*;
 #[test]
 fn test_generate_cfg_attribute_single_platform() {
     let mut info = PlatformInfo::new("test_func".to_string());
@@ -55,19 +54,11 @@ fn test_generate_platform_utils() {
 
 #[test]
 fn test_generate_cross_platform_tests() {
-    let func = FfiFunction {
-        name: "test_function".to_string(),
-        return_type: "int".to_string(),
-        params: vec![
-            FfiParam {
-                name: "value".to_string(),
-                ty: "int".to_string(),
-                is_pointer: false,
-                is_mut: false,
-            },
-        ],
-        docs: None,
-    };
+    let func = make_test_function(
+        "test_function",
+        vec![make_simple_param("value", "int")],
+        "int"
+    );
 
     let mut info = PlatformInfo::new("test_function".to_string());
     info.available_on.insert(Platform::Windows);
@@ -85,12 +76,11 @@ fn test_generate_cross_platform_tests() {
 
 #[test]
 fn test_platform_specific_wrapper_generation() {
-    let func = FfiFunction {
-        name: "windows_only_function".to_string(),
-        return_type: "void".to_string(),
-        params: vec![],
-        docs: None,
-    };
+    let func = make_test_function(
+        "windows_only_function",
+        vec![],
+        "void"
+    );
 
     let mut info = PlatformInfo::new("windows_only_function".to_string());
     info.available_on.insert(Platform::Windows);

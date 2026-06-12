@@ -364,6 +364,7 @@ impl From<RemoteLibraryMetadata> for LibraryEntry {
             license: Some(remote.license),
             redistributable: remote.redistribution_allowed,
             rust_wrappers: vec![],
+            dependencies: vec![],
             platforms,
         }
     }

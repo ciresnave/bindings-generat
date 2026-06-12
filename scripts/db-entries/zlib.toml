@@ -1,0 +1,16 @@
+[library]
+name = "zlib"
+display_name = "zlib"
+description = "Compression library (zlib)"
+redistributable = true
+license = "zlib"
+
+[library.platforms.windows]
+symbols = ["compress", "uncompress"]
+filenames = ["zlib1.dll"]
+
+[[library.platforms.windows.sources]]
+"type" = "direct_download"
+url = "https://zlib.net/"
+checksum = { algorithm = "sha256", value = "" }
+

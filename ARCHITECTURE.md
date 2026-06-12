@@ -1,72 +1,98 @@
-# Architecture
+# bindings-generat Architecture
 
-## Overview
+## North Star: Minimize Human Effort
 
-`bindings-generat` is a hybrid code generation tool that combines rule-based analysis (70%), LLM assistance (25%), and user interaction (5%) to automatically generate safe, idiomatic Rust wrappers from C/C++ libraries.
+> "The goal of software architecture is to minimize the human resources required to build and maintain the required system."  
+> — Robert C. Martin, *Clean Architecture*
 
-## Design Principles
+This principle guides every architectural decision in bindings-generat:
 
-1. **Deterministic First**: Use rule-based pattern matching for code generation, not LLMs
-2. **LLM for Creative Work**: Use LLMs only for documentation, naming, and examples
-3. **Offline Capable**: Core functionality works without LLM or internet
-4. **Incremental Generation**: Support regeneration while preserving user customizations
-5. **Graceful Degradation**: Each feature can fail independently without breaking the pipeline
+- **For users:** Generated bindings should be safe, correct, and require minimal manual fixes
+- **For maintainers:** The codebase should be easy to understand, extend, and debug
+- **For contributors:** Adding new patterns or capabilities should be straightforward
 
-## Architecture Layers
+When architectural tradeoffs arise, we choose the option that reduces long-term human maintenance burden.
 
-### 1. CLI Layer (`src/cli.rs`, `src/main.rs`)
-- Parses command-line arguments using `clap`
-- Validates input parameters
-- Initializes logging and configuration
+## Design Principles (Updated December 2025)
 
-### 2. Configuration Layer (`src/config.rs`)
-- Manages all configuration settings
-- Supports both CLI arguments and TOML config files
-- Provides defaults for all optional settings
+1. **Boundaries Prevent Coupling**: Separate policy (doctrine) from details (parsers, emitters)
+2. **Universal Doctrine**: One set of principles applied adaptively, not domain-specific templates
+3. **Characteristics-Driven**: Generate code based on what we discover, not what we assume
+4. **File-Based Fragments**: Assemble code from files for debuggability and scalability
+5. **Defer Decisions**: Keep implementation details swappable through clear boundaries
 
-### 3. Discovery Layer (`src/discovery/`)
-- **Headers** (`headers.rs`): Finds and identifies C/C++ header files
-- **Libraries** (`libraries.rs`): Locates library files and extracts metadata
-- **Output**: `DiscoveryResult` with detected library structure
+---
 
-### 4. FFI Generation Layer (`src/ffi/`)
-- **Bindgen** (`bindgen.rs`): Wraps bindgen to generate raw FFI bindings
-- **Output**: Raw unsafe Rust FFI code
+## Core Architecture: Layered Boundaries
 
-### 5. Analysis Layer (`src/analyzer/`)
-- **AST** (`ast.rs`): Parses generated FFI using `syn`
-- **Patterns** (`patterns.rs`): Detects common patterns
-- **RAII** (`raii.rs`): Identifies create/destroy pairs for RAII wrappers
-- **Errors** (`errors.rs`): Detects error handling patterns (status codes → Result)
-- **Ownership** (`ownership.rs`): Analyzes pointer ownership and lifetimes
-- **Ambiguity** (`ambiguity.rs`): Flags cases needing user input
-- **Output**: `AnalysisResult` with detected patterns and types
+bindings-generat uses Clean Architecture's principle of **dependency inversion through boundaries** to keep the system adaptable and maintainable.
 
-### 6. Generation Layer (`src/generator/`)
-- **Templates** (`templates.rs`): Handlebars template engine
-- **Wrappers** (`wrappers.rs`): Generates RAII wrapper types
-- **Errors** (`errors.rs`): Generates error enums from status codes
-- **Methods** (`methods.rs`): Generates safe method wrappers
-- **Builders** (`builders.rs`): Generates builder patterns for complex types
-- **Output**: Generated Rust code (AST)
+### The Boundary Principle
 
-### 7. LLM Layer (`src/llm/`) - Optional
-- **Client** (`client.rs`): Ollama API client with retry logic
-- **Prompts** (`prompts.rs`): Prompt templates for various tasks
-- **Cache** (`cache.rs`): SHA-256 based response caching
-- **Docs** (`docs.rs`): Documentation generation orchestration
-- **Output**: Enhanced documentation and examples
+> "Software architecture is the art of drawing lines... drawn early... for the purposes of deferring decisions... keeping those decisions from polluting the core business logic."  
+> — Robert C. Martin
 
-### 8. Interactive Layer (`src/interactive/`) - Optional
-- **Questions** (`questions.rs`): User prompt system using `dialoguer`
-- **Decisions** (`decisions.rs`): Stores and reuses user decisions
-- **Output**: User choices for ambiguous cases
+We draw boundaries to separate **policy** (what makes a good Rust wrapper) from **details** (how we parse C headers or format code).
 
-### 9. Output Layer (`src/output/`)
-- **Writer** (`writer.rs`): Writes generated crate structure
-- **Formatter** (`formatter.rs`): Runs rustfmt on generated code
-- **Validator** (`validator.rs`): Runs cargo check and reports errors
-- **Output**: Complete, formatted, validated Rust crate
+### Layer Diagram
+
+```text
+┌─────────────────────────────────────────────────────────┐
+│  DOMAIN DOCTRINE (Policy)                               │
+│  • Universal FFI wrapping principles                    │
+│  • Pattern recognition rules                            │
+│  • Safety invariants                                    │
+│  • No dependencies on parsers or emitters               │
+└─────────────────────────────────────────────────────────┘
+                            ▲
+                            │
+                            │ uses IR
+                            │
+┌─────────────────────────────────────────────────────────┐
+│  INTERMEDIATE REPRESENTATION (IR)                       │
+│  • AnalysisResults (RAII patterns, errors, etc.)        │
+│  • LibraryCharacteristics (handle usage, families)      │
+│  • EnrichmentContext (docs, examples, metadata)         │
+│  • Platform-agnostic, parser-agnostic                   │
+└─────────────────────────────────────────────────────────┘
+                            ▲
+              ┌─────────────┴─────────────┐
+              │                           │
+┌─────────────┴──────────┐   ┌────────────┴───────────┐
+│  IR ACQUISITION        │   │  IR ENRICHMENT         │
+│  (Details - Swappable) │   │  (Details - Swappable) │
+│  • bindgen             │   │  • Heuristics          │
+│  • clang AST           │   │  • LLM analysis        │
+│  • Custom parsers      │   │  • Web scraping        │
+│  • YAML overrides      │   │  • User config         │
+└────────────────────────┘   └────────────────────────┘
+                            │
+                            │ applies doctrine to IR
+                            ▼
+┌─────────────────────────────────────────────────────────┐
+│  CODE GENERATION                                        │
+│  (Details - Swappable)                                  │
+│  • Fragment generation                                  │
+│  • File-based assembly                                  │
+│  • Formatting (rustfmt)                                 │
+└─────────────────────────────────────────────────────────┘
+```
+
+### Why This Matters
+
+**Stable core, flexible details:**
+
+- Replace bindgen with tree-sitter parser? IR layer stays the same.
+- Switch from rustfmt to custom formatter? Doctrine layer unaffected.
+- Add new pattern detection? Enrichment plugin, no core changes.
+
+**Each layer has exactly one reason to change:**
+
+- Doctrine: When our understanding of "good FFI wrapper" evolves
+- IR: When we need to represent new kinds of patterns
+- Acquisition: When C header format changes
+- Enrichment: When new analysis techniques emerge
+- Generation: When Rust syntax changes
 
 ## Data Flow
 

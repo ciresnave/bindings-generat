@@ -1,3 +1,111 @@
+[workspace]
+members = [
+    ".",
+    "crates/bindings-generat-common",
+    "crates/c_header_analyzer",
+    "crates/crate-splitter",
+    "crates/library_inspector",
+    "crates/library_db",
+    "crates/enrichment",
+    "crates/ffi-analysis",
+    "crates/ffi-bindings-gen-rust",
+    "crates/safe-wrappers-gen-rust",
+    "crates/tools",
+]
+exclude = ["bindings-output", "bindings-output-*"]
+resolver = "2"
+
+[workspace.dependencies]
+# Workspace crates
+bindings-generat-common = { path = "crates/bindings-generat-common" }
+c_header_analyzer = { path = "crates/c_header_analyzer" }
+library_db = { path = "crates/library_db" }
+library_inspector = { path = "crates/library_inspector" }
+enrichment = { path = "crates/enrichment" }
+ffi-analysis = { path = "crates/ffi-analysis" }
+ffi-bindings-gen-rust = { path = "crates/ffi-bindings-gen-rust" }
+safe-wrappers-gen-rust = { path = "crates/safe-wrappers-gen-rust" }
+tools = { path = "crates/tools" }
+crate-splitter = { path = "crates/crate-splitter" }
+
+# Core dependencies
+anyhow = "1"
+async-trait = "0.1"
+base64 = "0.22"
+thiserror = "2"
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+
+# CLI
+clap = { version = "4", features = ["derive"] }
+console = "0.16"
+dialoguer = "0.12"
+indicatif = "0.18"
+tracing-indicatif = "0.3"
+
+# Code generation & analysis
+bindgen = "0.72"
+handlebars = "6"
+prettyplease = "0.2"
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full", "parsing", "visit"] }
+
+# HTTP & networking
+reqwest = { version = "0.13", features = ["blocking", "json", "query"] }
+scraper = "0.25"
+url = "2.5"
+
+# Async runtime
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+# WebSocket support
+tokio-tungstenite = "0.28"
+
+# Browser automation (for dashboard)
+open = "5"
+
+# Utilities
+chrono = { version = "0.4", features = ["serde"] }
+once_cell = "1.20"
+dirs = "6"
+regex = "1"
+sha1 = "0.10"
+sha2 = "0.10"
+walkdir = "2"
+hex = "0.4"
+uuid = { version = "1", features = ["v4"] }
+urlencoding = "2"
+
+# Archive support
+flate2 = "1"
+tar = "0.4"
+zip = "7"
+
+# Binary analysis (for library_inspector)
+ar = "0.9"
+cpp_demangle = "0.5"
+goblin = "0.10"
+object = "0.38"
+undname = "2"
+libloading = "0.9"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Development dependencies
+tempfile = "3"
+assert_cmd = "2"
+predicates = "3"
+
+[[example]]
+name = "header_lookup_example"
+path = "examples/header_lookup_example/src/main.rs"
+
 [package]
     authors       = ["Eric Evans <ciresnave@gmail.com>"]
     categories    = ["development-tools", "development-tools::ffi"]
@@ -12,67 +120,88 @@
     version       = "0.1.0"
 
 [dependencies]
-    # CLI
-    clap             = { version = "4", features = ["cargo", "derive"] }
-    console          = "0.16"
-    dialoguer        = "0.12"
-    indicatif        = "0.18"
-    tracing-indicatif = "0.3"
+    # Workspace crates
+    bindings-generat-common  = { workspace = true }
+    c_header_analyzer        = { workspace = true }
+    enrichment               = { workspace = true }
+    library_db               = { workspace = true }
+    library_inspector        = { workspace = true }
+    ffi-analysis             = { workspace = true }
+    ffi-bindings-gen-rust    = { workspace = true }
+    safe-wrappers-gen-rust   = { workspace = true }
+    tools                    = { workspace = true }
 
-    # FFI Generation
-    bindgen = "0.72"
+    # CLI
+    clap             = { workspace = true, features = ["cargo"] }
+    console          = { workspace = true }
+    dialoguer        = { workspace = true }
+    indicatif        = { workspace = true }
+    tracing-indicatif = { workspace = true }
 
     # Code Analysis & Generation
-    handlebars   = "6"
-    prettyplease = "0.2"
-    proc-macro2  = "1"
-    quote        = "1"
-    syn          = { version = "2", features = ["full", "parsing", "visit"] }
+    handlebars   = { workspace = true }
+    prettyplease = { workspace = true }
+    proc-macro2  = { workspace = true }
+    quote        = { workspace = true }
+    syn          = { workspace = true }
 
     # LLM Integration
-    reqwest    = { version = "0.12", features = ["blocking", "json"] }
-    serde      = { version = "1", features = ["derive"] }
-    serde_json = "1"
+    reqwest    = { workspace = true }
+    scraper    = { workspace = true }
+    serde      = { workspace = true }
+    serde_json = { workspace = true }
+    url        = { workspace = true }
 
     # Utilities
-    anyhow    = "1"
-    chrono    = { version = "0.4", features = ["serde"] }
-    once_cell = "1.18"
-    dirs      = "6"
-    regex     = "1"
-    sha2      = "0.10"
-    tempfile  = "3"
-    thiserror = "2"
-    toml      = "0.9"
-    uuid      = { version = "1", features = ["v4"] }
-    walkdir   = "2"
+    anyhow    = { workspace = true }
+    chrono    = { workspace = true }
+    once_cell = { workspace = true }
+    dirs      = { workspace = true }
+    regex     = { workspace = true }
+    sha2      = { workspace = true }
+    tempfile  = { workspace = true }
+    thiserror = { workspace = true }
+    toml      = { workspace = true }
+    uuid      = { workspace = true }
+    walkdir   = { workspace = true }
+    hex       = { workspace = true }
 
     # Archive support
-    flate2 = "1"
-    
-    # For GitHub API base64 encoding
-    base64 = "0.22"
-    tar    = "0.4"
-    zip    = "6"
+    flate2 = { workspace = true }
+    base64 = { workspace = true }
+    tar    = { workspace = true }
+    zip    = { workspace = true }
 
     # Logging
-    tracing            = "0.1"
-    tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
-urlencoding = "2"
+    tracing            = { workspace = true }
+    tracing-subscriber = { workspace = true }
+    
+    # Async runtime
+    tokio = { workspace = true }
+    tokio-tungstenite = { workspace = true }
+    sha1 = { workspace = true }
+    
+    # Dashboard & loader enhancements
+    open = { workspace = true }
+    
+    # Optional: Windows Registry support (for improved library discovery)
+    winreg = { version = "0.55", optional = true }
+    pkg-config = { version = "0.3", optional = true }
+
+[features]
+default = []
+registry-lookup = ["winreg"]
+pkg-config-search = ["pkg-config"]
+all-loaders = ["registry-lookup", "pkg-config-search"]
 
 [dev-dependencies]
-    assert_cmd = "2"
-    predicates = "3"
-    tempfile   = "3"
+    assert_cmd = { workspace = true }
+    predicates = { workspace = true }
+    tempfile   = { workspace = true }
 
 [[bin]]
     name = "bindings-generat"
     path = "src/main.rs"
-
-[[bin]]
-    name = "test_cudnn_parse"
-    path = "test_cudnn_parse.rs"
 
 [lib]
     name = "bindings_generat"

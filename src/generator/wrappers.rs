@@ -308,6 +308,24 @@ pub fn generate_raii_wrapper(
                 builder_name_opt = Some(format!("{}Builder", type_name));
                 builder_code_opt = Some(bc);
             }
+
+            // Also generate typestate builder for compile-time validation
+            if let Some(ts_bc) = crate::generator::typestate_builders::generate_typestate_builder(
+                &type_name,
+                create_fn,
+                &handle.name,
+                create_ctx,
+            ) {
+                // Append typestate builder code to regular builder
+                if let Some(ref mut bc) = builder_code_opt {
+                    bc.push_str("\n\n");
+                    bc.push_str(&ts_bc);
+                } else {
+                    // If no regular builder, use typestate builder alone
+                    builder_name_opt = Some(format!("{}Builder", type_name));
+                    builder_code_opt = Some(ts_bc);
+                }
+            }
         }
     }
     writeln!(code).unwrap();
@@ -893,6 +911,26 @@ pub fn generate_basic_wrapper(handle: &HandleType) -> RaiiWrapper {
 
 /// Convert C type name to idiomatic Rust type name
 pub fn to_rust_type_name(c_name: &str) -> String {
+    // Preserve Rust built-in primitive types unchanged (check before any transformations)
+    const RUST_PRIMITIVES: &[&str] = &[
+        "bool", "char", "str",
+        "i8", "i16", "i32", "i64", "i128", "isize",
+        "u8", "u16", "u32", "u64", "u128", "usize",
+        "f32", "f64",
+        "()", // unit type
+    ];
+    
+    // Check exact match first
+    if RUST_PRIMITIVES.contains(&c_name) {
+        return c_name.to_string();
+    }
+    
+    // Also check if it's a pointer/reference to a primitive
+    let trimmed = c_name.trim_start_matches('*').trim_start_matches('&').trim();
+    if RUST_PRIMITIVES.contains(&trimmed) {
+        return c_name.to_string();
+    }
+    
     let mut name = c_name.replace("_t", "").replace("_", " ");
 
     // Convert to PascalCase

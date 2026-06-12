@@ -56,14 +56,12 @@ fn camel_to_snake(input: &str) -> String {
             // Add underscore before uppercase if:
             // 1. Previous was lowercase (camelCase boundary)
             // 2. Next char is lowercase (end of acronym like "XMLParser" -> "xml_parser")
-            if prev_was_lower
+            if (prev_was_lower
                 || (prev_was_upper
                     && i + 1 < input.len()
-                    && input.chars().nth(i + 1).map_or(false, |c| c.is_lowercase()))
-            {
-                if !result.is_empty() {
-                    result.push('_');
-                }
+                    && input.chars().nth(i + 1).is_some_and(|c| c.is_lowercase())))
+                && !result.is_empty() {
+                result.push('_');
             }
             result.push(ch);
             prev_was_lower = false;
@@ -74,10 +72,9 @@ fn camel_to_snake(input: &str) -> String {
             prev_was_upper = false;
         } else if ch.is_numeric() {
             // Add underscore before number if previous was a letter
-            if prev_was_lower || prev_was_upper {
-                if !result.is_empty() {
-                    result.push('_');
-                }
+            if (prev_was_lower || prev_was_upper)
+                && !result.is_empty() {
+                result.push('_');
             }
             result.push(ch);
             prev_was_lower = false;

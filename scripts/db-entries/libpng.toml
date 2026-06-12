@@ -1,0 +1,15 @@
+[library]
+name = "libpng"
+display_name = "libpng"
+description = "PNG reference library"
+redistributable = true
+license = "libpng"
+
+[library.platforms.windows]
+symbols = ["png_create_read_struct", "png_read_info"]
+filenames = ["libpng16-16.dll"]
+
+[[library.platforms.windows.sources]]
+"type" = "direct_download"
+url = "https://download.sourceforge.net/libpng/"
+checksum = { algorithm = "sha256", value = "" }

@@ -26,7 +26,7 @@ impl Tool for WrapperGenerationTool {
         let wrapper_code = crate::generator::generate_safe_wrappers(
             ffi_info,
             &analysis,
-            &crate::config::CodeStyle::default(),
+            &(), // TODO: CodeStyle from config
         )?;
 
         context.wrapper_code = Some(wrapper_code);

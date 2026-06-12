@@ -22,9 +22,25 @@ pub struct LibraryEntry {
     pub homepage: Option<String>,
 }
 
+#[derive(Debug, Clone)]
+pub struct PrConfig {
+    pub owner: String,
+    pub repo: String,
+    pub db_path: String,
+    pub token: String,
+    pub pr_title: String,
+    pub pr_body: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LibraryDb {
     pub entries: Vec<LibraryEntry>,
+}
+
+impl Default for LibraryDb {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl LibraryDb {
@@ -155,13 +171,14 @@ impl LibraryDb {
     pub fn submit_entry_as_pr(
         &self,
         entry: &LibraryEntry,
-        owner: &str,
-        repo: &str,
-        db_path: &str,
-        token: &str,
-        pr_title: &str,
-        pr_body: &str,
+        config: &PrConfig,
     ) -> Result<String> {
+        let owner = &config.owner;
+        let repo = &config.repo;
+        let db_path = &config.db_path;
+        let token = &config.token;
+        let pr_title = &config.pr_title;
+        let pr_body = &config.pr_body;
         // 1) Get repo info to find default branch
         let client = reqwest::blocking::Client::new();
         let repo_api = format!(

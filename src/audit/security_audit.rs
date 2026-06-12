@@ -1,7 +1,7 @@
 // Security audit system for generated bindings
 // Identifies potential security vulnerabilities
 
-use crate::ffi::parser::{FfiFunction, FfiInfo, FfiParam};
+use c_header_analyzer::{FfiFunction, FfiInfo};
 use std::collections::HashMap;
 
 /// Type of security vulnerability
@@ -147,7 +147,7 @@ impl SecurityAuditReport {
                     cwe
                 ));
             }
-            md.push_str("\n");
+            md.push('\n');
         }
 
         // Detailed vulnerabilities
@@ -329,7 +329,7 @@ impl SecurityAudit {
 
         // Look for pointer parameters without null checks
         for param in &func.params {
-            if param.is_pointer && !Self::is_optional_pointer(&param.name) {
+            if param.pointer_depth > 0 && !Self::is_optional_pointer(&param.name) {
                 vulns.push(SecurityVulnerability {
                     vuln_type: VulnerabilityType::NullDeref,
                     function_name: func.name.clone(),
@@ -375,7 +375,7 @@ impl SecurityAudit {
 
         // Look for functions that modify shared state
         let has_mutable_ptr = func.params.iter().any(|p| {
-            p.is_mut && p.is_pointer &&
+            p.pointer_mut.first().copied().unwrap_or(false) && p.pointer_depth > 0 &&
             (p.name.contains("context") || p.name.contains("state") || p.name.contains("handle"))
         });
 
@@ -399,7 +399,7 @@ impl SecurityAudit {
 
         // Look for void* parameters (type-unsafe)
         for param in &func.params {
-            if param.ty.contains("void") && param.is_pointer {
+            if param.ty.contains("void") && param.pointer_depth > 0 {
                 vulns.push(SecurityVulnerability {
                     vuln_type: VulnerabilityType::TypeConfusion,
                     function_name: func.name.clone(),
@@ -479,7 +479,7 @@ impl SecurityAudit {
 
         // Normalize by number of functions
         let penalty_per_function = penalty as f64 / total_functions as f64;
-        let score = (100.0 - penalty_per_function).max(0.0).min(100.0);
+        let score = (100.0 - penalty_per_function).clamp(0.0, 100.0);
         
         score as u32
     }
@@ -520,17 +520,12 @@ mod tests {
 
     #[test]
     fn test_check_buffer_overflow() {
-        let func = FfiFunction {
-            name: "test_func".to_string(),
-            return_type: "void".to_string(),
-            params: vec![FfiParam {
-                name: "buffer".to_string(),
-                ty: "*mut u8".to_string(),
-                is_pointer: true,
-                is_mut: true,
-            }],
-            docs: None,
-        };
+        use crate::test_helpers::*;
+        let func = make_test_function(
+            "test_func",
+            vec![make_mut_ptr_param("buffer", "u8")],
+            "void"
+        );
 
         let vulns = SecurityAudit::check_buffer_overflow(&func);
         assert!(!vulns.is_empty());
@@ -558,3 +553,4 @@ mod tests {
         assert_eq!(score, 98); // 100 - (20 / 10) = 98
     }
 }
+
