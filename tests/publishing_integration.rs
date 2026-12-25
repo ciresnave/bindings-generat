@@ -16,6 +16,9 @@ fn test_publisher_prerequisites_no_crate() {
     let temp_dir = TempDir::new().unwrap();
     let config = PublishConfig {
         crate_dir: temp_dir.path().to_path_buf(),
+        // The default checks crates.io login first, which would return NotLoggedIn on any machine that is
+        // not logged in and never reach the missing-Cargo.toml case this test is about.
+        publish_to_crates_io: false,
         ..Default::default()
     };
 
