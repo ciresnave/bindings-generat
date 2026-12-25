@@ -45,6 +45,7 @@ Status key: DONE, NOW, NEXT, NEEDS-MODEL (requires a local LLM), BLOCKED (named 
 | 1 | Trim the repo root into `docs/history/` (moves only) | NOW (first PR) |
 | 2 | Baseline: workspace builds and tests green via `build-slot.py`; record which tests fail, by name | NOW: check green after a649738; 4 tests fail (see State); fix them, then re-run |
 | 3 | Dependencies on latest versions; raise MSRV if needed; CI with named checks. **First, before any other code row** | NEXT (needs a build slot) |
+| 3b | CI facts (PR #1 run, 2026-12-25; main 6698463 failed the same jobs on 2026-06-12): `Format` red (`cargo fmt --all` touches 166 files, ~730 KB, needs its own PR); `Clippy` red (`c_header_analyzer`: `&PathBuf` instead of `&Path`, collapsible `if`; clippy stops at the first failing crate); `Test (windows)` red from a pwsh `ls -la` step (fixed in a352e07, `shell: bash`); ubuntu/macOS Test are cancelled by the matrix, not failed. **CI runs `cargo test`, `clippy` and `build` without `--workspace`, so it covers only the root crate.** Add `--workspace`. | NOW |
 | 4 | Branch protection on `main` requiring row 3's checks: lane reports check names to pm-kernels, the PM runs protect-main, then transfers the repo to the ThinkersJournal org (CireSnave 2026-11-05 consolidation) | BLOCKED on row 3 |
 | 5 | Licence: keep `MIT OR Apache-2.0` as in Cargo.toml, change nothing on GitHub (PM ruling 2026-12-25) | DONE (decision) |
 | 6 | Replace the Ollama-only client with a backend trait: any OpenAI-compatible local endpoint, plus Lightbulb | NEEDS-MODEL |
