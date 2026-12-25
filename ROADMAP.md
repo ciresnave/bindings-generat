@@ -28,7 +28,7 @@ CireSnave, 2026-12-24 (verbatim, all he has said so far):
 | LLM backend | **Ollama only**, `http://localhost:11434` hardcoded | `src/llm/client.rs:9` |
 | CI | one `ci.yml`, 3-OS matrix | `.github/workflows/ci.yml` |
 | Branch protection | **off** on `main` (`enforcement_level: off`) | `gh api .../branches/main` |
-| Build/test | baseline `cargo check --workspace --all-targets` queued, **result pending** | worktree `bindings-generat-wt-baseline` |
+| Build/test | `cargo check --workspace --all-targets` at 6698463 (log exit 101, after ~3h in the build-slot queue): **RED**. 2 test targets fail to compile: `ffi-analysis` test `test_raii_typedef_handles` (4 literal PowerShell `` `n `` escapes in the source) and `tools` lib test (`mod tests` defined twice in `split_crates.rs`). Cargo stopped without `--keep-going`, so this is a lower bound. Library code compiled. Fixed in a649738; re-verify with `--keep-going` pending. No `cargo test` run yet. | `.lane-baseline-1-red.log` |
 | Claimed "all phases complete / 374 tests" | **unverified** | README.md |
 
 Known defects seen while reading: the tool writes `DEBUG_enriched_output.txt` and `llm_debug.log` into the
@@ -42,7 +42,7 @@ Status key: DONE, NOW, NEXT, NEEDS-MODEL (requires a local LLM), BLOCKED (named 
 | # | Row | Status |
 |---|---|---|
 | 1 | Trim the repo root into `docs/history/` (moves only) | NOW (first PR) |
-| 2 | Baseline: workspace builds and tests green via `build-slot.py`; record which tests fail, by name | NOW (waiting on a build slot) |
+| 2 | Baseline: workspace builds and tests green via `build-slot.py`; record which tests fail, by name | NOW: check red at 6698463, fix a649738, `--keep-going` re-check queued; then `cargo test --workspace` |
 | 3 | Dependencies on latest versions; raise MSRV if needed; CI with named checks. **First, before any other code row** | NEXT (needs a build slot) |
 | 4 | Branch protection on `main` requiring row 3's checks: lane reports check names to pm-kernels, the PM runs protect-main, then transfers the repo to the ThinkersJournal org (CireSnave 2026-11-05 consolidation) | BLOCKED on row 3 |
 | 5 | Licence: keep `MIT OR Apache-2.0` as in Cargo.toml, change nothing on GitHub (PM ruling 2026-12-25) | DONE (decision) |
