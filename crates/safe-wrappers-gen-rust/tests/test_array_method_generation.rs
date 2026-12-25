@@ -327,3 +327,84 @@ fn test_array_method_mutable_handle_instance() {
         "Should accept mutable slice for mutable array"
     );
 }
+
+fn param(name: &str, ty: &str, depth: usize, mutable: Vec<bool>) -> FfiParam {
+    FfiParam {
+        parsed_from: format!("{}: {}", name, ty),
+        name: name.to_string(),
+        ty: ty.to_string(),
+        pointer_depth: depth,
+        pointer_mut: mutable.clone(),
+        ty_spec: make_typespec(ty, depth, mutable),
+    }
+}
+
+fn func(name: &str, params: Vec<FfiParam>) -> FfiFunction {
+    FfiFunction {
+        parsed_from: name.to_string(),
+        name: name.to_string(),
+        params,
+        return_type: "cudaError_t".to_string(),
+        return_spec: Some(make_typespec("cudaError_t", 0, vec![])),
+        docs: None,
+        source_file: None,
+        source_library: Some("test".to_string()),
+    }
+}
+
+#[test]
+fn test_constructor_output_without_count_is_skipped() {
+    // createHandle(out: *mut Handle, flags: u32): a constructor, not an array method
+    let f = func(
+        "createHandle",
+        vec![
+            param("out", "Handle_t", 1, vec![true]),
+            param("flags", "u32", 0, vec![]),
+        ],
+    );
+    assert!(generate_array_method(&f, "Handle_t", None, None).is_none());
+}
+
+#[test]
+fn test_constructor_output_followed_by_array_and_count_is_skipped() {
+    // createHandle(out: *mut Handle, items: *const Item, count: usize): the output stays a constructor
+    let f = func(
+        "createHandle",
+        vec![
+            param("out", "Handle_t", 1, vec![true]),
+            param("items", "Item", 1, vec![false]),
+            param("count", "usize", 0, vec![]),
+        ],
+    );
+    assert!(generate_array_method(&f, "Handle_t", None, None).is_none());
+}
+
+#[test]
+fn test_array_count_with_signed_and_c_int_types() {
+    for ty in ["i32", "u64", "c_int"] {
+        let f = func(
+            "cudaFill",
+            vec![
+                param("items", "Item", 1, vec![false]),
+                param("n_items", ty, 0, vec![]),
+            ],
+        );
+        assert!(
+            generate_array_method(&f, "Handle_t", None, None).is_some(),
+            "count of type {} should be recognised",
+            ty
+        );
+    }
+}
+
+#[test]
+fn test_numa_node_is_not_a_count() {
+    let f = func(
+        "cudaCreateOn",
+        vec![
+            param("items", "Item", 1, vec![false]),
+            param("numa_node", "u32", 0, vec![]),
+        ],
+    );
+    assert!(generate_array_method(&f, "Handle_t", None, None).is_none());
+}
