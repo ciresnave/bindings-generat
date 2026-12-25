@@ -53,6 +53,15 @@ Status key: DONE, NOW, NEXT, NEEDS-MODEL (requires a local LLM), BLOCKED (named 
 | 10 | Decide the first content of `ciresnave/bindings-generat-db` (the `library-database.json` seed is the candidate) | NEXT |
 | 11 | C++ support (DOCTRINE/ARCHITECTURE list it as future) | BLOCKED on CireSnave's scope words |
 
+## Dependencies behind latest (`cargo update --dry-run --verbose` at origin/main 6698463, 2026-12-25)
+
+Within declared ranges nothing is stale and `Cargo.lock` is not tracked. Incompatible-major bumps available
+(row 3; each needs a build, so they follow a green baseline, one crate group at a time):
+base64 0.22 to 0.23, bindgen 0.72 to 0.73, cpp_demangle 0.5 to 0.6, dirs 6 to 7, object 0.38 to 0.41,
+prettyplease 0.2 to 0.3, scraper 0.25 to 0.29, sha1 0.10 to 0.11, sha2 0.10 to 0.11, syn 2 to 3,
+tokio-tungstenite 0.28 to 0.30, toml 0.9 to 1, walkdir 2 to 3, winreg 0.55 to 0.56, zip 7 to 9.
+Also: `cargo check` warns of unused workspace dependencies (`async-trait`, `ar` seen).
+
 ## Which model, how called
 
 **Lightbulb** (reported by the lightbulb lane, 2026-12-24, read from its docs at origin/main, **not run**):
