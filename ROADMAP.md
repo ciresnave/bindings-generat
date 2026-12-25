@@ -9,10 +9,15 @@ by earlier LLM sessions and have **not** been re-verified).
 LLM-assisted generation of safe, idiomatic Rust wrappers for any C/C++ library, driven by powerful
 **local** models. The tool needed local models strong enough to do the work; they now exist.
 
-> **Scope status: UNCONFIRMED.** CireSnave's exact words on the vision have been requested from pm-kernels
-> (2026-12-24). Until they arrive, scope below is taken from `DOCTRINE.md`, `ARCHITECTURE.md` and the code,
-> not invented. `VISION.md`'s multi-language output (Python/JS/Java...) is a stretch plan from an earlier
-> session and is **not** committed scope.
+CireSnave, 2026-12-24 (verbatim, all he has said so far):
+
+> "At some point, bindings-generat will come back.  However, it needed powerful local LLMs to work the way I envisioned it, and that wasn't plausible back when I was building it.  I'm leaving bindings-generat-db.  We should create a lane for bindings-generat...but it needs substantially more work before it would be what I envisioned."
+> "The bindings-generat-db repo would belong to the bindings-generat lane."
+
+> **Scope status: UNCONFIRMED.** His fuller vision is asked on portfolio board item 767. Until he answers,
+> scope below is taken from `DOCTRINE.md`, `ARCHITECTURE.md` and the code, not invented. `VISION.md`'s
+> multi-language output (Python/JS/Java...) is a stretch plan from an earlier session and is **not**
+> committed scope.
 
 ## State at origin/main 6698463 (measured 2026-12-24)
 
@@ -38,9 +43,9 @@ Status key: DONE, NOW, NEXT, NEEDS-MODEL (requires a local LLM), BLOCKED (named 
 |---|---|---|
 | 1 | Trim the repo root into `docs/history/` (moves only) | NOW (first PR) |
 | 2 | Baseline: workspace builds and tests green via `build-slot.py`; record which tests fail, by name | NOW (waiting on a build slot) |
-| 3 | Dependencies on latest versions; raise MSRV if needed | NEXT |
-| 4 | CI on every PR and branch protection requiring it on `main` | NEXT (needs PM/admin to set protection) |
-| 5 | Resolve licence mismatch (Cargo `MIT OR Apache-2.0` vs GitHub Apache-2.0) | NEXT (ask pm-kernels) |
+| 3 | Dependencies on latest versions; raise MSRV if needed; CI with named checks. **First, before any other code row** | NEXT (needs a build slot) |
+| 4 | Branch protection on `main` requiring row 3's checks: lane reports check names to pm-kernels, the PM runs protect-main, then transfers the repo to the ThinkersJournal org (CireSnave 2026-11-05 consolidation) | BLOCKED on row 3 |
+| 5 | Licence: keep `MIT OR Apache-2.0` as in Cargo.toml, change nothing on GitHub (PM ruling 2026-12-25) | DONE (decision) |
 | 6 | Replace the Ollama-only client with a backend trait: any OpenAI-compatible local endpoint, plus Lightbulb | NEEDS-MODEL |
 | 7 | Stop writing debug files to the working directory | NEXT |
 | 8 | Verify the README's capability claims against code and tests; rewrite README from what is measured | NEXT after 2 |
