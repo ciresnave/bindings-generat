@@ -52,7 +52,7 @@ Status key: DONE, NOW, NEXT, NEEDS-MODEL (requires a local LLM), BLOCKED (named 
 | 8 | Verify the README's capability claims against code and tests; rewrite README from what is measured | NEXT after 2 |
 | 9 | Real-library trials (small C lib first, then a large one) scored by "does the wrapper compile, is it safe, is it idiomatic" | NEEDS-MODEL |
 | 10 | Decide the first content of `ciresnave/bindings-generat-db` (the `library-database.json` seed is the candidate) | NEXT |
-| 12 | Decide `generate_array_method` for a `*mut Handle` array plus count: constructor output (current code) or mutable slice (tests `test_array_method_mutable*`) | NEXT (lane decides, then fixes code or tests) |
+| 12 | `generate_array_method` for a `*mut Handle` first param: decided 2026-12-25 (lane): constructor output only when no count parameter follows; with one it is a mutable array or `&mut self`. Code changed in methods.rs; **unverified until `cargo test -p safe-wrappers-gen-rust` and the workspace re-run pass** | NOW |
 | 11 | C++ support (DOCTRINE/ARCHITECTURE list it as future) | BLOCKED on CireSnave's scope words |
 
 ## Dependencies behind latest (`cargo update --dry-run --verbose` at origin/main 6698463, 2026-12-25)
