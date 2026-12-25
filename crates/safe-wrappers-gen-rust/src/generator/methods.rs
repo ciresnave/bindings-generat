@@ -164,6 +164,25 @@ pub fn generate_safe_method(
 /// 1. When generating methods for a handle, it's the handle type to use for `self`
 /// 2. When first param matches handle_type, generates instance method
 /// 3. Otherwise, looks for any array parameter and generates associated function
+/// Find the count parameter that follows the array parameter at `array_param_idx`.
+///
+/// It must come after the array, be a plain numeric (`u32`, `usize`, `size_t`) and be named like a count
+/// (`num`, `count`, `size`, `len`). Returns its index in `func.params`.
+fn find_count_param_idx(func: &FfiFunction, array_param_idx: usize) -> Option<usize> {
+    func.params
+        .iter()
+        .skip(array_param_idx + 1)
+        .position(|param| {
+            param.pointer_depth == 0
+                && (param.ty == "u32" || param.ty == "usize" || param.ty == "size_t")
+                && (param.name.to_lowercase().contains("num")
+                    || param.name.to_lowercase().contains("count")
+                    || param.name.to_lowercase().contains("size")
+                    || param.name.to_lowercase().contains("len"))
+        })
+        .map(|pos| pos + array_param_idx + 1) // pos is the offset from the skip point
+}
+
 pub fn generate_array_method(
     func: &FfiFunction,
     handle_type: &str,
@@ -197,7 +216,11 @@ pub fn generate_array_method(
         .copied()
         .unwrap_or(false);
 
-    if first_is_handle && first_is_output {
+    // A `*mut Handle` first parameter is a constructor's output parameter only when no count parameter
+    // follows it. With a count parameter after it, it is a mutable array or object pointer.
+    let followed_by_count = find_count_param_idx(func, pointer_params[0].0).is_some();
+
+    if first_is_handle && first_is_output && !followed_by_count {
         // Skip output parameter functions - these are constructors
         debug!(
             "Skipping {} - first param is output parameter (mutable pointer to handle)",
@@ -254,19 +277,7 @@ fn generate_array_method_impl(
     // 1. After the array parameter
     // 2. A numeric type (u32, usize, size_t)
     // 3. Have a name suggesting count/size/num
-    let count_param_idx = func
-        .params
-        .iter()
-        .skip(array_param_idx + 1)
-        .position(|param| {
-            param.pointer_depth == 0
-                && (param.ty == "u32" || param.ty == "usize" || param.ty == "size_t")
-                && (param.name.to_lowercase().contains("num")
-                    || param.name.to_lowercase().contains("count")
-                    || param.name.to_lowercase().contains("size")
-                    || param.name.to_lowercase().contains("len"))
-        })
-        .map(|pos| pos + array_param_idx + 1)?; // Adjust: pos is offset from skip point
+    let count_param_idx = find_count_param_idx(func, array_param_idx)?;
 
     let is_mut_array = array_param.pointer_mut.first().copied().unwrap_or(false);
 
