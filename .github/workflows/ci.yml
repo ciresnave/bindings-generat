@@ -52,6 +52,7 @@ jobs:
       
       - name: Install fixtures (optional)
         if: env.CI_INSTALL_FIXTURES == '1'
+        shell: bash
         run: |
           echo "CI_INSTALL_FIXTURES set; installing fixtures"
           if [ "${{ runner.os }}" = "Windows" ]; then
@@ -61,6 +62,7 @@ jobs:
           fi
 
       - name: Use cached fixtures
+        shell: bash
         run: |
           echo "Looking for fixtures in crates/library_inspector/tests/fixtures"
           ls -la crates/library_inspector/tests/fixtures || true
