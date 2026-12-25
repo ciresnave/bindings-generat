@@ -9,19 +9,12 @@ pub use static_files::{get_css, get_html, get_javascript};
 
 /// Web UI configuration
 #[derive(Debug, Clone)]
+#[derive(Default)]
 pub struct UiConfig {
     pub assets_dir: Option<PathBuf>,
     pub enable_dev_mode: bool,
 }
 
-impl Default for UiConfig {
-    fn default() -> Self {
-        UiConfig {
-            assets_dir: None,
-            enable_dev_mode: false,
-        }
-    }
-}
 
 /// UI route handlers
 pub struct UiHandlers;

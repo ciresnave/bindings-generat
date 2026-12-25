@@ -11,6 +11,12 @@ impl GenerateBindingsTool {
     }
 }
 
+impl Default for GenerateBindingsTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for GenerateBindingsTool {
     fn name(&self) -> &str {

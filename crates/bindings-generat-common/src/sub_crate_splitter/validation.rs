@@ -79,6 +79,12 @@ impl LlmValidator {
     }
 }
 
+impl Default for LlmValidator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -87,7 +93,7 @@ mod tests {
     fn test_validator_creation() {
         let validator = LlmValidator::new();
         // Validator is created successfully
-        drop(validator);
+        let _ = validator;
     }
 
     #[tokio::test]

@@ -15,7 +15,7 @@ use std::net::TcpStream;
 use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
 use tokio::sync::mpsc;
-use tracing::{info, warn};
+use tracing::info;
 
 /// Global shared state for current phase (accessible to HTTP server)
 static CURRENT_PHASE: OnceLock<Arc<Mutex<String>>> = OnceLock::new();
@@ -24,7 +24,8 @@ static CURRENT_PHASE: OnceLock<Arc<Mutex<String>>> = OnceLock::new();
 static BROWSER_OPENED: OnceLock<Arc<Mutex<bool>>> = OnceLock::new();
 
 /// Global storage for WebSocket clients
-static WS_CLIENTS: OnceLock<Arc<Mutex<Vec<Arc<Mutex<TcpStream>>>>>> = OnceLock::new();
+type WsClientList = Arc<Mutex<Vec<Arc<Mutex<TcpStream>>>>>;
+static WS_CLIENTS: OnceLock<WsClientList> = OnceLock::new();
 
 /// Global storage for the actual port the HTTP server is bound to
 static SERVER_PORT: OnceLock<u16> = OnceLock::new();
@@ -97,7 +98,7 @@ fn strip_common_archive_extensions(name: &str) -> String {
 
 /// Extract a version-like token from a filename or directory component
 fn extract_version_candidate(text: &str) -> Option<String> {
-    for part in text.split(|c: char| c == '-' || c == '_' || c == ' ') {
+    for part in text.split(['-', '_', ' ']) {
         if is_version_like(part) {
             return Some(part.to_string());
         }
@@ -116,24 +117,22 @@ fn infer_library_name_from_source(source: &str) -> Option<String> {
 
     if let Some(fname) = file_name {
         // If the last component looks like a version, fall back to the parent name
-        if is_version_like(fname) {
-            if let Some(parent) = parent_name {
+        if is_version_like(fname)
+            && let Some(parent) = parent_name {
                 return Some(clean_component(parent));
             }
-        }
 
         let mut candidate = strip_common_archive_extensions(
             path.file_stem().and_then(|s| s.to_str()).unwrap_or(fname),
         );
 
-        if let Some(version) = extract_version_candidate(&candidate) {
-            if candidate.ends_with(&version) {
+        if let Some(version) = extract_version_candidate(&candidate)
+            && candidate.ends_with(&version) {
                 candidate = candidate
                     .trim_end_matches(&version)
-                    .trim_end_matches(|c| c == '-' || c == '_' || c == '.')
+                    .trim_end_matches(['-', '_', '.'])
                     .to_string();
             }
-        }
 
         if candidate.is_empty() {
             if let Some(parent) = parent_name {
@@ -151,21 +150,18 @@ fn infer_library_name_from_source(source: &str) -> Option<String> {
 fn infer_library_version_from_source(source: &str) -> Option<String> {
     let path = Path::new(source);
 
-    if let Some(fname) = path.file_name().and_then(|s| s.to_str()) {
-        if let Some(version) = extract_version_candidate(fname) {
+    if let Some(fname) = path.file_name().and_then(|s| s.to_str())
+        && let Some(version) = extract_version_candidate(fname) {
             return Some(version);
         }
-    }
 
     if let Some(parent) = path
         .parent()
         .and_then(|p| p.file_name())
         .and_then(|s| s.to_str())
-    {
-        if let Some(version) = extract_version_candidate(parent) {
+        && let Some(version) = extract_version_candidate(parent) {
             return Some(version);
         }
-    }
 
     None
 }
@@ -422,7 +418,7 @@ impl DashboardIntegration {
         let _ = event_tx.send(DashboardMessage::SessionStarted {
             session_id: session_id.clone(),
             library_name: library_name.to_string(),
-            library_version: library_version,
+            library_version,
             timestamp: Utc::now(),
         });
 
@@ -510,11 +506,6 @@ impl DashboardIntegration {
         info!("⏸️  Phase {} - continuing with next phase", phase.as_str());
     }
 
-    /// Check if stdin has data available (non-blocking)
-    fn check_stdin_ready(&self) -> bool {
-        // Terminal input is intentionally disabled - use dashboard Continue button instead
-        false
-    }
 
     /// Signal that a phase should resume (called from WebSocket handler)
     pub fn signal_phase_resume(&self) {

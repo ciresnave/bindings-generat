@@ -30,7 +30,7 @@ impl DetectVersionTool {
         Self
     }
 
-    fn extract_from_cmake(&self, path: &PathBuf) -> Option<String> {
+    fn extract_from_cmake(&self, path: &std::path::Path) -> Option<String> {
         let cmake_path = path.join("CMakeLists.txt");
         if let Ok(content) = std::fs::read_to_string(&cmake_path) {
             // Look for VERSION patterns
@@ -55,8 +55,8 @@ impl DetectVersionTool {
         if let Ok(entries) = std::fs::read_dir(path) {
             for entry in entries.flatten() {
                 let entry_path = entry.path();
-                if entry_path.extension().map_or(false, |e| e == "h") {
-                    if let Ok(content) = std::fs::read_to_string(&entry_path) {
+                if entry_path.extension().is_some_and(|e| e == "h")
+                    && let Ok(content) = std::fs::read_to_string(&entry_path) {
                         for line in content.lines() {
                             if line.contains("VERSION") && line.contains("#define") {
                                 // Extract version number
@@ -73,7 +73,6 @@ impl DetectVersionTool {
                             }
                         }
                     }
-                }
             }
         }
         None
@@ -81,10 +80,16 @@ impl DetectVersionTool {
 
     fn parse_version_string(&self, version: &str) -> (Option<u32>, Option<u32>, Option<u32>) {
         let parts: Vec<&str> = version.split('.').collect();
-        let major = parts.get(0).and_then(|p| p.parse::<u32>().ok());
+        let major = parts.first().and_then(|p| p.parse::<u32>().ok());
         let minor = parts.get(1).and_then(|p| p.parse::<u32>().ok());
         let patch = parts.get(2).and_then(|p| p.parse::<u32>().ok());
         (major, minor, patch)
+    }
+}
+
+impl Default for DetectVersionTool {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -133,12 +138,11 @@ impl Tool for DetectVersionTool {
         }
 
         // Try headers if no CMake version found
-        if version.is_none() {
-            if let Some(v) = self.extract_from_headers(&path) {
+        if version.is_none()
+            && let Some(v) = self.extract_from_headers(&path) {
                 sources.push("header files".to_string());
                 version = Some(v);
             }
-        }
 
         let (major, minor, patch) = version
             .as_ref()

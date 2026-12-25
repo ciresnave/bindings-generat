@@ -11,6 +11,12 @@ impl GenerateIntegrationTestsTool {
     }
 }
 
+impl Default for GenerateIntegrationTestsTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for GenerateIntegrationTestsTool {
     fn name(&self) -> &str {

@@ -12,6 +12,12 @@ impl SplitCratesTool {
     }
 }
 
+impl Default for SplitCratesTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for SplitCratesTool {
     fn name(&self) -> &str {

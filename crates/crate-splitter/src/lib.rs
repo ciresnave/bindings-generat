@@ -58,11 +58,10 @@ pub fn analyze_and_split(
     let mut splits = Vec::new();
 
     for (scc, quality) in scored_sccs {
-        if quality.should_split(min_module_size) {
-            if let Ok(split) = generator.generate_split(scc, quality) {
+        if quality.should_split(min_module_size)
+            && let Ok(split) = generator.generate_split(scc, quality) {
                 splits.push(split);
             }
-        }
     }
 
     Ok(splits)

@@ -254,7 +254,7 @@ impl TraitGenerator {
     fn generate_trait_definition(&self, pattern: &TraitPattern) -> String {
         let mut trait_def = String::new();
 
-        trait_def.push_str(&format!("/// Auto-generated trait for common patterns\n"));
+        trait_def.push_str("/// Auto-generated trait for common patterns\n");
         trait_def.push_str(&format!("pub trait {}", pattern.name));
 
         if let Some(supertrait) = &pattern.supertrait {
@@ -267,7 +267,7 @@ impl TraitGenerator {
             trait_def.push_str(&self.generate_trait_method(method));
         }
 
-        trait_def.push_str("}");
+        trait_def.push('}');
 
         trait_def
     }

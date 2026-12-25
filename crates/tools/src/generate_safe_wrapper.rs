@@ -16,6 +16,7 @@ struct GenerateSafeWrapperParams {
     #[serde(default)]
     functions: Option<Vec<Value>>, // New: array of parsed functions
     #[serde(default)]
+    #[allow(dead_code)] // part of the tool input schema
     output_path: Option<String>,
     #[allow(dead_code)]
     context: Option<Value>,
@@ -133,7 +134,7 @@ impl Tool for GenerateSafeWrapperTool {
 
         let result = GenerateSafeWrapperResult {
             code,
-            description: format!("Generated wrapper code"),
+            description: "Generated wrapper code".to_string(),
         };
 
         Ok(serde_json::to_value(result)?)

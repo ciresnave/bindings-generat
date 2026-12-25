@@ -97,13 +97,12 @@ impl<'a> QualityScorer<'a> {
         for module_name in &scc.modules {
             if let Some(module_idx) = self.graph.get_module_index(module_name) {
                 // Count outgoing edges to modules not in this SCC
-                let mut neighbors = self.graph.graph().neighbors(module_idx);
-                while let Some(neighbor_idx) = neighbors.next() {
-                    if let Some(neighbor_module) = self.graph.graph().node_weight(neighbor_idx) {
-                        if !scc_set.contains(&neighbor_module.name) {
+                let neighbors = self.graph.graph().neighbors(module_idx);
+                for neighbor_idx in neighbors {
+                    if let Some(neighbor_module) = self.graph.graph().node_weight(neighbor_idx)
+                        && !scc_set.contains(&neighbor_module.name) {
                             external_deps += 1;
                         }
-                    }
                 }
             }
         }
@@ -118,13 +117,12 @@ impl<'a> QualityScorer<'a> {
         
         for module_name in &scc.modules {
             if let Some(module_idx) = self.graph.get_module_index(module_name) {
-                let mut neighbors = self.graph.graph().neighbors(module_idx);
-                while let Some(neighbor_idx) = neighbors.next() {
-                    if let Some(neighbor_module) = self.graph.graph().node_weight(neighbor_idx) {
-                        if scc_set.contains(&neighbor_module.name) {
+                let neighbors = self.graph.graph().neighbors(module_idx);
+                for neighbor_idx in neighbors {
+                    if let Some(neighbor_module) = self.graph.graph().node_weight(neighbor_idx)
+                        && scc_set.contains(&neighbor_module.name) {
                             count += 1;
                         }
-                    }
                 }
             }
         }

@@ -127,7 +127,7 @@ impl CognitiveAuditReport {
         // Top 10 most complex functions
         md.push_str("## Most Complex Functions\n\n");
         let mut sorted_metrics = self.function_metrics.clone();
-        sorted_metrics.sort_by(|a, b| b.complexity_score.cmp(&a.complexity_score));
+        sorted_metrics.sort_by_key(|b| std::cmp::Reverse(b.complexity_score));
         
         md.push_str("| Function | Params | Pointers | Preconditions | Complexity |\n");
         md.push_str("|----------|--------|----------|---------------|------------|\n");

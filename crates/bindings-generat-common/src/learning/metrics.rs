@@ -72,7 +72,7 @@ impl MetricsTracker {
 
         self.library_metrics
             .entry(metrics.library_name.clone())
-            .or_insert_with(Vec::new)
+            .or_default()
             .push(metrics.clone());
 
         self.metrics_history.push(metrics);
@@ -206,6 +206,12 @@ impl MetricsTracker {
     /// Get total number of recorded metrics
     pub fn metric_count(&self) -> usize {
         self.metrics_history.len()
+    }
+}
+
+impl Default for MetricsTracker {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

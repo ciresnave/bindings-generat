@@ -32,6 +32,12 @@ impl FormatCodeTool {
     }
 }
 
+impl Default for FormatCodeTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for FormatCodeTool {
     fn name(&self) -> &str {

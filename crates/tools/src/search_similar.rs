@@ -94,6 +94,12 @@ impl SearchSimilarTool {
     }
 }
 
+impl Default for SearchSimilarTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for SearchSimilarTool {
     fn name(&self) -> &str {

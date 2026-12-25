@@ -80,6 +80,12 @@ fn main() {
     }
 }
 
+impl Default for GenerateBuildScriptTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for GenerateBuildScriptTool {
     fn name(&self) -> &str {

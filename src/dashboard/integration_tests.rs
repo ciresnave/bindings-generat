@@ -424,7 +424,7 @@ fn test_prompt_history_data_preservation() {
         created_at: timestamp.clone(),
     };
 
-    let _ = manager.save_prompt_history("preservation-test", &vec![entry]);
+    let _ = manager.save_prompt_history("preservation-test", &[entry]);
     let loaded = manager.load_prompt_history("preservation-test").unwrap();
 
     assert_eq!(loaded[0].phase, "Discovery");

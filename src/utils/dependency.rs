@@ -109,11 +109,10 @@ impl DependencyResolver {
         let mut all_deps = entry.dependencies.clone();
 
         // Add platform-specific dependencies if available
-        if let Some(platform_info) = entry.platforms.get(&self.platform) {
-            if let Some(ref platform_deps) = platform_info.dependencies {
+        if let Some(platform_info) = entry.platforms.get(&self.platform)
+            && let Some(ref platform_deps) = platform_info.dependencies {
                 all_deps.extend(platform_deps.iter().cloned());
             }
-        }
 
         // Process dependencies first (depth-first)
         for dep_name in &all_deps {
@@ -209,11 +208,10 @@ pub fn resolve_dependencies_bfs(
 
             // Collect all dependencies
             let mut all_deps = entry.dependencies.clone();
-            if let Some(platform_info) = entry.platforms.get(platform) {
-                if let Some(ref platform_deps) = platform_info.dependencies {
+            if let Some(platform_info) = entry.platforms.get(platform)
+                && let Some(ref platform_deps) = platform_info.dependencies {
                     all_deps.extend(platform_deps.iter().cloned());
                 }
-            }
 
             // Add to resolved
             resolved.insert(

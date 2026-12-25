@@ -99,7 +99,7 @@ impl DatabaseUpdateManager {
         info!("Cloning database repository...");
         
         let output = Command::new("git")
-            .args(&[
+            .args([
                 "clone",
                 "--depth=1",
                 "--branch",
@@ -122,7 +122,7 @@ impl DatabaseUpdateManager {
         info!("Pulling database updates...");
         
         let output = Command::new("git")
-            .args(&["pull", "--ff-only"])
+            .args(["pull", "--ff-only"])
             .current_dir(&self.cache_dir)
             .output()
             .context("Failed to run git pull")?;
@@ -191,7 +191,7 @@ impl CommunityContributor {
     /// Create a new branch
     fn create_branch(&self, branch_name: &str) -> Result<()> {
         Command::new("git")
-            .args(&["checkout", "-b", branch_name])
+            .args(["checkout", "-b", branch_name])
             .current_dir(&self.repo_path)
             .output()
             .context("Failed to create branch")?;
@@ -202,14 +202,14 @@ impl CommunityContributor {
     fn commit_changes(&self, _branch_name: &str, library_name: &str) -> Result<()> {
         // Stage file
         Command::new("git")
-            .args(&["add", "-A"])
+            .args(["add", "-A"])
             .current_dir(&self.repo_path)
             .output()?;
         
         // Commit
         let message = format!("Add library definition for {}", library_name);
         Command::new("git")
-            .args(&["commit", "-m", &message])
+            .args(["commit", "-m", &message])
             .current_dir(&self.repo_path)
             .output()?;
         
@@ -225,7 +225,7 @@ impl CommunityContributor {
         
         let remote = self.fork_remote.as_deref().unwrap_or("origin");
         Command::new("git")
-            .args(&["push", "-u", remote, branch_name])
+            .args(["push", "-u", remote, branch_name])
             .current_dir(&self.repo_path)
             .output()
             .context("Failed to push branch")?;

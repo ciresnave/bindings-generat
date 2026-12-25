@@ -31,6 +31,12 @@ impl UpdateLibraryInfoTool {
     }
 }
 
+impl Default for UpdateLibraryInfoTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for UpdateLibraryInfoTool {
     fn name(&self) -> &str {

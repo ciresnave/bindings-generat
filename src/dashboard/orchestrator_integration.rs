@@ -11,6 +11,9 @@ use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc;
 use tracing::{debug, info};
 
+/// Tool results per (session_id, phase_name)
+type PhaseToolMap = HashMap<(String, String), Vec<(String, serde_json::Value)>>;
+
 /// Callback trait for orchestrator phase events
 pub trait DashboardCallback: Send + Sync {
     /// Called when a phase starts
@@ -61,7 +64,7 @@ pub trait DashboardCallback: Send + Sync {
 pub struct DashboardBroadcaster {
     tx: mpsc::UnboundedSender<(String, DashboardMessage)>,
     /// Stores tool results per phase for verification: (session_id, phase_name) -> tools
-    phase_tools: Arc<Mutex<HashMap<(String, String), Vec<(String, serde_json::Value)>>>>,
+    phase_tools: Arc<Mutex<PhaseToolMap>>,
 }
 
 impl DashboardBroadcaster {

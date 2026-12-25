@@ -106,7 +106,7 @@ impl FeedbackLoop {
         }
 
         let mut most_common: Vec<_> = issue_counts.into_iter().collect();
-        most_common.sort_by(|a, b| b.1.cmp(&a.1));
+        most_common.sort_by_key(|b| std::cmp::Reverse(b.1));
         most_common.truncate(5); // Top 5 issues
 
         FeedbackStats {
@@ -158,7 +158,7 @@ impl FeedbackLoop {
             .into_iter()
             .map(|(s, count)| (count, s))
             .collect();
-        result.sort_by(|a, b| b.0.cmp(&a.0));
+        result.sort_by_key(|b| std::cmp::Reverse(b.0));
 
         result.into_iter().map(|(_, s)| s).collect()
     }
@@ -182,6 +182,12 @@ impl FeedbackLoop {
     /// Get total feedback count
     pub fn feedback_count(&self) -> usize {
         self.feedback_history.len()
+    }
+}
+
+impl Default for FeedbackLoop {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -236,7 +242,7 @@ mod tests {
     fn test_get_improvement_recommendations() {
         let loop_sys = FeedbackLoop::new();
         let recommendations = loop_sys.get_improvement_recommendations();
-        assert!(recommendations.len() > 0);
+        assert!(!recommendations.is_empty());
     }
 
     #[test]

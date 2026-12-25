@@ -13,6 +13,7 @@ use crate::dashboard_integration::DashboardIntegration;
 use crate::learning::{GenerationContext, LearningSystem};
 use anyhow::Result;
 use std::sync::{Arc, Mutex};
+use tokio::sync::Mutex as AsyncMutex;
 use tracing::info;
 
 /// Orchestrates feedback from events to LLM refinement
@@ -20,7 +21,7 @@ pub struct FeedbackOrchestrator {
     /// Dashboard integration for event broadcasting
     dashboard: Arc<DashboardIntegration>,
     /// Learning system for pattern capture
-    learning: Arc<Mutex<LearningSystem>>,
+    learning: Arc<AsyncMutex<LearningSystem>>,
     /// Current generation context
     context: Arc<Mutex<GenerationContext>>,
 }
@@ -29,7 +30,7 @@ impl FeedbackOrchestrator {
     /// Create a new feedback orchestrator
     pub fn new(
         dashboard: Arc<DashboardIntegration>,
-        learning: Arc<Mutex<LearningSystem>>,
+        learning: Arc<AsyncMutex<LearningSystem>>,
         session_id: String,
     ) -> Self {
         Self {
@@ -151,14 +152,18 @@ impl FeedbackOrchestrator {
         reasoning: String,
         changes_made: Vec<String>,
     ) -> Result<()> {
-        let mut context = self.context.lock().unwrap();
-        context.llm_output = output.clone();
-        context.iteration += 1;
+        // Hold the std lock only for the synchronous update, never across an await
+        let (current_score, session_id) = {
+            let mut context = self.context.lock().unwrap();
+            context.llm_output = output.clone();
+            context.iteration += 1;
 
-        info!(
-            "🎓 Learning: Capturing refinement pattern from iteration {}",
-            context.iteration
-        );
+            info!(
+                "🎓 Learning: Capturing refinement pattern from iteration {}",
+                context.iteration
+            );
+            (context.current_score, context.session_id.clone())
+        };
 
         // Broadcast completion
         self.dashboard.broadcast_llm_refinement_complete(
@@ -169,9 +174,9 @@ impl FeedbackOrchestrator {
 
         // Capture the successful pattern
         if !output.is_empty() {
-            let mut learning = self.learning.lock().unwrap();
+            let mut learning = self.learning.lock().await;
             let _ = learning
-                .learn_from_success(&output, context.current_score, &context.session_id)
+                .learn_from_success(&output, current_score, &session_id)
                 .await;
         }
 
@@ -242,18 +247,18 @@ impl FeedbackOrchestrator {
 
     /// Get learning recommendations with current score
     pub async fn get_learning_recommendations(&self, library_type: &str) -> Result<()> {
-        let context = self.context.lock().unwrap();
-        let learning = self.learning.lock().unwrap();
+        let current_score = self.context.lock().unwrap().current_score;
+        let learning = self.learning.lock().await;
 
         match learning
-            .get_recommendations(library_type, Some(context.current_score))
+            .get_recommendations(library_type, Some(current_score))
             .await
         {
             Ok(recommendations) => {
                 info!(
                     "🧠 Learning: Generated {} recommendations (score: {:.2})",
                     recommendations.len(),
-                    context.current_score
+                    current_score
                 );
                 Ok(())
             }
@@ -342,7 +347,7 @@ mod tests {
     async fn test_feedback_orchestrator_creation() {
         // Create a mock dashboard and learning system
         let config = LearningConfig::default();
-        let _learning = Arc::new(Mutex::new(LearningSystem::new(config)));
+        let _learning = Arc::new(AsyncMutex::new(LearningSystem::new(config)));
 
         // We can't create DashboardIntegration without dashboard support enabled,
         // but this shows the structure

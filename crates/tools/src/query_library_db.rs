@@ -81,6 +81,12 @@ impl QueryLibraryDbTool {
     }
 }
 
+impl Default for QueryLibraryDbTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for QueryLibraryDbTool {
     fn name(&self) -> &str {

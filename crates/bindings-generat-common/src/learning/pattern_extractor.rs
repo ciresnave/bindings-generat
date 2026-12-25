@@ -175,6 +175,12 @@ impl PatternExtractor {
     }
 }
 
+impl Default for PatternExtractor {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -182,7 +188,6 @@ mod tests {
     #[test]
     fn test_extractor_creation() {
         let _extractor = PatternExtractor::new();
-        assert!(true);
     }
 
     #[tokio::test]

@@ -11,6 +11,12 @@ impl GenerateSafeCargoTomlTool {
     }
 }
 
+impl Default for GenerateSafeCargoTomlTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for GenerateSafeCargoTomlTool {
     fn name(&self) -> &str {

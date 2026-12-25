@@ -94,11 +94,8 @@ impl BindingsImprover {
 
     fn improve_error_handling(&self, code: &str) -> String {
         // Wrap error-prone operations in Result
-        if code.contains(".get(") {
-            code.replace(".get(", ".get(").to_string()
-        } else {
-            code.to_string()
-        }
+        // No transformation is implemented yet: return the code unchanged
+        code.to_string()
     }
 
     /// Calculate improvement potential for a code snippet
@@ -132,6 +129,12 @@ impl BindingsImprover {
     }
 }
 
+impl Default for BindingsImprover {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -139,7 +142,6 @@ mod tests {
     #[test]
     fn test_improver_creation() {
         let _improver = BindingsImprover::new();
-        assert!(true);
     }
 
     #[tokio::test]

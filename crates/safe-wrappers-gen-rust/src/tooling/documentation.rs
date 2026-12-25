@@ -561,7 +561,7 @@ fn group_functions_by_prefix(functions: &[FfiFunction]) -> Vec<(String, Vec<&Ffi
     }
 
     let mut sorted: Vec<_> = groups.into_iter().collect();
-    sorted.sort_by(|a, b| b.1.len().cmp(&a.1.len()));
+    sorted.sort_by_key(|b| std::cmp::Reverse(b.1.len()));
     sorted
 }
 

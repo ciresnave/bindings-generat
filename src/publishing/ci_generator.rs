@@ -7,11 +7,10 @@ use std::path::Path;
 pub fn generate_ci_workflow(_crate_name: &str, has_tests: bool) -> String {
     // Note: crate_name could be used for crate-specific configuration in the future
     let test_job = if has_tests {
-        format!(
-            r#"
+        r#"
   test:
     name: Test
-    runs-on: ${{{{ matrix.os }}}}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       matrix:
@@ -23,25 +22,25 @@ pub fn generate_ci_workflow(_crate_name: &str, has_tests: bool) -> String {
       - name: Install Rust
         uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{{{ matrix.rust }}}}
+          toolchain: ${{ matrix.rust }}
       
       - name: Cache cargo registry
         uses: actions/cache@v4
         with:
           path: ~/.cargo/registry
-          key: ${{{{ runner.os }}}}-cargo-registry-${{{{ hashFiles('**/Cargo.lock') }}}}
+          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
       
       - name: Cache cargo index
         uses: actions/cache@v4
         with:
           path: ~/.cargo/git
-          key: ${{{{ runner.os }}}}-cargo-git-${{{{ hashFiles('**/Cargo.lock') }}}}
+          key: ${{ runner.os }}-cargo-git-${{ hashFiles('**/Cargo.lock') }}
       
       - name: Cache cargo build
         uses: actions/cache@v4
         with:
           path: target
-          key: ${{{{ runner.os }}}}-cargo-build-target-${{{{ hashFiles('**/Cargo.lock') }}}}
+          key: ${{ runner.os }}-cargo-build-target-${{ hashFiles('**/Cargo.lock') }}
       
       - name: Install system dependencies (Ubuntu)
         if: runner.os == 'Linux'
@@ -52,8 +51,7 @@ pub fn generate_ci_workflow(_crate_name: &str, has_tests: bool) -> String {
       - name: Run tests
         timeout-minutes: 10
         run: cargo test --verbose --all-features
-"#
-        )
+"#.to_string()
     } else {
         String::new()
     };

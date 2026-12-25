@@ -165,13 +165,11 @@ fn extract_alternative(description: &str) -> Option<String> {
     ];
 
     for pattern_str in &patterns {
-        if let Ok(pattern) = regex::Regex::new(pattern_str) {
-            if let Some(captures) = pattern.captures(description) {
-                if let Some(alt) = captures.get(1) {
+        if let Ok(pattern) = regex::Regex::new(pattern_str)
+            && let Some(captures) = pattern.captures(description)
+                && let Some(alt) = captures.get(1) {
                     return Some(alt.as_str().to_string());
                 }
-            }
-        }
     }
 
     None
@@ -201,11 +199,10 @@ fn link_deprecations_to_removals(analysis: &mut ChangelogAnalysis) {
     // Look for breaking changes that indicate removal
     for breaking in &analysis.breaking_changes {
         for api in &breaking.apis {
-            if let Some(deprecation) = analysis.deprecations.get_mut(api) {
-                if deprecation.removed_in.is_none() {
+            if let Some(deprecation) = analysis.deprecations.get_mut(api)
+                && deprecation.removed_in.is_none() {
                     deprecation.removed_in = Some(breaking.version.clone());
                 }
-            }
         }
     }
 }
@@ -234,7 +231,7 @@ pub fn generate_migration_guide(
             if let Some(alt) = &info.alternative {
                 guide.push_str(&format!("- **Use instead**: `{}`\n", alt));
             }
-            guide.push_str("\n");
+            guide.push('\n');
         }
     }
 
@@ -273,7 +270,7 @@ pub fn generate_migration_guide(
                 for api in apis {
                     guide.push_str(&format!("- `{}`\n", api));
                 }
-                guide.push_str("\n");
+                guide.push('\n');
             }
         }
     }

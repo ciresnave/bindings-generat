@@ -24,6 +24,12 @@ impl GenerateAlternativesTool {
     }
 }
 
+impl Default for GenerateAlternativesTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for GenerateAlternativesTool {
     fn name(&self) -> &str {
@@ -61,7 +67,7 @@ impl Tool for GenerateAlternativesTool {
         let alternative = generator
             .generate_alternative(&params.current_code)
             .await
-            .map_err(|e| ToolError::ExecutionFailed(e))?;
+            .map_err(ToolError::ExecutionFailed)?;
 
         // Extract key differences
         let differences = Self::compare_approaches(&params.current_code, &alternative);

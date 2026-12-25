@@ -54,6 +54,8 @@ pub async fn verify_and_refine_phase(
 ) -> Result<PhaseVerificationResult> {
     let mut refinement_iterations = 0;
 
+    // Currently returns on the first pass; the loop is kept for the planned refinement feedback (see TODO below)
+    #[allow(clippy::never_loop)]
     loop {
         // Verify phase goals
         let verification = match crate::dashboard::verify_phase_goals(

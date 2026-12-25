@@ -24,6 +24,12 @@ impl ExtractPatternsTool {
     }
 }
 
+impl Default for ExtractPatternsTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for ExtractPatternsTool {
     fn name(&self) -> &str {
@@ -60,7 +66,7 @@ impl Tool for ExtractPatternsTool {
         let patterns = extractor
             .extract_patterns(&params.code)
             .await
-            .map_err(|e| ToolError::ExecutionFailed(e))?;
+            .map_err(ToolError::ExecutionFailed)?;
 
         // Format patterns for LLM consumption
         let pattern_summaries: Vec<Value> = patterns

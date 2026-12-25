@@ -11,6 +11,12 @@ impl GenerateSysLibRsTool {
     }
 }
 
+impl Default for GenerateSysLibRsTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for GenerateSysLibRsTool {
     fn name(&self) -> &str {

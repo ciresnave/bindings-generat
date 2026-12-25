@@ -1066,8 +1066,10 @@ mod tests {
     fn compute_export_ordinal_basic() {
         use goblin::pe::export::{ExportData, ExportDirectoryTable};
 
-        let mut edt = ExportDirectoryTable::default();
-        edt.ordinal_base = 5;
+        let edt = ExportDirectoryTable {
+            ordinal_base: 5,
+            ..Default::default()
+        };
 
         let ed = ExportData {
             name: None,

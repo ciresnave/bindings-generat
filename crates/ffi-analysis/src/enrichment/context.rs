@@ -904,8 +904,10 @@ mod tests {
 
     #[test]
     fn test_context_from_header() {
-        let mut comment = FunctionComment::default();
-        comment.brief = Some("Creates a new handle".to_string());
+        let mut comment = FunctionComment {
+            brief: Some("Creates a new handle".to_string()),
+            ..Default::default()
+        };
         comment.param_docs.insert(
             "flags".to_string(),
             ParamDoc {
