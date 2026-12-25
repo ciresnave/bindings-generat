@@ -1136,6 +1136,11 @@ impl BindingsGenerator {
     fn phase_llm_enhancement(&mut self) -> Result<()> {
         let _span = info_span!("Phase 5: Enhancing with LLM").entered();
 
+        if self.config.no_llm {
+            info!("--no-llm set, skipping LLM enhancement");
+            return Ok(());
+        }
+
         // Check if Ollama is available
         if !llm::is_ollama_available() {
             info!("⚠ Ollama not detected, skipping LLM enhancement");
@@ -1621,6 +1626,10 @@ impl BindingsGenerator {
     }
 
     fn phase_ollama_setup(&mut self) -> Result<()> {
+        if self.config.no_llm {
+            info!("--no-llm set, skipping Ollama setup");
+            return Ok(());
+        }
         info!("Checking Ollama availability");
 
         // Check if Ollama is already installed
@@ -1666,8 +1675,8 @@ impl BindingsGenerator {
         info!("🔍 Diagnosing build errors with LLM...");
 
         // Check if Ollama is available
-        if !llm::OllamaInstaller::is_available() {
-            info!("Ollama not available, skipping error diagnosis");
+        if self.config.no_llm || !llm::OllamaInstaller::is_available() {
+            info!("LLM disabled or Ollama not available, skipping error diagnosis");
             return Ok(());
         }
 
