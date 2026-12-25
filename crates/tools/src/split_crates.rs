@@ -117,8 +117,7 @@ mod tests {
         assert_eq!(tool.name(), "split_crates");
         assert!(!tool.description().is_empty());
     }
-}
-mod tests {
+
     #[test]
     fn test_tool_metadata() {
         let tool = SplitCratesTool::new();
