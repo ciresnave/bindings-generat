@@ -48,11 +48,19 @@ Status key: DONE, NOW, NEXT, NEEDS-MODEL (requires a local LLM), BLOCKED (named 
 | 10 | Decide the first content of `ciresnave/bindings-generat-db` (the `library-database.json` seed is the candidate) | NEXT |
 | 11 | C++ support (DOCTRINE/ARCHITECTURE list it as future) | BLOCKED on CireSnave's scope words |
 
-## Which model, how called (to confirm)
+## Which model, how called
 
-Calls go to an OpenAI-compatible chat endpoint on localhost (row 6). Candidate models named by the PM:
-Qwen4 or Mistral 5 Nano via Strata/DSH, or Lightbulb. **Not yet checked:** what Lightbulb exposes today;
-I will ask the lightbulb lane before writing the client.
+**Lightbulb** (reported by the lightbulb lane, 2026-12-24, read from its docs at origin/main, **not run**):
+OpenAI-compatible HTTP. `POST /v1/chat/completions`, `POST /v1/completions`, `GET /v1/models`, `GET /health`.
+Default port 8080 (`LIGHTBULB_BIND_ADDRESS`). The JSON `model` field is an id from `GET /v1/models`
+(`LIGHTBULB_MODELS_DIR`; `LIGHTBULB_DEFAULT_MODEL` is preloaded). `"stream": true` gives SSE ending in
+`data: [DONE]`; tool calls in a stream are a buffered replay. Auth is on unless started with `--no-auth`
+(loopback only). Docs: lightbulb `README.md`, `docs/API.md`, `docs/API-EXTENSIONS.md`. It does **not** serve
+Ollama's `/api/chat` or `/api/generate`, so the current Ollama-only client cannot talk to it.
+
+Row 6 therefore needs an OpenAI-style base URL plus model id and optional API key in config, with Ollama
+kept as a second backend. Verify against a running Lightbulb before claiming it works.
+Candidate models named by the PM: Qwen4 or Mistral 5 Nano via Strata/DSH.
 
 ## Process
 
