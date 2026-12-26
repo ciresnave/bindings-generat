@@ -6,7 +6,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::path::PathBuf;
 
 pub struct DetectVersionTool;
@@ -56,23 +56,24 @@ impl DetectVersionTool {
             for entry in entries.flatten() {
                 let entry_path = entry.path();
                 if entry_path.extension().is_some_and(|e| e == "h")
-                    && let Ok(content) = std::fs::read_to_string(&entry_path) {
-                        for line in content.lines() {
-                            if line.contains("VERSION") && line.contains("#define") {
-                                // Extract version number
-                                if let Some(pos) = line.rfind(char::is_numeric) {
-                                    let mut end = pos + 1;
-                                    while end < line.len()
-                                        && (line[end..].starts_with(char::is_numeric)
-                                            || line[end..].starts_with('.'))
-                                    {
-                                        end += 1;
-                                    }
-                                    return Some(line[pos..end].to_string());
+                    && let Ok(content) = std::fs::read_to_string(&entry_path)
+                {
+                    for line in content.lines() {
+                        if line.contains("VERSION") && line.contains("#define") {
+                            // Extract version number
+                            if let Some(pos) = line.rfind(char::is_numeric) {
+                                let mut end = pos + 1;
+                                while end < line.len()
+                                    && (line[end..].starts_with(char::is_numeric)
+                                        || line[end..].starts_with('.'))
+                                {
+                                    end += 1;
                                 }
+                                return Some(line[pos..end].to_string());
                             }
                         }
                     }
+                }
             }
         }
         None
@@ -139,10 +140,11 @@ impl Tool for DetectVersionTool {
 
         // Try headers if no CMake version found
         if version.is_none()
-            && let Some(v) = self.extract_from_headers(&path) {
-                sources.push("header files".to_string());
-                version = Some(v);
-            }
+            && let Some(v) = self.extract_from_headers(&path)
+        {
+            sources.push("header files".to_string());
+            version = Some(v);
+        }
 
         let (major, minor, patch) = version
             .as_ref()
@@ -157,8 +159,7 @@ impl Tool for DetectVersionTool {
             sources,
         };
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {

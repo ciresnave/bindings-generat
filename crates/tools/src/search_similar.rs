@@ -5,7 +5,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub struct SearchSimilarTool;
 
@@ -66,10 +66,30 @@ impl SearchSimilarTool {
 
     fn find_similar_libraries(&self, library_name: &str, max: usize) -> Vec<SimilarLibrary> {
         let all_libraries = vec![
-            "cuda", "cudnn", "curand", "cublas", "cusparse", "cufft",
-            "opencl", "openmpi", "mpich", "boost", "openssl", "mbedtls",
-            "zlib", "brotli", "lz4", "zstd", "opengl", "vulkan", "metal",
-            "tensorflow", "pytorch", "onnx", "xgboost", "scikit-learn",
+            "cuda",
+            "cudnn",
+            "curand",
+            "cublas",
+            "cusparse",
+            "cufft",
+            "opencl",
+            "openmpi",
+            "mpich",
+            "boost",
+            "openssl",
+            "mbedtls",
+            "zlib",
+            "brotli",
+            "lz4",
+            "zstd",
+            "opengl",
+            "vulkan",
+            "metal",
+            "tensorflow",
+            "pytorch",
+            "onnx",
+            "xgboost",
+            "scikit-learn",
         ];
 
         let mut results: Vec<_> = all_libraries
@@ -138,8 +158,7 @@ impl Tool for SearchSimilarTool {
 
         let result = SearchSimilarResult { libraries, total };
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {

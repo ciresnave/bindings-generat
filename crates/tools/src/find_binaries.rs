@@ -6,7 +6,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::path::PathBuf;
 
 pub struct FindBinariesTool;
@@ -66,17 +66,19 @@ impl FindBinariesTool {
 
                 if path.is_dir() {
                     if let Some(name) = path.file_name().and_then(|n| n.to_str())
-                        && !matches!(name, ".git" | "target" | "build" | "node_modules") {
-                            binaries.extend(self.search_recursive(&path));
-                        }
-                } else if let Some(filename) = path.file_name().and_then(|n| n.to_str())
-                    && Self::is_library_file(filename) {
-                        binaries.push(BinaryInfo {
-                            path: path.to_string_lossy().to_string(),
-                            filename: filename.to_string(),
-                            lib_type: Self::classify_library(filename),
-                        });
+                        && !matches!(name, ".git" | "target" | "build" | "node_modules")
+                    {
+                        binaries.extend(self.search_recursive(&path));
                     }
+                } else if let Some(filename) = path.file_name().and_then(|n| n.to_str())
+                    && Self::is_library_file(filename)
+                {
+                    binaries.push(BinaryInfo {
+                        path: path.to_string_lossy().to_string(),
+                        filename: filename.to_string(),
+                        lib_type: Self::classify_library(filename),
+                    });
+                }
             }
         }
 
@@ -137,20 +139,17 @@ impl Tool for FindBinariesTool {
         }
 
         // Sort by library type (static first, then dynamic, then object)
-        binaries.sort_by_key(|b| {
-            match b.lib_type.as_str() {
-                "static" => 0,
-                "dynamic" => 1,
-                _ => 2,
-            }
+        binaries.sort_by_key(|b| match b.lib_type.as_str() {
+            "static" => 0,
+            "dynamic" => 1,
+            _ => 2,
         });
 
         let total = binaries.len();
 
         let result = FindBinariesResult { binaries, total };
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {

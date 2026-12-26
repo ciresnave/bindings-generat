@@ -51,7 +51,8 @@ fn main() -> anyhow::Result<()> {
     // Optionally compare to FFI JSON
     let coverage = if let Some(ffi_path) = args.ffi.as_ref() {
         let json = std::fs::read_to_string(ffi_path).context("reading ffi json")?;
-        let ffi: c_header_analyzer::FfiInfo = serde_json::from_str(&json).context("parse ffi json")?;
+        let ffi: c_header_analyzer::FfiInfo =
+            serde_json::from_str(&json).context("parse ffi json")?;
         Some(library_inspector::compare_with_ffi(&inspection, &ffi))
     } else {
         None
@@ -66,12 +67,19 @@ fn main() -> anyhow::Result<()> {
     }
 
     if args.emit_db_entry {
-        let entry = library_inspector::library_entry_from_inspection(&inspection, args.name.as_deref(), None);
+        let entry = library_inspector::library_entry_from_inspection(
+            &inspection,
+            args.name.as_deref(),
+            None,
+        );
         if let Some(outp) = args.out.as_ref() {
             std::fs::write(outp, serde_json::to_string_pretty(&entry)?)?;
             println!("Wrote library_db entry to {}", outp.display());
         } else {
-            println!("Library DB entry:\n{}", serde_json::to_string_pretty(&entry)?);
+            println!(
+                "Library DB entry:\n{}",
+                serde_json::to_string_pretty(&entry)?
+            );
         }
         return Ok(());
     }

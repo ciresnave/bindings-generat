@@ -1,6 +1,6 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// Generate the skeleton structure for a safe wrapper crate
 pub struct GenerateSafeWrapperSkeletonTool;
@@ -81,16 +81,27 @@ impl Tool for GenerateSafeWrapperSkeletonTool {
         cargo_toml.push_str("version = \"0.1.0\"\n");
         cargo_toml.push_str("edition = \"2021\"\n\n");
         cargo_toml.push_str("[dependencies]\n");
-        cargo_toml.push_str(&format!("{} = {{ path = \"../{}\" }}\n", 
-            sys_crate_name.replace('-', "_"), sys_crate_name));
+        cargo_toml.push_str(&format!(
+            "{} = {{ path = \"../{}\" }}\n",
+            sys_crate_name.replace('-', "_"),
+            sys_crate_name
+        ));
 
         let mut lib_rs = String::new();
         lib_rs.push_str(&format!("//! Safe wrapper for {}\n", sys_crate_name));
         lib_rs.push_str("//!\n");
-        lib_rs.push_str("//! This crate provides ergonomic, safe Rust bindings to the underlying C library.\n");
-        lib_rs.push_str(&format!("//! It wraps the raw FFI bindings from the {} crate.\n\n", sys_crate_name));
+        lib_rs.push_str(
+            "//! This crate provides ergonomic, safe Rust bindings to the underlying C library.\n",
+        );
+        lib_rs.push_str(&format!(
+            "//! It wraps the raw FFI bindings from the {} crate.\n\n",
+            sys_crate_name
+        ));
 
-        lib_rs.push_str(&format!("use {} as ffi;\n\n", sys_crate_name.replace('-', "_")));
+        lib_rs.push_str(&format!(
+            "use {} as ffi;\n\n",
+            sys_crate_name.replace('-', "_")
+        ));
 
         for module in &modules {
             lib_rs.push_str(&format!("pub mod {};\n", module));

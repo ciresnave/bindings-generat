@@ -1,6 +1,6 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// Generate Cargo.toml for a safe wrapper crate
 pub struct GenerateSafeCargoTomlTool;
@@ -57,7 +57,8 @@ impl Tool for GenerateSafeCargoTomlTool {
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {
         vec![crate::trait_def::ToolExample {
-            description: "Generate Cargo.toml for a wrapper crate with proper dependencies".to_string(),
+            description: "Generate Cargo.toml for a wrapper crate with proper dependencies"
+                .to_string(),
             input: json!({"crate_name": "libname", "sys_crate_name": "libname-sys"}),
             output: json!({"status": "cargo_toml_generated"}),
         }]
@@ -70,9 +71,7 @@ impl Tool for GenerateSafeCargoTomlTool {
         let sys_crate_name = params["sys_crate_name"]
             .as_str()
             .ok_or_else(|| ToolError::InvalidParameters("Missing 'sys_crate_name'".to_string()))?;
-        let version = params["version"]
-            .as_str()
-            .unwrap_or("0.1.0");
+        let version = params["version"].as_str().unwrap_or("0.1.0");
         let description = params["description"]
             .as_str()
             .map(|s| s.to_string())
@@ -88,8 +87,11 @@ impl Tool for GenerateSafeCargoTomlTool {
         cargo_toml.push_str("repository = \"https://github.com/example/repo\"\n\n");
 
         cargo_toml.push_str("[dependencies]\n");
-        cargo_toml.push_str(&format!("{} = {{ path = \"../{}\" }}\n\n", 
-            sys_crate_name.replace('-', "_"), sys_crate_name));
+        cargo_toml.push_str(&format!(
+            "{} = {{ path = \"../{}\" }}\n\n",
+            sys_crate_name.replace('-', "_"),
+            sys_crate_name
+        ));
 
         cargo_toml.push_str("[dev-dependencies]\n");
         // Add test utilities as needed

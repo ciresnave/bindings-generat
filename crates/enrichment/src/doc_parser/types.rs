@@ -7,10 +7,10 @@ use std::path::{Path, PathBuf};
 pub trait DocParser: Send + Sync {
     /// Parse a documentation file
     fn parse(&self, path: &Path) -> anyhow::Result<ParsedDoc>;
-    
+
     /// Check if this parser can handle the given file
     fn can_parse(&self, path: &Path) -> bool;
-    
+
     /// Get parser name
     fn name(&self) -> &str;
 }
@@ -83,7 +83,7 @@ impl ParamDirection {
 
 impl std::str::FromStr for ParamDirection {
     type Err = String;
-    
+
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Self::parse(s).ok_or_else(|| format!("Invalid parameter direction: {}", s))
     }
@@ -187,7 +187,7 @@ mod tests {
     #[test]
     fn test_parsed_doc_operations() {
         let mut doc = ParsedDoc::new(PathBuf::from("test.xml"));
-        
+
         let mut func = FunctionDoc::new("test_function".to_string());
         func.brief = Some("Test function".to_string());
         func.add_parameter(ParamDoc {
@@ -196,9 +196,9 @@ mod tests {
             direction: ParamDirection::In,
             optional: false,
         });
-        
+
         doc.add_function(func);
-        
+
         let retrieved = doc.get_function("test_function");
         assert!(retrieved.is_some());
         assert_eq!(retrieved.unwrap().brief, Some("Test function".to_string()));

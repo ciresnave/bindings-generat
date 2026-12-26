@@ -6,7 +6,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub struct QueryLibraryDbTool;
 
@@ -65,8 +65,19 @@ impl QueryLibraryDbTool {
 
     fn find_similar(&self, library_name: &str) -> Vec<String> {
         let all_libraries = vec![
-            "cuda", "cudnn", "openssl", "zlib", "jpeg", "png", "boost",
-            "opengl", "glfw", "sdl2", "vulkan", "tensorflow", "pytorch",
+            "cuda",
+            "cudnn",
+            "openssl",
+            "zlib",
+            "jpeg",
+            "png",
+            "boost",
+            "opengl",
+            "glfw",
+            "sdl2",
+            "vulkan",
+            "tensorflow",
+            "pytorch",
         ];
 
         all_libraries
@@ -128,8 +139,7 @@ impl Tool for QueryLibraryDbTool {
             similar_libraries: similar,
         };
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {

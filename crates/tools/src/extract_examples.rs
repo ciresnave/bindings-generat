@@ -6,7 +6,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::path::PathBuf;
 
 pub struct ExtractExamplesTool;
@@ -58,7 +58,11 @@ impl ExtractExamplesTool {
                             },
                             language: code_language.clone(),
                             code: code_content.trim().to_string(),
-                            source_file: path.file_name().unwrap_or_default().to_string_lossy().to_string(),
+                            source_file: path
+                                .file_name()
+                                .unwrap_or_default()
+                                .to_string_lossy()
+                                .to_string(),
                         });
                         in_code_block = false;
                         code_content.clear();
@@ -92,9 +96,10 @@ impl ExtractExamplesTool {
                 let path = entry.path();
                 if path.is_file()
                     && let Some(ext) = path.extension()
-                        && matches!(ext.to_str(), Some("md" | "txt" | "rst")) {
-                            all_examples.extend(self.extract_markdown_examples(&path));
-                        }
+                    && matches!(ext.to_str(), Some("md" | "txt" | "rst"))
+                {
+                    all_examples.extend(self.extract_markdown_examples(&path));
+                }
             }
         }
 
@@ -161,8 +166,7 @@ impl Tool for ExtractExamplesTool {
 
         let result = ExtractExamplesResult { examples, total };
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {

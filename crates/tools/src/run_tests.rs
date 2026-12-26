@@ -5,7 +5,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -77,9 +77,7 @@ impl Tool for RunTestsTool {
         }
 
         let mut cmd = Command::new("cargo");
-        cmd.arg("test")
-            .arg("--lib")
-            .current_dir(&path);
+        cmd.arg("test").arg("--lib").current_dir(&path);
 
         if let Some(filter) = &params.test_filter {
             cmd.arg(filter);
@@ -108,8 +106,7 @@ impl Tool for RunTestsTool {
             output: format!("{}\n{}", stdout, stderr),
         };
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {

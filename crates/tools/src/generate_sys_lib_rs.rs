@@ -1,6 +1,6 @@
 use crate::{Tool, ToolResult};
 use async_trait::async_trait;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// Generate the lib.rs file for a -sys crate
 pub struct GenerateSysLibRsTool;
@@ -58,9 +58,7 @@ impl Tool for GenerateSysLibRsTool {
     }
 
     async fn execute(&self, params: Value) -> ToolResult<Value> {
-        let crate_name = params["crate_name"]
-            .as_str()
-            .unwrap_or("libname_sys");
+        let crate_name = params["crate_name"].as_str().unwrap_or("libname_sys");
         let modules = params["modules"]
             .as_array()
             .map(|m| {
@@ -73,7 +71,9 @@ impl Tool for GenerateSysLibRsTool {
         let mut lib_rs = String::new();
         lib_rs.push_str(&format!("//! Raw FFI bindings for {}\n", crate_name));
         lib_rs.push_str("//!\n");
-        lib_rs.push_str("//! This crate provides minimal, unsafe FFI bindings to the underlying C library.\n");
+        lib_rs.push_str(
+            "//! This crate provides minimal, unsafe FFI bindings to the underlying C library.\n",
+        );
         lib_rs.push_str("//! Users should typically use the safe wrapper crate instead.\n\n");
 
         lib_rs.push_str("#![allow(non_upper_case_globals)]\n");

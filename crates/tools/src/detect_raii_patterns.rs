@@ -4,7 +4,7 @@ use crate::trait_def::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use ffi_analysis::analyzer::detect_raii_patterns;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub struct DetectRaiiPatternsTool;
 
@@ -49,13 +49,13 @@ impl Tool for DetectRaiiPatternsTool {
     fn name(&self) -> &str {
         "detect_raii_patterns"
     }
-    
+
     fn description(&self) -> &str {
         "Analyze function names and signatures to detect RAII patterns \
          (constructor/destructor pairs like create/destroy, init/cleanup). \
          Returns matched pairs that should have Drop implementations."
     }
-    
+
     fn parameters_schema(&self) -> Value {
         json!({
             "type": "object",
@@ -76,14 +76,14 @@ impl Tool for DetectRaiiPatternsTool {
             "required": ["functions"]
         })
     }
-    
+
     async fn execute(&self, params: Value) -> ToolResult<Value> {
         let params: DetectRaiiPatternsParams = serde_json::from_value(params)
             .map_err(|e| ToolError::InvalidParameters(e.to_string()))?;
-        
+
         // Create minimal FFI info for analysis
         let mut ffi_info = c_header_analyzer::FfiInfo::default();
-        
+
         for func in params.functions {
             ffi_info.functions.push(c_header_analyzer::FfiFunction {
                 parsed_from: String::new(),
@@ -96,12 +96,14 @@ impl Tool for DetectRaiiPatternsTool {
                 source_file: None,
             });
         }
-        
+
         // Detect patterns
         let patterns = detect_raii_patterns(&ffi_info);
-        
+
         // Convert to result format
-        let pattern_infos: Vec<RaiiPatternInfo> = patterns.lifecycle_pairs.iter()
+        let pattern_infos: Vec<RaiiPatternInfo> = patterns
+            .lifecycle_pairs
+            .iter()
             .map(|p| RaiiPatternInfo {
                 resource_type: p.handle_type.clone(),
                 constructor: p.create_fn.clone(),
@@ -109,11 +111,11 @@ impl Tool for DetectRaiiPatternsTool {
                 confidence: format!("{:?}", p.confidence),
             })
             .collect();
-        
+
         let result = DetectRaiiPatternsResult {
             patterns: pattern_infos,
         };
-        
+
         Ok(serde_json::to_value(result)?)
     }
 }

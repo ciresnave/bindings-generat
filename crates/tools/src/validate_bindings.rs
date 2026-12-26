@@ -114,16 +114,17 @@ impl Tool for ValidateBindingsTool {
         for line in stdout.lines() {
             if let Ok(msg) = serde_json::from_str::<Value>(line)
                 && msg["reason"] == "compiler-message"
-                    && let Some(message) = msg["message"].as_object() {
-                        let level = message["level"].as_str().unwrap_or("");
-                        let text = message["message"].as_str().unwrap_or("");
+                && let Some(message) = msg["message"].as_object()
+            {
+                let level = message["level"].as_str().unwrap_or("");
+                let text = message["message"].as_str().unwrap_or("");
 
-                        match level {
-                            "error" => errors.push(text.to_string()),
-                            "warning" => warnings.push(text.to_string()),
-                            _ => {}
-                        }
-                    }
+                match level {
+                    "error" => errors.push(text.to_string()),
+                    "warning" => warnings.push(text.to_string()),
+                    _ => {}
+                }
+            }
         }
 
         let result = ValidationResult {

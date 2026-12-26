@@ -1,6 +1,6 @@
 use crate::{Tool, ToolResult};
 use async_trait::async_trait;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// Generate integration tests for a wrapper crate
 pub struct GenerateIntegrationTestsTool;
@@ -55,10 +55,7 @@ impl Tool for GenerateIntegrationTestsTool {
     }
 
     async fn execute(&self, params: Value) -> ToolResult<Value> {
-        let functions = params["functions"]
-            .as_array()
-            .map(|f| f.len())
-            .unwrap_or(0);
+        let functions = params["functions"].as_array().map(|f| f.len()).unwrap_or(0);
 
         let mut tests = String::new();
         tests.push_str("#[cfg(test)]\n");

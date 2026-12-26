@@ -6,7 +6,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -80,7 +80,7 @@ impl Tool for FormatCodeTool {
 
         // Build rustfmt command
         let mut cmd = Command::new("rustfmt");
-        
+
         if params.check_only {
             cmd.arg("--check");
         }
@@ -100,8 +100,7 @@ impl Tool for FormatCodeTool {
             output: format!("{}\n{}", stdout, stderr),
         };
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {

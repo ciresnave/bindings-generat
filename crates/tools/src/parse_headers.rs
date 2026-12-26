@@ -4,7 +4,7 @@ use crate::trait_def::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use c_header_analyzer::analyze_headers;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub struct ParseHeadersTool;
 
@@ -58,12 +58,12 @@ impl Tool for ParseHeadersTool {
     fn name(&self) -> &str {
         "parse_headers"
     }
-    
+
     fn description(&self) -> &str {
         "Parse C/C++ header files to extract function signatures, types, and constants. \
          Uses clang/bindgen to generate FFI bindings."
     }
-    
+
     fn parameters_schema(&self) -> Value {
         json!({
             "type": "object",
@@ -82,28 +82,34 @@ impl Tool for ParseHeadersTool {
             "required": ["headers"]
         })
     }
-    
+
     async fn execute(&self, params: Value) -> ToolResult<Value> {
         let params: ParseHeadersParams = serde_json::from_value(params)
             .map_err(|e| ToolError::InvalidParameters(e.to_string()))?;
-        
+
         if params.headers.is_empty() {
-            return Err(ToolError::InvalidParameters("No headers provided".to_string()));
+            return Err(ToolError::InvalidParameters(
+                "No headers provided".to_string(),
+            ));
         }
-        
+
         // Parse headers - analyze_headers takes &[String]
         let header_strs: Vec<String> = params.headers.clone();
         let include_strs: Vec<String> = params.include_paths.clone();
-        
+
         let ffi_info = analyze_headers(&header_strs, &include_strs)
             .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?;
-        
+
         // Convert to result format
-        let functions: Vec<FunctionInfo> = ffi_info.functions.iter()
+        let functions: Vec<FunctionInfo> = ffi_info
+            .functions
+            .iter()
             .map(|f| FunctionInfo {
                 name: f.name.clone(),
                 return_type: f.return_type.clone(),
-                parameters: f.params.iter()
+                parameters: f
+                    .params
+                    .iter()
                     .map(|p| ParamInfo {
                         name: p.name.clone(),
                         type_name: p.ty.clone(),
@@ -111,20 +117,26 @@ impl Tool for ParseHeadersTool {
                     .collect(),
             })
             .collect();
-        
-        let types: Vec<TypeInfo> = ffi_info.types.iter()
+
+        let types: Vec<TypeInfo> = ffi_info
+            .types
+            .iter()
             .map(|t| TypeInfo {
                 name: t.name.clone(),
-                kind: if t.is_opaque { "opaque".to_string() } else { "struct".to_string() },
+                kind: if t.is_opaque {
+                    "opaque".to_string()
+                } else {
+                    "struct".to_string()
+                },
             })
             .collect();
-        
+
         let result = ParseHeadersResult {
             functions,
             types,
             constants: ffi_info.constants.len(),
         };
-        
+
         Ok(serde_json::to_value(result)?)
     }
 }

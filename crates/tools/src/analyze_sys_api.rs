@@ -1,6 +1,6 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// Analyze the public API exposed by a -sys crate
 pub struct AnalyzeSysApiTool;
@@ -60,9 +60,7 @@ impl Tool for AnalyzeSysApiTool {
             .as_str()
             .ok_or_else(|| ToolError::InvalidParameters("Missing 'sys_crate_path'".to_string()))?;
 
-        let depth = params["analyze_depth"]
-            .as_str()
-            .unwrap_or("surface");
+        let depth = params["analyze_depth"].as_str().unwrap_or("surface");
 
         let analysis = json!({
             "crate_path": sys_crate_path,

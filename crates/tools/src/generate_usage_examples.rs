@@ -1,6 +1,6 @@
 use crate::{Tool, ToolResult};
 use async_trait::async_trait;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// Generate usage examples for a wrapper crate
 pub struct GenerateUsageExamplesTool;
@@ -55,14 +55,13 @@ impl Tool for GenerateUsageExamplesTool {
     }
 
     async fn execute(&self, params: Value) -> ToolResult<Value> {
-        let example_type = params["example_type"]
-            .as_str()
-            .unwrap_or("basic");
+        let example_type = params["example_type"].as_str().unwrap_or("basic");
 
         let mut basic_example = String::new();
         basic_example.push_str("//! Basic usage example\n");
         basic_example.push_str("//!\n");
-        basic_example.push_str("//! This example demonstrates the basic usage of the wrapper crate.\n\n");
+        basic_example
+            .push_str("//! This example demonstrates the basic usage of the wrapper crate.\n\n");
         basic_example.push_str("use wrapper_crate::*;\n\n");
         basic_example.push_str("fn main() -> Result<(), Box<dyn std::error::Error>> {\n");
         basic_example.push_str("    // Initialize library\n");
@@ -71,9 +70,7 @@ impl Tool for GenerateUsageExamplesTool {
         basic_example.push_str("    Ok(())\n");
         basic_example.push_str("}\n");
 
-        let examples = vec![
-            ("basic_usage.rs".to_string(), basic_example),
-        ];
+        let examples = vec![("basic_usage.rs".to_string(), basic_example)];
 
         Ok(json!({
             "examples": examples,

@@ -6,7 +6,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::path::PathBuf;
 
 pub struct SearchExamplesTool;
@@ -84,18 +84,20 @@ impl SearchExamplesTool {
                 if path.is_dir() {
                     // Skip common unneeded directories
                     if let Some(name) = path.file_name().and_then(|n| n.to_str())
-                        && matches!(name, ".git" | "target" | "build" | "node_modules") {
-                            continue;
-                        }
+                        && matches!(name, ".git" | "target" | "build" | "node_modules")
+                    {
+                        continue;
+                    }
                     examples.extend(self.search_recursive(&path, max_results - examples.len()));
                 } else if let Some(filename) = path.file_name().and_then(|n| n.to_str())
-                    && let Some(category) = Self::categorize(filename) {
-                        examples.push(Example {
-                            path: path.to_string_lossy().to_string(),
-                            filename: filename.to_string(),
-                            category,
-                        });
-                    }
+                    && let Some(category) = Self::categorize(filename)
+                {
+                    examples.push(Example {
+                        path: path.to_string_lossy().to_string(),
+                        filename: filename.to_string(),
+                        category,
+                    });
+                }
             }
         }
 
@@ -169,8 +171,7 @@ impl Tool for SearchExamplesTool {
 
         let result = SearchExamplesResult { examples, total };
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {

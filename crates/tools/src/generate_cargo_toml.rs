@@ -6,7 +6,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub struct GenerateCargoTomlTool;
 
@@ -53,11 +53,7 @@ name = "{}"
         }
 
         // Add default dependencies for FFI
-        if !params
-            .dependencies
-            .iter()
-            .any(|(n, _)| n == "libc")
-        {
+        if !params.dependencies.iter().any(|(n, _)| n == "libc") {
             toml.push_str("libc = \"0.2\"\n");
         }
 
@@ -128,8 +124,7 @@ impl Tool for GenerateCargoTomlTool {
             content,
         };
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {

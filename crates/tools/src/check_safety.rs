@@ -6,7 +6,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::path::PathBuf;
 
 pub struct CheckSafetyTool;
@@ -76,8 +76,7 @@ impl CheckSafetyTool {
                 if line.contains(".unwrap()") {
                     issues.push(SafetyIssue {
                         issue_type: "memory_leak".to_string(),
-                        description: "unwrap() without error handling - could panic"
-                            .to_string(),
+                        description: "unwrap() without error handling - could panic".to_string(),
                         line_number: Some(line_num + 1),
                         severity: "medium".to_string(),
                     });
@@ -152,12 +151,10 @@ impl Tool for CheckSafetyTool {
         };
 
         // Sort by severity (high first)
-        issues.sort_by_key(|i| {
-            match i.severity.as_str() {
-                "high" => 0,
-                "medium" => 1,
-                _ => 2,
-            }
+        issues.sort_by_key(|i| match i.severity.as_str() {
+            "high" => 0,
+            "medium" => 1,
+            _ => 2,
         });
 
         let critical_count = issues.iter().filter(|i| i.severity == "high").count();
@@ -169,8 +166,7 @@ impl Tool for CheckSafetyTool {
             critical_count,
         };
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {

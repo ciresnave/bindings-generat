@@ -6,7 +6,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -41,10 +41,12 @@ impl AnalyzeDependenciesTool {
         if let Ok(entries) = std::fs::read_dir(path) {
             for entry in entries.flatten() {
                 let path = entry.path();
-                if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("pc")
-                    && let Some(name) = path.file_name().and_then(|s| s.to_str()) {
-                        files.push(name.to_string());
-                    }
+                if path.is_file()
+                    && path.extension().and_then(|s| s.to_str()) == Some("pc")
+                    && let Some(name) = path.file_name().and_then(|s| s.to_str())
+                {
+                    files.push(name.to_string());
+                }
             }
         }
         files
@@ -70,21 +72,22 @@ impl AnalyzeDependenciesTool {
             .output();
 
         if let Ok(output) = output
-            && output.status.success() {
-                let stdout = String::from_utf8_lossy(&output.stdout);
-                return stdout
-                    .lines()
-                    .filter(|line| !line.trim().is_empty())
-                    .map(|line| {
-                        let parts: Vec<&str> = line.split_whitespace().collect();
-                        Dependency {
-                            name: parts[0].to_string(),
-                            source: "pkg-config".to_string(),
-                            version: parts.get(1).map(|s| s.to_string()),
-                        }
-                    })
-                    .collect();
-            }
+            && output.status.success()
+        {
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            return stdout
+                .lines()
+                .filter(|line| !line.trim().is_empty())
+                .map(|line| {
+                    let parts: Vec<&str> = line.split_whitespace().collect();
+                    Dependency {
+                        name: parts[0].to_string(),
+                        source: "pkg-config".to_string(),
+                        version: parts.get(1).map(|s| s.to_string()),
+                    }
+                })
+                .collect();
+        }
         Vec::new()
     }
 }
@@ -150,8 +153,7 @@ impl Tool for AnalyzeDependenciesTool {
             cmake_files,
         };
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {
