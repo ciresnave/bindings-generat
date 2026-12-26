@@ -42,10 +42,13 @@ fn main() -> anyhow::Result<()> {
         println!("   Wrapper Name: {}", method.wrapper_name);
         println!("   Kind: {:?}", method.method_kind);
         println!("   Confidence: {:.1}%", method.confidence * 100.0);
-        
+
         println!("\n   Categorization Reason:");
         match &method.categorization_reason {
-            safe_wrappers_gen_rust::wrapper_info::CategorizationReason::LifecyclePair { pair_id, role } => {
+            safe_wrappers_gen_rust::wrapper_info::CategorizationReason::LifecyclePair {
+                pair_id,
+                role,
+            } => {
                 println!("     - Part of RAII lifecycle for: {}", pair_id);
                 println!("     - Role: {:?}", role);
             }
@@ -55,7 +58,10 @@ fn main() -> anyhow::Result<()> {
                 is_mutable,
             } => {
                 println!("     - Method on type: {}", handle_type);
-                println!("     - Receiver param: {} (mut: {})", parameter_name, is_mutable);
+                println!(
+                    "     - Receiver param: {} (mut: {})",
+                    parameter_name, is_mutable
+                );
             }
             safe_wrappers_gen_rust::wrapper_info::CategorizationReason::Standalone { reason } => {
                 println!("     - Standalone: {}", reason);
@@ -71,15 +77,24 @@ fn main() -> anyhow::Result<()> {
                         error_type,
                         success_value,
                     } => {
-                        println!("     - Returns error code: {} (success={})", error_type, success_value);
+                        println!(
+                            "     - Returns error code: {} (success={})",
+                            error_type, success_value
+                        );
                     }
                     safe_wrappers_gen_rust::wrapper_info::DetectedPattern::StreamBased {
                         stream_param,
                         is_async,
                     } => {
-                        println!("     - Stream-based: {} (async: {})", stream_param, is_async);
+                        println!(
+                            "     - Stream-based: {} (async: {})",
+                            stream_param, is_async
+                        );
                     }
-                    safe_wrappers_gen_rust::wrapper_info::DetectedPattern::WorkspaceQuery { size_param, .. } => {
+                    safe_wrappers_gen_rust::wrapper_info::DetectedPattern::WorkspaceQuery {
+                        size_param,
+                        ..
+                    } => {
                         println!("     - Workspace query: {}", size_param);
                     }
                     _ => println!("     - {:?}", pattern),
@@ -95,19 +110,29 @@ fn main() -> anyhow::Result<()> {
                         from_type,
                         success_value,
                     } => {
-                        println!("     - Error → Result<T, E> (from: {}, success: {})", from_type, success_value);
+                        println!(
+                            "     - Error → Result<T, E> (from: {}, success: {})",
+                            from_type, success_value
+                        );
                     }
                     safe_wrappers_gen_rust::wrapper_info::Transformation::PointerToReference {
                         param_name,
                         is_mutable,
                     } => {
-                        println!("     - Pointer → &{} (param: {})", if *is_mutable { "mut T" } else { "T" }, param_name);
+                        println!(
+                            "     - Pointer → &{} (param: {})",
+                            if *is_mutable { "mut T" } else { "T" },
+                            param_name
+                        );
                     }
                     safe_wrappers_gen_rust::wrapper_info::Transformation::OutputToReturn {
                         param_name,
                         moved_to_position,
                     } => {
-                        println!("     - Output param → return value (param: {}, pos: {})", param_name, moved_to_position);
+                        println!(
+                            "     - Output param → return value (param: {}, pos: {})",
+                            param_name, moved_to_position
+                        );
                     }
                     _ => println!("     - {:?}", trans),
                 }
@@ -118,17 +143,23 @@ fn main() -> anyhow::Result<()> {
     }
 
     // Show wrapper types
-    println!("\n=== Generated {} RAII wrapper types ===\n", wrapper_info.wrapper_types.len());
+    println!(
+        "\n=== Generated {} RAII wrapper types ===\n",
+        wrapper_info.wrapper_types.len()
+    );
     for (i, wtype) in wrapper_info.wrapper_types.iter().enumerate().take(3) {
         println!("{}. Type: {}", i + 1, wtype.name);
         println!("   FFI Handle: {}", wtype.ffi_handle_type);
-        
+
         match &wtype.creation_reason {
             safe_wrappers_gen_rust::wrapper_info::TypeCreationReason::RaiiPattern {
                 confidence,
                 detected_pairs,
             } => {
-                println!("   Creation Reason: RAII Pattern (confidence: {:.1}%)", confidence * 100.0);
+                println!(
+                    "   Creation Reason: RAII Pattern (confidence: {:.1}%)",
+                    confidence * 100.0
+                );
                 for pair in detected_pairs {
                     println!("     - Lifecycle: {}", pair);
                 }
@@ -178,4 +209,3 @@ fn main() -> anyhow::Result<()> {
     println!("\n✓ WrapperInfo successfully tracks complete decision trail!");
     Ok(())
 }
-

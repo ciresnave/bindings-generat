@@ -3,10 +3,10 @@
 //! This example shows how enrichment data (discovered docs, usage examples)
 //! improves LLM-generated documentation quality.
 
-use bindings_generat::enrichment::{doc_finder, doc_parser, code_search};
+use anyhow::Result;
+use bindings_generat::enrichment::{code_search, doc_finder, doc_parser};
 use bindings_generat::llm::{DocsEnhancer, EnhancedContext};
 use std::path::PathBuf;
-use anyhow::Result;
 
 fn main() -> Result<()> {
     // Initialize tracing
@@ -22,10 +22,12 @@ fn main() -> Result<()> {
     println!("1. Discovering documentation files...");
     let library_path = PathBuf::from(".");
     let files = doc_finder::discover_library_files(&library_path);
-    println!("   Found {} docs, {} examples, {} tests",
+    println!(
+        "   Found {} docs, {} examples, {} tests",
         files.documentation.len(),
         files.examples.len(),
-        files.tests.len());
+        files.tests.len()
+    );
     enhanced_context = enhanced_context.with_library_files(files);
 
     // Step 3: Add parsed documentation (simulated)
@@ -50,7 +52,8 @@ fn main() -> Result<()> {
         direction: doc_parser::types::ParamDirection::In,
         optional: false,
     });
-    func_doc.return_doc = Some("cudaSuccess on success, cudaErrorMemoryAllocation on failure".to_string());
+    func_doc.return_doc =
+        Some("cudaSuccess on success, cudaErrorMemoryAllocation on failure".to_string());
 
     enhanced_context.add_parsed_doc("cudaMalloc".to_string(), func_doc);
     println!("   Added documentation for cudaMalloc");
@@ -61,15 +64,14 @@ fn main() -> Result<()> {
         function_name: "cudaMalloc".to_string(),
         occurrence_count: 1234,
         confidence: code_search::ConfidenceScore::High,
-        examples: vec![
-            code_search::CodeSearchResult {
-                platform: code_search::PlatformSource::GitHub,
-                repository: "nvidia/cuda-samples".to_string(),
-                stars: 5420,
-                file_path: PathBuf::from("samples/vectorAdd/vectorAdd.cu"),
-                line_number: 42,
-                code_snippet: "cudaMalloc((void**)&d_A, size);".to_string(),
-                context: r#"
+        examples: vec![code_search::CodeSearchResult {
+            platform: code_search::PlatformSource::GitHub,
+            repository: "nvidia/cuda-samples".to_string(),
+            stars: 5420,
+            file_path: PathBuf::from("samples/vectorAdd/vectorAdd.cu"),
+            line_number: 42,
+            code_snippet: "cudaMalloc((void**)&d_A, size);".to_string(),
+            context: r#"
 float *d_A, *d_B, *d_C;
 cudaMalloc((void**)&d_A, size);
 cudaMalloc((void**)&d_B, size);
@@ -78,19 +80,19 @@ if (cudaGetLastError() != cudaSuccess) {
     fprintf(stderr, "Failed to allocate device memory\n");
     exit(EXIT_FAILURE);
 }
-"#.to_string(),
-                url: "https://github.com/nvidia/cuda-samples/blob/master/samples/vectorAdd/vectorAdd.cu".to_string(),
-                last_updated: Some("2024-01-15".to_string()),
-            },
-        ],
+"#
+            .to_string(),
+            url:
+                "https://github.com/nvidia/cuda-samples/blob/master/samples/vectorAdd/vectorAdd.cu"
+                    .to_string(),
+            last_updated: Some("2024-01-15".to_string()),
+        }],
         parameter_patterns: vec!["devPtr".to_string(), "size".to_string()],
         error_handling: vec![
             "Check cudaGetLastError() after allocation".to_string(),
             "Cast to (void**) for device pointer".to_string(),
         ],
-        setup_cleanup: vec![
-            "Free with cudaFree()".to_string(),
-        ],
+        setup_cleanup: vec!["Free with cudaFree()".to_string()],
     };
 
     enhanced_context.add_usage_pattern("cudaMalloc".to_string(), usage_pattern);
@@ -112,10 +114,10 @@ if (cudaGetLastError() != cudaSuccess) {
 
                 // Step 7: Generate enhanced documentation
                 println!("\n6. Generating enhanced documentation...");
-                
+
                 let base_context = "CUDA memory allocation function";
                 let signature = "cudaError_t cudaMalloc(void **devPtr, size_t size)";
-                
+
                 match enhancer.enhance_function_docs_with_context(
                     "cudaMalloc",
                     signature,
@@ -144,10 +146,8 @@ if (cudaGetLastError() != cudaSuccess) {
     // Step 8: Show the enriched context that would be sent to LLM
     println!("\n7. Enhanced Context Example:");
     println!("   ==========================");
-    let context_preview = enhanced_context.build_function_context(
-        "cudaMalloc",
-        "CUDA memory allocation function",
-    );
+    let context_preview =
+        enhanced_context.build_function_context("cudaMalloc", "CUDA memory allocation function");
     println!("{}", context_preview);
 
     println!("\n✓ Demo complete!");

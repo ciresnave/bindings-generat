@@ -24,7 +24,7 @@ async fn main() -> Result<()> {
 
     // 1. Load configuration
     let config = LlmConfig::from_env();
-    
+
     println!("Configuration:");
     println!("  Enabled: {}", config.enabled);
     println!("  Provider: {}", config.provider);
@@ -54,16 +54,16 @@ fn create_llm_client(config: &LlmConfig) -> Result<LlmClient> {
     } else {
         match config.provider.as_str() {
             "anthropic" => {
-                let api_key = std::env::var(&config.api_key_env)
-                    .unwrap_or_else(|_| "mock_key".to_string());
+                let api_key =
+                    std::env::var(&config.api_key_env).unwrap_or_else(|_| "mock_key".to_string());
                 LlmProvider::Anthropic {
                     api_key,
                     model: config.model.clone(),
                 }
             }
             "openai" => {
-                let api_key = std::env::var(&config.api_key_env)
-                    .unwrap_or_else(|_| "mock_key".to_string());
+                let api_key =
+                    std::env::var(&config.api_key_env).unwrap_or_else(|_| "mock_key".to_string());
                 LlmProvider::OpenAI {
                     api_key,
                     model: config.model.clone(),
@@ -153,7 +153,10 @@ fn demonstrate_config_options() {
     let anthropic = LlmConfig::anthropic("ANTHROPIC_API_KEY");
     println!("   Provider: {}", anthropic.provider);
     println!("   Model: {}", anthropic.model);
-    println!("   Async conversion: {}", anthropic.features.async_conversion);
+    println!(
+        "   Async conversion: {}",
+        anthropic.features.async_conversion
+    );
     println!();
 
     println!("3. OpenAI GPT-4:");
@@ -165,16 +168,34 @@ fn demonstrate_config_options() {
     println!("Feature Flags:");
     let config = LlmConfig::default();
     println!("  - async_conversion: {}", config.features.async_conversion);
-    println!("  - memory_pool_suggestions: {}", config.features.memory_pool_suggestions);
-    println!("  - naming_improvements: {}", config.features.naming_improvements);
-    println!("  - documentation_enhancement: {}", config.features.documentation_enhancement);
+    println!(
+        "  - memory_pool_suggestions: {}",
+        config.features.memory_pool_suggestions
+    );
+    println!(
+        "  - naming_improvements: {}",
+        config.features.naming_improvements
+    );
+    println!(
+        "  - documentation_enhancement: {}",
+        config.features.documentation_enhancement
+    );
     println!("  - safety_checks: {}", config.features.safety_checks);
     println!();
 
     println!("Confidence Thresholds:");
-    println!("  - Async conversion: {:.0}%", config.thresholds.async_confidence_min * 100.0);
-    println!("  - Naming improvements: {:.0}%", config.thresholds.naming_confidence_min * 100.0);
-    println!("  - Safety checks: {:.0}%", config.thresholds.safety_check_confidence_min * 100.0);
+    println!(
+        "  - Async conversion: {:.0}%",
+        config.thresholds.async_confidence_min * 100.0
+    );
+    println!(
+        "  - Naming improvements: {:.0}%",
+        config.thresholds.naming_confidence_min * 100.0
+    );
+    println!(
+        "  - Safety checks: {:.0}%",
+        config.thresholds.safety_check_confidence_min * 100.0
+    );
     println!();
 
     println!("=== Next Steps ===");
