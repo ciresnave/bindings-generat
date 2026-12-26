@@ -5,13 +5,13 @@
 // proven configurations to disk for reuse across sessions.
 
 use crate::dashboard::{LibraryConfig, PhasePrompt};
-use serde::{Deserialize, Serialize};
-use std::fs;
-use std::path::{Path, PathBuf};
-use std::collections::HashMap;
-use tracing::{info, warn};
 use anyhow::{Context, Result};
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use tracing::{info, warn};
 
 /// Configuration file format (TOML)
 const CONFIG_FILE_EXTENSION: &str = "toml";
@@ -125,8 +125,7 @@ impl ConfigurationManager {
     /// Ensure configuration directory exists
     pub fn ensure_config_dir(&self) -> Result<()> {
         if !self.config_dir.exists() {
-            fs::create_dir_all(&self.config_dir)
-                .context("Failed to create config directory")?;
+            fs::create_dir_all(&self.config_dir).context("Failed to create config directory")?;
             info!("Created config directory: {}", self.config_dir.display());
         }
         Ok(())
@@ -137,13 +136,15 @@ impl ConfigurationManager {
         self.ensure_config_dir()?;
 
         let file_config = LibraryConfigFile::from_config(config);
-        let filename = format!("{}-{}.{}", config.library_name, config.library_version, CONFIG_FILE_EXTENSION);
+        let filename = format!(
+            "{}-{}.{}",
+            config.library_name, config.library_version, CONFIG_FILE_EXTENSION
+        );
         let filepath = self.config_dir.join(&filename);
 
-        let toml_str = toml::to_string_pretty(&file_config)
-            .context("Failed to serialize config")?;
-        fs::write(&filepath, toml_str)
-            .context("Failed to write config file")?;
+        let toml_str =
+            toml::to_string_pretty(&file_config).context("Failed to serialize config")?;
+        fs::write(&filepath, toml_str).context("Failed to write config file")?;
 
         info!("Saved config to: {}", filepath.display());
         Ok(filepath)
@@ -158,10 +159,9 @@ impl ConfigurationManager {
             anyhow::bail!("Config file not found: {}", filepath.display());
         }
 
-        let content = fs::read_to_string(&filepath)
-            .context("Failed to read config file")?;
-        let file_config: LibraryConfigFile = toml::from_str(&content)
-            .context("Failed to parse config file")?;
+        let content = fs::read_to_string(&filepath).context("Failed to read config file")?;
+        let file_config: LibraryConfigFile =
+            toml::from_str(&content).context("Failed to parse config file")?;
 
         info!("Loaded config from: {}", filepath.display());
         file_config.to_config()
@@ -175,17 +175,19 @@ impl ConfigurationManager {
 
         let mut configs = Vec::new();
 
-        for entry in fs::read_dir(&self.config_dir)
-            .context("Failed to read config directory")?
-        {
+        for entry in fs::read_dir(&self.config_dir).context("Failed to read config directory")? {
             let entry = entry.context("Failed to read directory entry")?;
             let path = entry.path();
 
-            if path.is_file() && path.extension().is_some_and(|ext| ext == CONFIG_FILE_EXTENSION)
+            if path.is_file()
+                && path
+                    .extension()
+                    .is_some_and(|ext| ext == CONFIG_FILE_EXTENSION)
                 && let Ok(content) = fs::read_to_string(&path)
-                    && let Ok(file_config) = toml::from_str::<LibraryConfigFile>(&content) {
-                        configs.push((file_config.library_name, file_config.library_version));
-                    }
+                && let Ok(file_config) = toml::from_str::<LibraryConfigFile>(&content)
+            {
+                configs.push((file_config.library_name, file_config.library_version));
+            }
         }
 
         Ok(configs)
@@ -197,8 +199,7 @@ impl ConfigurationManager {
         let filepath = self.config_dir.join(&filename);
 
         if filepath.exists() {
-            fs::remove_file(&filepath)
-                .context("Failed to delete config file")?;
+            fs::remove_file(&filepath).context("Failed to delete config file")?;
             info!("Deleted config: {}", filepath.display());
         } else {
             warn!("Config file not found: {}", filepath.display());
@@ -222,10 +223,9 @@ impl ConfigurationManager {
             entries: entries.to_vec(),
         };
 
-        let toml_str = toml::to_string_pretty(&history_file)
-            .context("Failed to serialize prompt history")?;
-        fs::write(&filepath, toml_str)
-            .context("Failed to write prompt history file")?;
+        let toml_str =
+            toml::to_string_pretty(&history_file).context("Failed to serialize prompt history")?;
+        fs::write(&filepath, toml_str).context("Failed to write prompt history file")?;
 
         info!("Saved prompt history to: {}", filepath.display());
         Ok(filepath)
@@ -240,12 +240,15 @@ impl ConfigurationManager {
             return Ok(Vec::new());
         }
 
-        let content = fs::read_to_string(&filepath)
-            .context("Failed to read prompt history file")?;
-        let history_file: PromptHistoryFile = toml::from_str(&content)
-            .context("Failed to parse prompt history file")?;
+        let content =
+            fs::read_to_string(&filepath).context("Failed to read prompt history file")?;
+        let history_file: PromptHistoryFile =
+            toml::from_str(&content).context("Failed to parse prompt history file")?;
 
-        info!("Loaded {} prompt history entries", history_file.entries.len());
+        info!(
+            "Loaded {} prompt history entries",
+            history_file.entries.len()
+        );
         Ok(history_file.entries)
     }
 
@@ -416,17 +419,15 @@ mod tests {
         }
 
         let manager = ConfigurationManager::with_dir(temp_dir.clone());
-        
-        let entries = vec![
-            PromptHistoryEntry {
-                phase: "Discovery".to_string(),
-                original_prompt: "original".to_string(),
-                refined_prompt: Some("refined".to_string()),
-                effectiveness_score: 0.9,
-                user_feedback: None,
-                created_at: Utc::now().to_rfc3339(),
-            }
-        ];
+
+        let entries = vec![PromptHistoryEntry {
+            phase: "Discovery".to_string(),
+            original_prompt: "original".to_string(),
+            refined_prompt: Some("refined".to_string()),
+            effectiveness_score: 0.9,
+            user_feedback: None,
+            created_at: Utc::now().to_rfc3339(),
+        }];
 
         let _ = manager.save_prompt_history("test-lib", &entries);
         let loaded = manager.load_prompt_history("test-lib");

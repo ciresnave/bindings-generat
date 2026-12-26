@@ -229,10 +229,7 @@ impl PromptHistoryConverter {
         let mut grouped: HashMap<GenerationPhase, Vec<&PhasePrompt>> = HashMap::new();
 
         for prompt in prompts {
-            grouped
-                .entry(prompt.phase)
-                .or_default()
-                .push(prompt);
+            grouped.entry(prompt.phase).or_default().push(prompt);
         }
 
         let mut comparisons = Vec::new();

@@ -8,13 +8,11 @@ pub mod static_files;
 pub use static_files::{get_css, get_html, get_javascript};
 
 /// Web UI configuration
-#[derive(Debug, Clone)]
-#[derive(Default)]
+#[derive(Debug, Clone, Default)]
 pub struct UiConfig {
     pub assets_dir: Option<PathBuf>,
     pub enable_dev_mode: bool,
 }
-
 
 /// UI route handlers
 pub struct UiHandlers;

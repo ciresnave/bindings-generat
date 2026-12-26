@@ -7,7 +7,7 @@
 use crate::dashboard::{DashboardMessage, GenerationPhase};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tokio::sync::{mpsc, RwLock};
+use tokio::sync::{RwLock, mpsc};
 use tracing::debug;
 
 /// Type alias for session event subscriber
@@ -32,10 +32,10 @@ impl DashboardEventManager {
     /// Returns a receiver for messages related to this session
     pub async fn subscribe(&self, session_id: String) -> mpsc::UnboundedReceiver<DashboardMessage> {
         let (tx, rx) = mpsc::unbounded_channel();
-        
+
         let mut subs = self.subscriptions.write().await;
         subs.entry(session_id).or_insert_with(Vec::new).push(tx);
-        
+
         rx
     }
 
@@ -48,13 +48,17 @@ impl DashboardEventManager {
     /// Broadcast a message to all subscribers of a session
     pub async fn broadcast(&self, session_id: &str, message: DashboardMessage) {
         let subs = self.subscriptions.read().await;
-        
+
         if let Some(subscribers) = subs.get(session_id) {
             for subscriber in subscribers {
                 // Ignore send errors (subscriber disconnected)
                 let _ = subscriber.send(message.clone());
             }
-            debug!("Broadcast to {} subscribers for session {}", subscribers.len(), session_id);
+            debug!(
+                "Broadcast to {} subscribers for session {}",
+                subscribers.len(),
+                session_id
+            );
         }
     }
 
@@ -95,11 +99,7 @@ impl PhaseEventBroadcaster {
     }
 
     /// Broadcast phase started event
-    pub async fn broadcast_phase_started(
-        &self,
-        session_id: &str,
-        phase: GenerationPhase,
-    ) {
+    pub async fn broadcast_phase_started(&self, session_id: &str, phase: GenerationPhase) {
         let message = DashboardMessage::PhaseStarted {
             session_id: session_id.to_string(),
             phase: phase.as_str().to_string(),
@@ -166,11 +166,7 @@ impl PhaseEventBroadcaster {
     }
 
     /// Broadcast session completed event
-    pub async fn broadcast_session_completed(
-        &self,
-        session_id: &str,
-        status: &str,
-    ) {
+    pub async fn broadcast_session_completed(&self, session_id: &str, status: &str) {
         let message = DashboardMessage::SessionCompleted {
             session_id: session_id.to_string(),
             status: status.to_string(),
@@ -194,7 +190,7 @@ mod tests {
     async fn test_subscribe_creates_receiver() {
         let manager = DashboardEventManager::new();
         let session_id = "test-session".to_string();
-        
+
         let _receiver = manager.subscribe(session_id.clone()).await;
         assert_eq!(manager.subscription_count().await, 1);
     }
@@ -203,17 +199,17 @@ mod tests {
     async fn test_broadcast_to_subscriber() {
         let manager = Arc::new(DashboardEventManager::new());
         let session_id = "test-session".to_string();
-        
+
         let mut receiver = manager.subscribe(session_id.clone()).await;
-        
+
         let message = DashboardMessage::PhaseStarted {
             session_id: session_id.clone(),
             phase: "Discovery".to_string(),
             timestamp: chrono::Utc::now(),
         };
-        
+
         manager.broadcast(&session_id, message.clone()).await;
-        
+
         let received = receiver.recv().await;
         assert!(received.is_some());
     }
@@ -222,20 +218,20 @@ mod tests {
     async fn test_multiple_subscribers() {
         let manager = Arc::new(DashboardEventManager::new());
         let session_id = "test-session".to_string();
-        
+
         let mut receiver1 = manager.subscribe(session_id.clone()).await;
         let mut receiver2 = manager.subscribe(session_id.clone()).await;
-        
+
         assert_eq!(manager.subscription_count().await, 1); // Same session, one entry
-        
+
         let message = DashboardMessage::PhaseStarted {
             session_id: session_id.clone(),
             phase: "Discovery".to_string(),
             timestamp: chrono::Utc::now(),
         };
-        
+
         manager.broadcast(&session_id, message.clone()).await;
-        
+
         assert!(receiver1.recv().await.is_some());
         assert!(receiver2.recv().await.is_some());
     }
@@ -244,10 +240,10 @@ mod tests {
     async fn test_unsubscribe() {
         let manager = DashboardEventManager::new();
         let session_id = "test-session".to_string();
-        
+
         let _receiver = manager.subscribe(session_id.clone()).await;
         assert_eq!(manager.subscription_count().await, 1);
-        
+
         manager.unsubscribe(&session_id).await;
         assert_eq!(manager.subscription_count().await, 0);
     }
@@ -255,25 +251,27 @@ mod tests {
     #[tokio::test]
     async fn test_broadcast_multiple_sessions() {
         let manager = Arc::new(DashboardEventManager::new());
-        
+
         let session_ids = vec!["session-1".to_string(), "session-2".to_string()];
         let mut receivers = Vec::new();
-        
+
         for session_id in &session_ids {
             let receiver = manager.subscribe(session_id.clone()).await;
             receivers.push(receiver);
         }
-        
+
         assert_eq!(manager.subscription_count().await, 2);
-        
+
         let message = DashboardMessage::PhaseStarted {
             session_id: "broadcast".to_string(),
             phase: "Discovery".to_string(),
             timestamp: chrono::Utc::now(),
         };
-        
-        manager.broadcast_multiple(&session_ids, message.clone()).await;
-        
+
+        manager
+            .broadcast_multiple(&session_ids, message.clone())
+            .await;
+
         for mut receiver in receivers {
             assert!(receiver.recv().await.is_some());
         }
@@ -283,14 +281,14 @@ mod tests {
     async fn test_phase_event_broadcaster() {
         let event_manager = Arc::new(DashboardEventManager::new());
         let broadcaster = PhaseEventBroadcaster::new(event_manager.clone());
-        
+
         let session_id = "test-session";
         let mut receiver = event_manager.subscribe(session_id.to_string()).await;
-        
+
         broadcaster
             .broadcast_phase_started(session_id, GenerationPhase::Discovery)
             .await;
-        
+
         let received = receiver.recv().await;
         assert!(received.is_some());
     }
@@ -299,10 +297,10 @@ mod tests {
     async fn test_phase_output_broadcast() {
         let event_manager = Arc::new(DashboardEventManager::new());
         let broadcaster = PhaseEventBroadcaster::new(event_manager.clone());
-        
+
         let session_id = "test-session";
         let mut receiver = event_manager.subscribe(session_id.to_string()).await;
-        
+
         broadcaster
             .broadcast_phase_output(
                 session_id,
@@ -311,7 +309,7 @@ mod tests {
                 "generated output",
             )
             .await;
-        
+
         let received = receiver.recv().await;
         assert!(received.is_some());
     }
@@ -320,10 +318,10 @@ mod tests {
     async fn test_progress_broadcast() {
         let event_manager = Arc::new(DashboardEventManager::new());
         let broadcaster = PhaseEventBroadcaster::new(event_manager.clone());
-        
+
         let session_id = "test-session";
         let mut receiver = event_manager.subscribe(session_id.to_string()).await;
-        
+
         broadcaster
             .broadcast_progress(
                 session_id,
@@ -333,7 +331,7 @@ mod tests {
                 33,
             )
             .await;
-        
+
         let received = receiver.recv().await;
         assert!(received.is_some());
     }
@@ -342,14 +340,14 @@ mod tests {
     async fn test_session_completed_broadcast() {
         let event_manager = Arc::new(DashboardEventManager::new());
         let broadcaster = PhaseEventBroadcaster::new(event_manager.clone());
-        
+
         let session_id = "test-session";
         let mut receiver = event_manager.subscribe(session_id.to_string()).await;
-        
+
         broadcaster
             .broadcast_session_completed(session_id, "Success")
             .await;
-        
+
         let received = receiver.recv().await;
         assert!(received.is_some());
     }

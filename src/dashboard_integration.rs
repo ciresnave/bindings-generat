@@ -118,21 +118,23 @@ fn infer_library_name_from_source(source: &str) -> Option<String> {
     if let Some(fname) = file_name {
         // If the last component looks like a version, fall back to the parent name
         if is_version_like(fname)
-            && let Some(parent) = parent_name {
-                return Some(clean_component(parent));
-            }
+            && let Some(parent) = parent_name
+        {
+            return Some(clean_component(parent));
+        }
 
         let mut candidate = strip_common_archive_extensions(
             path.file_stem().and_then(|s| s.to_str()).unwrap_or(fname),
         );
 
         if let Some(version) = extract_version_candidate(&candidate)
-            && candidate.ends_with(&version) {
-                candidate = candidate
-                    .trim_end_matches(&version)
-                    .trim_end_matches(['-', '_', '.'])
-                    .to_string();
-            }
+            && candidate.ends_with(&version)
+        {
+            candidate = candidate
+                .trim_end_matches(&version)
+                .trim_end_matches(['-', '_', '.'])
+                .to_string();
+        }
 
         if candidate.is_empty() {
             if let Some(parent) = parent_name {
@@ -151,17 +153,19 @@ fn infer_library_version_from_source(source: &str) -> Option<String> {
     let path = Path::new(source);
 
     if let Some(fname) = path.file_name().and_then(|s| s.to_str())
-        && let Some(version) = extract_version_candidate(fname) {
-            return Some(version);
-        }
+        && let Some(version) = extract_version_candidate(fname)
+    {
+        return Some(version);
+    }
 
     if let Some(parent) = path
         .parent()
         .and_then(|p| p.file_name())
         .and_then(|s| s.to_str())
-        && let Some(version) = extract_version_candidate(parent) {
-            return Some(version);
-        }
+        && let Some(version) = extract_version_candidate(parent)
+    {
+        return Some(version);
+    }
 
     None
 }
@@ -505,7 +509,6 @@ impl DashboardIntegration {
         // Skip verification - it runs during phase execution in async context
         info!("⏸️  Phase {} - continuing with next phase", phase.as_str());
     }
-
 
     /// Signal that a phase should resume (called from WebSocket handler)
     pub fn signal_phase_resume(&self) {
