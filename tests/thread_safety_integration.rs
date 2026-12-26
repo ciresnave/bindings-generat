@@ -4,10 +4,10 @@ mod thread_safety_tests {
     use bindings_generat::analyzer::errors::ErrorPatterns;
     use bindings_generat::analyzer::raii::{HandleType, LifecyclePair};
     use bindings_generat::analyzer::thread_safety::ThreadSafetyAnalyzer;
-    use ffi_analysis::{EnhancedContext, FunctionContext};
     use bindings_generat::ffi::FfiFunction;
-    use bindings_generat::test_helpers::*;
     use bindings_generat::generator::wrappers::generate_raii_wrapper;
+    use bindings_generat::test_helpers::*;
+    use ffi_analysis::{EnhancedContext, FunctionContext};
 
     fn create_mock_handle() -> HandleType {
         HandleType {
@@ -59,8 +59,8 @@ mod thread_safety_tests {
             builder_typestates: None,
             function_contexts: context.functions.clone(),
             changelog_analysis: None,
-        #[allow(deprecated)]
-        changelog_entries: Vec::new(),
+            #[allow(deprecated)]
+            changelog_entries: Vec::new(),
         };
         let wrapper = generate_raii_wrapper(
             &handle,
@@ -109,8 +109,8 @@ mod thread_safety_tests {
             builder_typestates: None,
             function_contexts: context.functions.clone(),
             changelog_analysis: None,
-        #[allow(deprecated)]
-        changelog_entries: Vec::new(),
+            #[allow(deprecated)]
+            changelog_entries: Vec::new(),
         };
         let wrapper = generate_raii_wrapper(
             &handle,
@@ -159,8 +159,8 @@ mod thread_safety_tests {
             builder_typestates: None,
             function_contexts: context.functions.clone(),
             changelog_analysis: None,
-        #[allow(deprecated)]
-        changelog_entries: Vec::new(),
+            #[allow(deprecated)]
+            changelog_entries: Vec::new(),
         };
         let wrapper = generate_raii_wrapper(
             &handle,
@@ -206,8 +206,8 @@ mod thread_safety_tests {
             builder_typestates: None,
             function_contexts: context.functions.clone(),
             changelog_analysis: None,
-        #[allow(deprecated)]
-        changelog_entries: Vec::new(),
+            #[allow(deprecated)]
+            changelog_entries: Vec::new(),
         };
         let wrapper = generate_raii_wrapper(
             &handle,
@@ -244,8 +244,8 @@ mod thread_safety_tests {
             builder_typestates: None,
             function_contexts: context.functions.clone(),
             changelog_analysis: None,
-        #[allow(deprecated)]
-        changelog_entries: Vec::new(),
+            #[allow(deprecated)]
+            changelog_entries: Vec::new(),
         };
         let wrapper = generate_raii_wrapper(
             &handle,
@@ -264,4 +264,3 @@ mod thread_safety_tests {
         assert!(wrapper.code.contains("Thread safety unknown"));
     }
 }
-

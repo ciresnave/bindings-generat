@@ -15,7 +15,7 @@ cudnnSetTensorTransformDescriptor(cudnnTensorTransformDescriptor_t transformDesc
 
     let parser = HeaderCommentParser::new().unwrap();
     let comments = parser.parse_header_content(header_content).unwrap();
-    
+
     println!("Found {} comments", comments.len());
     for comment in comments {
         println!("Function: {}", comment.function_name);

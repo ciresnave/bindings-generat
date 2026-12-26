@@ -7,7 +7,7 @@ use bindings_generat::test_helpers::*;
 fn test_generate_cfg_attribute_single_platform() {
     let mut info = PlatformInfo::new("test_func".to_string());
     info.available_on.insert(Platform::Windows);
-    
+
     let attr = cross_platform::generate_cfg_attribute(&info);
     assert!(attr.is_some());
     let attr_str = attr.unwrap();
@@ -21,7 +21,7 @@ fn test_generate_cfg_attribute_multiple_platforms() {
     info.available_on.insert(Platform::Windows);
     info.available_on.insert(Platform::Linux);
     info.available_on.insert(Platform::MacOS);
-    
+
     let attr = cross_platform::generate_cfg_attribute(&info);
     assert!(attr.is_some());
     let attr_str = attr.unwrap();
@@ -34,19 +34,19 @@ fn test_generate_cfg_attribute_multiple_platforms() {
 #[test]
 fn test_generate_platform_utils() {
     let utils = cross_platform::generate_platform_utils();
-    
+
     // Verify utility functions are present
     assert!(utils.contains("fn is_windows()"));
     assert!(utils.contains("fn is_linux()"));
     assert!(utils.contains("fn is_macos()"));
     assert!(utils.contains("fn is_unix()"));
     assert!(utils.contains("fn current_platform()"));
-    
+
     // Verify conditional compilation
     assert!(utils.contains("#[cfg(target_os = \"windows\")]"));
     assert!(utils.contains("#[cfg(target_os = \"linux\")]"));
     assert!(utils.contains("#[cfg(target_os = \"macos\")]"));
-    
+
     println!("\n=== GENERATED PLATFORM UTILS ===\n");
     println!("{}", utils);
     println!("\n=== END OUTPUT ===\n");
@@ -57,18 +57,18 @@ fn test_generate_cross_platform_tests() {
     let func = make_test_function(
         "test_function",
         vec![make_simple_param("value", "int")],
-        "int"
+        "int",
     );
 
     let mut info = PlatformInfo::new("test_function".to_string());
     info.available_on.insert(Platform::Windows);
 
     let test_code = cross_platform::generate_cross_platform_tests(&func, Some(&info));
-    
+
     assert!(test_code.contains("test_test_function_cross_platform"));
     assert!(test_code.contains("platform-specific"));
     assert!(test_code.contains("#[cfg(any("));
-    
+
     println!("\n=== GENERATED CROSS-PLATFORM TEST ===\n");
     println!("{}", test_code);
     println!("\n=== END OUTPUT ===\n");
@@ -76,22 +76,18 @@ fn test_generate_cross_platform_tests() {
 
 #[test]
 fn test_platform_specific_wrapper_generation() {
-    let func = make_test_function(
-        "windows_only_function",
-        vec![],
-        "void"
-    );
+    let func = make_test_function("windows_only_function", vec![], "void");
 
     let mut info = PlatformInfo::new("windows_only_function".to_string());
     info.available_on.insert(Platform::Windows);
 
     let impl_code = "    pub fn windows_only_function() {\n        unsafe { ffi::windows_only_function() }\n    }\n";
     let wrapper = cross_platform::generate_platform_specific_wrapper(&func, &info, impl_code);
-    
+
     assert!(wrapper.contains("Platform-specific"));
     assert!(wrapper.contains("#[cfg(target_os = \"windows\")]"));
     assert!(wrapper.contains("pub fn windows_only_function"));
-    
+
     println!("\n=== GENERATED PLATFORM-SPECIFIC WRAPPER ===\n");
     println!("{}", wrapper);
     println!("\n=== END OUTPUT ===\n");
@@ -109,7 +105,7 @@ fn test_current_platform_detection() {
     } else {
         "Other"
     };
-    
+
     println!("Current platform: {}", platform);
     assert!(!platform.is_empty());
 }

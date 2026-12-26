@@ -166,14 +166,15 @@ fn main() -> anyhow::Result<()> {
 // Copied from wrapper_info_builder_v2.rs
 fn is_output_parameter_function(func: &c_header_analyzer::FfiFunction) -> bool {
     if let Some(first_param) = func.params.first()
-        && first_param.pointer_depth >= 1 {
-            let first_is_mut = first_param.pointer_mut.first().copied().unwrap_or(false);
-            if first_is_mut {
-                return first_param.ty.contains("Handle")
-                    || first_param.ty.ends_with("_t")
-                    || first_param.ty.contains("Stream")
-                    || first_param.ty.contains("Event");
-            }
+        && first_param.pointer_depth >= 1
+    {
+        let first_is_mut = first_param.pointer_mut.first().copied().unwrap_or(false);
+        if first_is_mut {
+            return first_param.ty.contains("Handle")
+                || first_param.ty.ends_with("_t")
+                || first_param.ty.contains("Stream")
+                || first_param.ty.contains("Event");
         }
+    }
     false
 }

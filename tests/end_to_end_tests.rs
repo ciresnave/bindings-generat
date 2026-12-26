@@ -10,11 +10,11 @@ use bindings_generat::test_helpers::*;
 fn create_test_ffi_info() -> FfiInfo {
     let mut create_fn = make_test_function("createResource", vec![], "ResourceHandle*");
     create_fn.docs = Some("Creates a new resource".to_string());
-    
+
     let mut destroy_fn = make_test_function(
         "destroyResource",
         vec![make_ptr_param("handle", "ResourceHandle")],
-        "void"
+        "void",
     );
     destroy_fn.docs = Some("Destroys a resource".to_string());
 

@@ -44,13 +44,16 @@ cudaError_t cudaDestroy(cudaHandle_t handle);
 
     // Parse the header
     let parser = HeaderCommentParser::new().expect("Failed to create parser");
-    let comments = parser.parse_header_content(header_content).expect("Failed to parse header");
+    let comments = parser
+        .parse_header_content(header_content)
+        .expect("Failed to parse header");
 
     // Verify we extracted both functions
     assert_eq!(comments.len(), 2, "Should extract 2 function comments");
 
     // Verify cudaCreate function
-    let cuda_create = comments.iter()
+    let cuda_create = comments
+        .iter()
         .find(|c| c.function_name == "cudaCreate")
         .expect("Should find cudaCreate comment");
 
@@ -59,13 +62,23 @@ cudaError_t cudaDestroy(cudaHandle_t handle);
         "Creates a CUDA runtime handle"
     );
 
-    assert!(cuda_create.detailed.as_ref().unwrap().contains("initializes a new CUDA runtime handle"));
-    
+    assert!(
+        cuda_create
+            .detailed
+            .as_ref()
+            .unwrap()
+            .contains("initializes a new CUDA runtime handle")
+    );
+
     // Verify parameters
     assert_eq!(cuda_create.param_docs.len(), 2, "Should have 2 parameters");
-    
+
     let handle_param = cuda_create.param_docs.get("handle").unwrap();
-    assert!(handle_param.description.contains("Pointer to where the created handle"));
+    assert!(
+        handle_param
+            .description
+            .contains("Pointer to where the created handle")
+    );
     assert_eq!(
         handle_param.direction,
         Some(bindings_generat::enrichment::header_parser::ParamDirection::Out)
@@ -79,8 +92,20 @@ cudaError_t cudaDestroy(cudaHandle_t handle);
     );
 
     // Verify return documentation
-    assert!(cuda_create.return_doc.as_ref().unwrap().contains("CUDA_SUCCESS"));
-    assert!(cuda_create.return_doc.as_ref().unwrap().contains("CUDA_ERROR_INVALID_VALUE"));
+    assert!(
+        cuda_create
+            .return_doc
+            .as_ref()
+            .unwrap()
+            .contains("CUDA_SUCCESS")
+    );
+    assert!(
+        cuda_create
+            .return_doc
+            .as_ref()
+            .unwrap()
+            .contains("CUDA_ERROR_INVALID_VALUE")
+    );
 
     // Verify notes and warnings
     assert_eq!(cuda_create.notes.len(), 1);
@@ -97,10 +122,17 @@ cudaError_t cudaDestroy(cudaHandle_t handle);
 
     // Verify deprecated notice
     assert!(cuda_create.deprecated.is_some());
-    assert!(cuda_create.deprecated.as_ref().unwrap().contains("CUDA 12.0"));
+    assert!(
+        cuda_create
+            .deprecated
+            .as_ref()
+            .unwrap()
+            .contains("CUDA 12.0")
+    );
 
     // Verify cudaDestroy function
-    let cuda_destroy = comments.iter()
+    let cuda_destroy = comments
+        .iter()
         .find(|c| c.function_name == "cudaDestroy")
         .expect("Should find cudaDestroy comment");
 
@@ -129,8 +161,10 @@ cudaError_t cudaMalloc(void** devPtr, size_t size);
 
     // Parse header
     let parser = HeaderCommentParser::new().expect("Failed to create parser");
-    let comments = parser.parse_header_content(header_content).expect("Failed to parse header");
-    
+    let comments = parser
+        .parse_header_content(header_content)
+        .expect("Failed to parse header");
+
     assert_eq!(comments.len(), 1);
 
     // Create enhanced context and add header comment
@@ -140,7 +174,7 @@ cudaError_t cudaMalloc(void** devPtr, size_t size);
     // Build function context
     let enhanced = context.build_function_context(
         "cudaMalloc",
-        "fn cudaMalloc(dev_ptr: *mut *mut c_void, size: usize) -> cudaError_t"
+        "fn cudaMalloc(dev_ptr: *mut *mut c_void, size: usize) -> cudaError_t",
     );
 
     // Verify the enhanced context includes all header information
@@ -184,14 +218,28 @@ SSL_CTX* SSL_CTX_new(const SSL_METHOD* method);
 "#;
 
     let parser = HeaderCommentParser::new().expect("Failed to create parser");
-    let comments = parser.parse_header_content(header_content).expect("Failed to parse header");
+    let comments = parser
+        .parse_header_content(header_content)
+        .expect("Failed to parse header");
 
     assert_eq!(comments.len(), 1);
     let ssl_ctx_new = &comments[0];
 
     assert_eq!(ssl_ctx_new.function_name, "SSL_CTX_new");
-    assert!(ssl_ctx_new.brief.as_ref().unwrap().contains("Initialize an SSL context"));
-    assert!(ssl_ctx_new.detailed.as_ref().unwrap().contains("SSL_CTX object"));
+    assert!(
+        ssl_ctx_new
+            .brief
+            .as_ref()
+            .unwrap()
+            .contains("Initialize an SSL context")
+    );
+    assert!(
+        ssl_ctx_new
+            .detailed
+            .as_ref()
+            .unwrap()
+            .contains("SSL_CTX object")
+    );
 
     // Verify method parameter with detailed description
     let method_param = ssl_ctx_new.param_docs.get("method").unwrap();
@@ -202,8 +250,20 @@ SSL_CTX* SSL_CTX_new(const SSL_METHOD* method);
     );
 
     // Verify return documentation
-    assert!(ssl_ctx_new.return_doc.as_ref().unwrap().contains("SSL_CTX structure"));
-    assert!(ssl_ctx_new.return_doc.as_ref().unwrap().contains("ERR_get_error"));
+    assert!(
+        ssl_ctx_new
+            .return_doc
+            .as_ref()
+            .unwrap()
+            .contains("SSL_CTX structure")
+    );
+    assert!(
+        ssl_ctx_new
+            .return_doc
+            .as_ref()
+            .unwrap()
+            .contains("ERR_get_error")
+    );
 
     // Verify multiple notes
     assert_eq!(ssl_ctx_new.notes.len(), 2);
@@ -229,13 +289,21 @@ void* memcpy_safe(void* dest, const void* src, size_t n);
 "#;
 
     let parser = HeaderCommentParser::new().expect("Failed to create parser");
-    let comments = parser.parse_header_content(header_content).expect("Failed to parse header");
+    let comments = parser
+        .parse_header_content(header_content)
+        .expect("Failed to parse header");
 
     assert_eq!(comments.len(), 1);
     let memcpy = &comments[0];
 
     assert_eq!(memcpy.function_name, "memcpy_safe");
-    assert!(memcpy.brief.as_ref().unwrap().contains("Simple memory copy"));
+    assert!(
+        memcpy
+            .brief
+            .as_ref()
+            .unwrap()
+            .contains("Simple memory copy")
+    );
 
     // Verify all three parameters
     assert_eq!(memcpy.param_docs.len(), 3);
@@ -265,7 +333,9 @@ int update_counter(int* counter, int increment, int* old_value);
 "#;
 
     let parser = HeaderCommentParser::new().expect("Failed to create parser");
-    let comments = parser.parse_header_content(header_content).expect("Failed to parse header");
+    let comments = parser
+        .parse_header_content(header_content)
+        .expect("Failed to parse header");
 
     assert_eq!(comments.len(), 1);
     let func = &comments[0];

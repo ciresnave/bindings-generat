@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tool_execution_tests {
-    use tools::ToolRegistry;
     use serde_json::json;
+    use tools::ToolRegistry;
 
     #[tokio::test]
     async fn test_tool_execution_find_headers() {
@@ -11,9 +11,13 @@ mod tool_execution_tests {
                 "path": ".",
                 "recursive": true
             });
-            
+
             let result = tool.execute(params).await;
-            assert!(result.is_ok(), "find_headers execution failed: {:?}", result.err());
+            assert!(
+                result.is_ok(),
+                "find_headers execution failed: {:?}",
+                result.err()
+            );
         }
     }
 
@@ -30,13 +34,20 @@ mod tool_execution_tests {
                     }
                 ]
             });
-            
+
             let result = tool.execute(params).await;
-            assert!(result.is_ok(), "generate_bindings execution failed: {:?}", result.err());
-            
+            assert!(
+                result.is_ok(),
+                "generate_bindings execution failed: {:?}",
+                result.err()
+            );
+
             let value = result.unwrap();
             assert!(value.is_object(), "Result should be JSON object");
-            assert!(value["status"].is_string(), "Result should have status field");
+            assert!(
+                value["status"].is_string(),
+                "Result should have status field"
+            );
         }
     }
 
@@ -48,10 +59,14 @@ mod tool_execution_tests {
                 "crate_name": "test_sys",
                 "modules": ["raw", "types"]
             });
-            
+
             let result = tool.execute(params).await;
-            assert!(result.is_ok(), "generate_sys_lib_rs execution failed: {:?}", result.err());
-            
+            assert!(
+                result.is_ok(),
+                "generate_sys_lib_rs execution failed: {:?}",
+                result.err()
+            );
+
             let value = result.unwrap();
             assert!(value.is_object(), "Result should be JSON object");
         }
@@ -65,9 +80,13 @@ mod tool_execution_tests {
                 "sys_crate_path": ".",
                 "analyze_depth": "surface"
             });
-            
+
             let result = tool.execute(params).await;
-            assert!(result.is_ok(), "analyze_sys_api execution failed: {:?}", result.err());
+            assert!(
+                result.is_ok(),
+                "analyze_sys_api execution failed: {:?}",
+                result.err()
+            );
         }
     }
 
@@ -79,9 +98,13 @@ mod tool_execution_tests {
                 "wrapper_name": "test_wrapper",
                 "sys_crate_name": "test_sys"
             });
-            
+
             let result = tool.execute(params).await;
-            assert!(result.is_ok(), "generate_safe_wrapper_skeleton execution failed: {:?}", result.err());
+            assert!(
+                result.is_ok(),
+                "generate_safe_wrapper_skeleton execution failed: {:?}",
+                result.err()
+            );
         }
     }
 
@@ -95,9 +118,13 @@ mod tool_execution_tests {
                 "version": "0.1.0",
                 "description": "Test wrapper"
             });
-            
+
             let result = tool.execute(params).await;
-            assert!(result.is_ok(), "generate_safe_cargo_toml execution failed: {:?}", result.err());
+            assert!(
+                result.is_ok(),
+                "generate_safe_cargo_toml execution failed: {:?}",
+                result.err()
+            );
         }
     }
 
@@ -114,9 +141,13 @@ mod tool_execution_tests {
                     }
                 ]
             });
-            
+
             let result = tool.execute(params).await;
-            assert!(result.is_ok(), "generate_integration_tests execution failed: {:?}", result.err());
+            assert!(
+                result.is_ok(),
+                "generate_integration_tests execution failed: {:?}",
+                result.err()
+            );
         }
     }
 
@@ -134,9 +165,13 @@ mod tool_execution_tests {
                 ],
                 "example_type": "basic"
             });
-            
+
             let result = tool.execute(params).await;
-            assert!(result.is_ok(), "generate_usage_examples execution failed: {:?}", result.err());
+            assert!(
+                result.is_ok(),
+                "generate_usage_examples execution failed: {:?}",
+                result.err()
+            );
         }
     }
 
@@ -148,16 +183,20 @@ mod tool_execution_tests {
                 "symbols": ["test_symbol"],
                 "library_path": "."
             });
-            
+
             let result = tool.execute(params).await;
-            assert!(result.is_ok(), "check_symbol_linking execution failed: {:?}", result.err());
+            assert!(
+                result.is_ok(),
+                "check_symbol_linking execution failed: {:?}",
+                result.err()
+            );
         }
     }
 
     #[test]
     fn test_tool_examples_are_valid() {
         let registry = ToolRegistry::new();
-        
+
         // Tools that should have examples (critical path tools)
         let should_have_examples = vec![
             "find_headers",
@@ -173,27 +212,39 @@ mod tool_execution_tests {
             "generate_integration_tests",
             "generate_usage_examples",
         ];
-        
+
         for tool_name in &should_have_examples {
             if let Some(tool) = registry.get(tool_name) {
                 let examples = tool.examples();
-                
+
                 // Critical path tools should have examples
                 if examples.is_empty() {
                     // This is a warning, not a failure - some tools may be added incrementally
                     eprintln!("Warning: Tool '{}' should have examples", tool_name);
                 }
-                
+
                 // If examples exist, validate them
                 for (idx, example) in examples.iter().enumerate() {
-                    assert!(!example.description.is_empty(),
-                        "Tool '{}' example #{} has empty description", tool_name, idx);
-                    
-                    assert!(!example.input.is_null(),
-                        "Tool '{}' example #{} has null input", tool_name, idx);
-                    
-                    assert!(!example.output.is_null(),
-                        "Tool '{}' example #{} has null output", tool_name, idx);
+                    assert!(
+                        !example.description.is_empty(),
+                        "Tool '{}' example #{} has empty description",
+                        tool_name,
+                        idx
+                    );
+
+                    assert!(
+                        !example.input.is_null(),
+                        "Tool '{}' example #{} has null input",
+                        tool_name,
+                        idx
+                    );
+
+                    assert!(
+                        !example.output.is_null(),
+                        "Tool '{}' example #{} has null output",
+                        tool_name,
+                        idx
+                    );
                 }
             }
         }
@@ -202,28 +253,37 @@ mod tool_execution_tests {
     #[test]
     fn test_tool_schemas_valid_json() {
         let registry = ToolRegistry::new();
-        
+
         for tool_name in registry.tool_names() {
             if let Some(tool) = registry.get(&tool_name) {
                 let schema = tool.parameters_schema();
-                
+
                 // Should be valid JSON object
-                assert!(schema.is_object(),
-                    "Tool '{}' schema is not a JSON object", tool_name);
-                
+                assert!(
+                    schema.is_object(),
+                    "Tool '{}' schema is not a JSON object",
+                    tool_name
+                );
+
                 // Should have "type": "object"
-                assert_eq!(schema.get("type").and_then(|v| v.as_str()), Some("object"),
-                    "Tool '{}' schema type is not 'object'", tool_name);
-                
+                assert_eq!(
+                    schema.get("type").and_then(|v| v.as_str()),
+                    Some("object"),
+                    "Tool '{}' schema type is not 'object'",
+                    tool_name
+                );
+
                 // Should have "properties" (unless it's a simple tool)
                 // This is a looser check since some tools might be simple
                 let has_properties = schema.get("properties").is_some();
                 let has_required = schema.get("required").is_some();
-                
+
                 // At minimum, should have one of these fields
-                assert!(has_properties || has_required || 
-                    schema.get("description").is_some(),
-                    "Tool '{}' schema seems incomplete", tool_name);
+                assert!(
+                    has_properties || has_required || schema.get("description").is_some(),
+                    "Tool '{}' schema seems incomplete",
+                    tool_name
+                );
             }
         }
     }

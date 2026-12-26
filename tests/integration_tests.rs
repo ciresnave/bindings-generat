@@ -90,9 +90,7 @@ fn test_cli_missing_output() {
     }
 
     let mut cmd = get_cmd();
-    cmd.arg(&fixture_path)
-        
-        .arg("--ignore-runtime-tests");
+    cmd.arg(&fixture_path).arg("--ignore-runtime-tests");
 
     // With new default output, this should now succeed
     cmd.assert().success();
@@ -149,8 +147,7 @@ fn test_cli_dry_run_with_existing_output() {
     cmd.arg(&fixture_path)
         .arg("--output")
         .arg(&output_path)
-        .arg("--dry-run")
-        ;
+        .arg("--dry-run");
 
     // Should succeed with --dry-run even if output exists
     cmd.assert().success();
@@ -168,7 +165,6 @@ fn test_cli_verbose_flag() {
         .arg("--output")
         .arg(&output_path)
         .arg("--verbose")
-        
         .arg("--ignore-runtime-tests");
 
     cmd.assert().success();
@@ -186,7 +182,6 @@ fn test_cli_interactive_flag() {
         .arg("--output")
         .arg(&output_path)
         .arg("--interactive")
-        
         .arg("--ignore-runtime-tests"); // Disable LLM for faster test
 
     cmd.assert().success();
@@ -204,7 +199,6 @@ fn test_cli_non_interactive_flag() {
         .arg("--output")
         .arg(&output_path)
         .arg("--non-interactive")
-        
         .arg("--ignore-runtime-tests");
 
     cmd.assert().success();
@@ -223,7 +217,6 @@ fn test_cli_lib_name_override() {
         .arg(&output_path)
         .arg("--lib-name")
         .arg("my_custom_lib")
-        
         .arg("--ignore-runtime-tests");
 
     cmd.assert().success();
@@ -246,7 +239,6 @@ fn test_cli_style_option() {
         .arg(&output_path)
         .arg("--style")
         .arg("minimal")
-        
         .arg("--ignore-runtime-tests");
 
     cmd.assert().success();
@@ -265,7 +257,6 @@ fn test_cli_model_option() {
         .arg(&output_path)
         .arg("--model")
         .arg("llama2:7b")
-        
         .arg("--ignore-runtime-tests"); // Still disable LLM for test
 
     cmd.assert().success();
@@ -284,7 +275,6 @@ fn test_cli_headers_glob() {
         .arg(&output_path)
         .arg("--headers")
         .arg("*.h")
-        
         .arg("--ignore-runtime-tests");
 
     cmd.assert().success();
@@ -310,7 +300,6 @@ fn test_cli_cache_dir_option() {
         .arg(&output_path)
         .arg("--cache-dir")
         .arg(&cache_dir)
-        
         .arg("--ignore-runtime-tests");
 
     cmd.assert().success();
@@ -329,7 +318,6 @@ fn test_end_to_end_simple_library_generation() {
     cmd.arg(&fixture_path)
         .arg("--output")
         .arg(&output_path)
-        
         .arg("--non-interactive")
         .arg("--ignore-runtime-tests");
 
@@ -384,7 +372,7 @@ fn test_end_to_end_simple_library_generation() {
     );
     assert!(!lib_rs.is_empty(), "lib.rs should not be empty");
     assert!(lib_rs.contains("mod ffi"), "lib.rs should have FFI module");
-    
+
     // Verify default features are present
     assert!(
         lib_rs.contains("Runtime loader for") || lib_rs.contains("RuntimeLoader"),
@@ -404,7 +392,6 @@ fn test_generated_code_compiles() {
     cmd.arg(&fixture_path)
         .arg("--output")
         .arg(&output_path)
-        
         .arg("--ignore-runtime-tests");
 
     cmd.assert().success();
@@ -440,7 +427,6 @@ fn test_generated_code_structure() {
     cmd.arg(&fixture_path)
         .arg("--output")
         .arg(&output_path)
-        
         .arg("--non-interactive")
         .arg("--ignore-runtime-tests");
 
@@ -469,7 +455,6 @@ fn test_verbose_output_contains_details() {
         .arg("--output")
         .arg(&output_path)
         .arg("--verbose")
-        
         .arg("--ignore-runtime-tests");
 
     let output = cmd.output().unwrap();
@@ -495,8 +480,7 @@ fn test_dry_run_no_output_files() {
     cmd.arg(&fixture_path)
         .arg("--output")
         .arg(&output_path)
-        .arg("--dry-run")
-        ;
+        .arg("--dry-run");
 
     cmd.assert().success();
 

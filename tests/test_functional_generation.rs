@@ -10,13 +10,9 @@ fn test_functional_test_generation_output() {
         make_test_function(
             "cuda_malloc",
             vec![make_simple_param("size", "size_t")],
-            "int"
+            "int",
         ),
-        make_test_function(
-            "cuda_free",
-            vec![make_ptr_param("ptr", "void")],
-            "void"
-        ),
+        make_test_function("cuda_free", vec![make_ptr_param("ptr", "void")], "void"),
     ];
 
     let output = functional_tests::generate_functional_tests(&functions, &[], "test_lib");
@@ -61,7 +57,7 @@ fn test_functional_test_with_examples() {
     let functions = vec![make_test_function(
         "create_buffer",
         vec![make_simple_param("size", "size_t")],
-        "int"
+        "int",
     )];
 
     // Provide an actual example from documentation

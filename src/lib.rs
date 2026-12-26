@@ -1092,11 +1092,11 @@ impl BindingsGenerator {
             if self.config.generate_traits {
                 use crate::generator::traits::TraitGenerator;
                 info!("Generating traits from FFI patterns...");
-                
+
                 let mut trait_gen = TraitGenerator::new();
                 trait_gen.analyze(ffi_info)?;
                 let trait_code = trait_gen.generate_traits();
-                
+
                 // Append trait code to the generated lib.rs
                 if !trait_code.is_empty() {
                     generated.lib_rs.push_str("\n\n// Auto-generated traits\n");
@@ -1109,18 +1109,18 @@ impl BindingsGenerator {
             if self.config.runtime_loading {
                 use crate::discovery::runtime_loading::{RuntimeLoaderGenerator, RuntimeLoadingConfig};
                 info!("Generating runtime dynamic loader...");
-                
+
                 // Build list of required symbols (all functions)
                 let required_symbols: Vec<String> = ffi_info.functions
                     .iter()
                     .map(|f| f.name.clone())
                     .collect();
-                
+
                 // Try to get version from database
                 let db = database::LibraryDatabase::load_embedded()?;
                 let expected_version = db.find_by_name(lib_name)
                     .and_then(|entry| entry.version.clone());
-                
+
                 let loader_config = RuntimeLoadingConfig {
                     library_name: lib_name.to_string(),
                     expected_version,
@@ -1129,10 +1129,10 @@ impl BindingsGenerator {
                     offline_mode: false,
                     search_paths: Vec::new(),
                 };
-                
+
                 let loader_gen = RuntimeLoaderGenerator::new(loader_config);
                 let loader_code = loader_gen.generate_loader()?;
-                
+
                 // Add loader module to lib.rs
                 if !loader_code.is_empty() {
                     generated.lib_rs.push_str("\n\n// Runtime dynamic loader\n");
@@ -1145,9 +1145,9 @@ impl BindingsGenerator {
             if self.config.benchmark {
                 use crate::generator::benchmarks::generate_benchmarks;
                 info!("Generating criterion benchmarks...");
-                
+
                 let benchmark_code = generate_benchmarks(ffi_info, lib_name);
-                
+
                 // Store benchmarks to be written as benches/performance.rs
                 // For now, just log the generation
                 if !benchmark_code.is_empty() {
