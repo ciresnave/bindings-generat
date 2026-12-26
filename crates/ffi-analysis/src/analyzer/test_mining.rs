@@ -388,31 +388,32 @@ impl TestCaseMiner {
         // Look for builder patterns: .param_name(value)
         for line in code.lines() {
             if let Some(dot_idx) = line.find('.')
-                && let Some(paren_idx) = line[dot_idx..].find('(') {
-                    let start = dot_idx + 1;
-                    let end = dot_idx + paren_idx;
-                    let param_name = line[start..end].trim();
+                && let Some(paren_idx) = line[dot_idx..].find('(')
+            {
+                let start = dot_idx + 1;
+                let end = dot_idx + paren_idx;
+                let param_name = line[start..end].trim();
 
-                    // Skip common builder finishers
-                    if skip_names.contains(&param_name) {
-                        continue;
-                    }
+                // Skip common builder finishers
+                if skip_names.contains(&param_name) {
+                    continue;
+                }
 
-                    if let Some(close_paren) = line[end..].find(')') {
-                        let value_start = end + 1;
-                        let value_end = end + close_paren;
-                        let value = line[value_start..value_end].trim();
+                if let Some(close_paren) = line[end..].find(')') {
+                    let value_start = end + 1;
+                    let value_end = end + close_paren;
+                    let value = line[value_start..value_end].trim();
 
-                        if !param_name.is_empty() && !value.is_empty() {
-                            parameters.push(ParameterValue {
-                                name: param_name.to_string(),
-                                value: value.to_string(),
-                                frequency: 1,
-                                comment: None,
-                            });
-                        }
+                    if !param_name.is_empty() && !value.is_empty() {
+                        parameters.push(ParameterValue {
+                            name: param_name.to_string(),
+                            value: value.to_string(),
+                            frequency: 1,
+                            comment: None,
+                        });
                     }
                 }
+            }
         }
 
         parameters

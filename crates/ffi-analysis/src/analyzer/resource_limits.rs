@@ -116,26 +116,27 @@ impl ResourceLimitsAnalyzer {
     fn extract_connection_limits(&self, docs: &str, lower_docs: &str, limits: &mut ResourceLimits) {
         // Look for patterns like "maximum N connections", "N connections", "maximum of N connections"
         if lower_docs.contains("connection")
-            && let Some(value) = self.extract_number_with_keyword(lower_docs, "connection") {
-                let is_max = lower_docs.contains("maximum")
-                    || lower_docs.contains("max")
-                    || lower_docs.contains("limit");
-                let is_min = lower_docs.contains("minimum") || lower_docs.contains("min");
+            && let Some(value) = self.extract_number_with_keyword(lower_docs, "connection")
+        {
+            let is_max = lower_docs.contains("maximum")
+                || lower_docs.contains("max")
+                || lower_docs.contains("limit");
+            let is_min = lower_docs.contains("minimum") || lower_docs.contains("min");
 
-                limits.add_limit(
-                    "connections".to_string(),
-                    LimitInfo {
-                        limit_type: LimitType::Connections,
-                        value: Some(value),
-                        unit: LimitUnit::Count,
-                        is_maximum: is_max,
-                        is_minimum: is_min,
-                        is_recommended: lower_docs.contains("recommend"),
-                        cleanup_required: self.check_cleanup_needed(docs, "connection"),
-                        description: format!("Maximum {} connections", value),
-                    },
-                );
-            }
+            limits.add_limit(
+                "connections".to_string(),
+                LimitInfo {
+                    limit_type: LimitType::Connections,
+                    value: Some(value),
+                    unit: LimitUnit::Count,
+                    is_maximum: is_max,
+                    is_minimum: is_min,
+                    is_recommended: lower_docs.contains("recommend"),
+                    cleanup_required: self.check_cleanup_needed(docs, "connection"),
+                    description: format!("Maximum {} connections", value),
+                },
+            );
+        }
     }
 
     fn extract_memory_limits(&self, docs: &str, _lower_docs: &str, limits: &mut ResourceLimits) {
@@ -155,52 +156,54 @@ impl ResourceLimitsAnalyzer {
                     .ok()
                     .and_then(|re| re.captures(&lower_line))
                     && let Some(value_str) = cap.get(1)
-                        && let Ok(value) = value_str.as_str().parse::<u64>() {
-                            let is_max = lower_line.contains("maximum")
-                                || lower_line.contains("max")
-                                || lower_line.contains("limit");
-                            let is_min = lower_line.contains("minimum")
-                                || lower_line.contains("min")
-                                || lower_line.contains("at least");
+                    && let Ok(value) = value_str.as_str().parse::<u64>()
+                {
+                    let is_max = lower_line.contains("maximum")
+                        || lower_line.contains("max")
+                        || lower_line.contains("limit");
+                    let is_min = lower_line.contains("minimum")
+                        || lower_line.contains("min")
+                        || lower_line.contains("at least");
 
-                            limits.add_limit(
-                                "memory".to_string(),
-                                LimitInfo {
-                                    limit_type: LimitType::Memory,
-                                    value: Some(value),
-                                    unit: unit.clone(),
-                                    is_maximum: is_max,
-                                    is_minimum: is_min,
-                                    is_recommended: lower_line.contains("recommend"),
-                                    cleanup_required: self.check_cleanup_needed(docs, "memory"),
-                                    description: line.trim().to_string(),
-                                },
-                            );
-                        }
+                    limits.add_limit(
+                        "memory".to_string(),
+                        LimitInfo {
+                            limit_type: LimitType::Memory,
+                            value: Some(value),
+                            unit: unit.clone(),
+                            is_maximum: is_max,
+                            is_minimum: is_min,
+                            is_recommended: lower_line.contains("recommend"),
+                            cleanup_required: self.check_cleanup_needed(docs, "memory"),
+                            description: line.trim().to_string(),
+                        },
+                    );
+                }
             }
         }
     }
 
     fn extract_thread_limits(&self, _docs: &str, lower_docs: &str, limits: &mut ResourceLimits) {
         if lower_docs.contains("thread")
-            && let Some(value) = self.extract_number_with_keyword(lower_docs, "thread") {
-                let is_max = lower_docs.contains("maximum") || lower_docs.contains("max");
-                let is_min = lower_docs.contains("minimum") || lower_docs.contains("min");
+            && let Some(value) = self.extract_number_with_keyword(lower_docs, "thread")
+        {
+            let is_max = lower_docs.contains("maximum") || lower_docs.contains("max");
+            let is_min = lower_docs.contains("minimum") || lower_docs.contains("min");
 
-                limits.add_limit(
-                    "threads".to_string(),
-                    LimitInfo {
-                        limit_type: LimitType::Threads,
-                        value: Some(value),
-                        unit: LimitUnit::Count,
-                        is_maximum: is_max,
-                        is_minimum: is_min,
-                        is_recommended: false,
-                        cleanup_required: false,
-                        description: format!("{} threads", value),
-                    },
-                );
-            }
+            limits.add_limit(
+                "threads".to_string(),
+                LimitInfo {
+                    limit_type: LimitType::Threads,
+                    value: Some(value),
+                    unit: LimitUnit::Count,
+                    is_maximum: is_max,
+                    is_minimum: is_min,
+                    is_recommended: false,
+                    cleanup_required: false,
+                    description: format!("{} threads", value),
+                },
+            );
+        }
     }
 
     fn extract_buffer_limits(&self, docs: &str, lower_docs: &str, limits: &mut ResourceLimits) {
@@ -246,21 +249,22 @@ impl ResourceLimitsAnalyzer {
                 .ok()
                 .and_then(|re| re.captures(lower_docs))
                 && let Some(value_str) = cap.get(1)
-                    && let Ok(value) = value_str.as_str().parse::<u64>() {
-                        limits.add_limit(
-                            "timeout".to_string(),
-                            LimitInfo {
-                                limit_type: LimitType::Timeout,
-                                value: Some(value),
-                                unit: unit.clone(),
-                                is_maximum: true,
-                                is_minimum: false,
-                                is_recommended: false,
-                                cleanup_required: false,
-                                description: format!("Timeout: {} {:?}", value, unit),
-                            },
-                        );
-                    }
+                && let Ok(value) = value_str.as_str().parse::<u64>()
+            {
+                limits.add_limit(
+                    "timeout".to_string(),
+                    LimitInfo {
+                        limit_type: LimitType::Timeout,
+                        value: Some(value),
+                        unit: unit.clone(),
+                        is_maximum: true,
+                        is_minimum: false,
+                        is_recommended: false,
+                        cleanup_required: false,
+                        description: format!("Timeout: {} {:?}", value, unit),
+                    },
+                );
+            }
         }
     }
 
@@ -345,21 +349,22 @@ impl ResourceLimitsAnalyzer {
         }
         // Check for handles
         else if lower_docs.contains("handle")
-            && let Some(value) = self.extract_number_with_keyword(lower_docs, "handle") {
-                limits.add_limit(
-                    "handles".to_string(),
-                    LimitInfo {
-                        limit_type: LimitType::Handles,
-                        value: Some(value),
-                        unit: LimitUnit::Count,
-                        is_maximum: true,
-                        is_minimum: false,
-                        is_recommended: false,
-                        cleanup_required: self.check_cleanup_needed(docs, "handle"),
-                        description: format!("Maximum {} handles", value),
-                    },
-                );
-            }
+            && let Some(value) = self.extract_number_with_keyword(lower_docs, "handle")
+        {
+            limits.add_limit(
+                "handles".to_string(),
+                LimitInfo {
+                    limit_type: LimitType::Handles,
+                    value: Some(value),
+                    unit: LimitUnit::Count,
+                    is_maximum: true,
+                    is_minimum: false,
+                    is_recommended: false,
+                    cleanup_required: self.check_cleanup_needed(docs, "handle"),
+                    description: format!("Maximum {} handles", value),
+                },
+            );
+        }
     }
 
     fn extract_cleanup_requirements(

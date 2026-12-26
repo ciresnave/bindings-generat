@@ -6,10 +6,7 @@
 /// so it uses a generic approach with serde_json::Value
 pub fn build_wrapper_context(wrapper_info_json: &serde_json::Value) -> String {
     if let Some(methods) = wrapper_info_json.get("methods").and_then(|m| m.as_object()) {
-        let method_contexts: Vec<String> = methods
-            .values()
-            .map(build_method_context)
-            .collect();
+        let method_contexts: Vec<String> = methods.values().map(build_method_context).collect();
 
         method_contexts.join("\n\n---\n\n")
     } else {

@@ -168,11 +168,7 @@ impl LibraryDb {
     /// This uses the GitHub REST API and requires a personal access token with
     /// repository access (passed as `token`). `db_path` is the path to the
     /// JSON file inside the repo. Returns the URL of the created PR on success.
-    pub fn submit_entry_as_pr(
-        &self,
-        entry: &LibraryEntry,
-        config: &PrConfig,
-    ) -> Result<String> {
+    pub fn submit_entry_as_pr(&self, entry: &LibraryEntry, config: &PrConfig) -> Result<String> {
         let owner = &config.owner;
         let repo = &config.repo;
         let db_path = &config.db_path;

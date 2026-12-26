@@ -44,7 +44,14 @@ pub fn generate_and_parse_ffi(
     lib_paths: &[std::path::PathBuf],
 ) -> Result<(FfiInfo, String)> {
     // Step 1: Generate raw bindings with bindgen
-    let bindings_code = bindgen::generate_bindings(headers, lib_name, source_path, bindgen_timeout_secs, include_dirs, lib_paths)?;
+    let bindings_code = bindgen::generate_bindings(
+        headers,
+        lib_name,
+        source_path,
+        bindgen_timeout_secs,
+        include_dirs,
+        lib_paths,
+    )?;
 
     // Step 2: Parse the generated bindings
     let ffi_info = parser::parse_ffi_bindings(&bindings_code)?;

@@ -135,13 +135,15 @@ impl NumericConstraintsAnalyzer {
     fn extract_alignment_value(&self, docs: &str) -> Option<u64> {
         // Look for patterns like "aligned to 8 bytes" or "8-byte aligned"
         if let Ok(re) = regex::Regex::new(r"(?:aligned to |alignment )?(\d+)(?:-byte| bytes?)")
-            && let Some(cap) = re.find(docs) {
-                let text = cap.as_str();
-                if let Ok(num_re) = regex::Regex::new(r"\d+")
-                    && let Some(num_match) = num_re.find(text) {
-                        return num_match.as_str().parse().ok();
-                    }
+            && let Some(cap) = re.find(docs)
+        {
+            let text = cap.as_str();
+            if let Ok(num_re) = regex::Regex::new(r"\d+")
+                && let Some(num_match) = num_re.find(text)
+            {
+                return num_match.as_str().parse().ok();
             }
+        }
         None
     }
 
@@ -155,76 +157,81 @@ impl NumericConstraintsAnalyzer {
         if (lower_docs.contains("range")
             || lower_docs.contains("between")
             || lower_docs.contains("from") && lower_docs.contains("to"))
-            && let Some((min, max)) = self.extract_range_values(docs) {
-                constraints.add_constraint(NumericConstraint {
-                    constraint_type: ConstraintType::Range,
-                    parameter_name: None,
-                    min_value: Some(min),
-                    max_value: Some(max),
-                    must_be_power_of_two: false,
-                    must_be_multiple_of: None,
-                    alignment_bytes: None,
-                    can_overflow: false,
-                    overflow_behavior: None,
-                    description: format!("Must be in range {} to {}", min, max),
-                });
-            }
+            && let Some((min, max)) = self.extract_range_values(docs)
+        {
+            constraints.add_constraint(NumericConstraint {
+                constraint_type: ConstraintType::Range,
+                parameter_name: None,
+                min_value: Some(min),
+                max_value: Some(max),
+                must_be_power_of_two: false,
+                must_be_multiple_of: None,
+                alignment_bytes: None,
+                can_overflow: false,
+                overflow_behavior: None,
+                description: format!("Must be in range {} to {}", min, max),
+            });
+        }
 
         // Look for minimum values
         if (lower_docs.contains("must be at least")
             || lower_docs.contains("minimum")
             || lower_docs.contains("greater than"))
-            && let Some(min) = self.extract_minimum_value(docs) {
-                constraints.add_constraint(NumericConstraint {
-                    constraint_type: ConstraintType::Range,
-                    parameter_name: None,
-                    min_value: Some(min),
-                    max_value: None,
-                    must_be_power_of_two: false,
-                    must_be_multiple_of: None,
-                    alignment_bytes: None,
-                    can_overflow: false,
-                    overflow_behavior: None,
-                    description: format!("Must be at least {}", min),
-                });
-            }
+            && let Some(min) = self.extract_minimum_value(docs)
+        {
+            constraints.add_constraint(NumericConstraint {
+                constraint_type: ConstraintType::Range,
+                parameter_name: None,
+                min_value: Some(min),
+                max_value: None,
+                must_be_power_of_two: false,
+                must_be_multiple_of: None,
+                alignment_bytes: None,
+                can_overflow: false,
+                overflow_behavior: None,
+                description: format!("Must be at least {}", min),
+            });
+        }
 
         // Look for maximum values
         if (lower_docs.contains("must not exceed")
             || lower_docs.contains("maximum")
             || lower_docs.contains("less than"))
-            && let Some(max) = self.extract_maximum_value(docs) {
-                constraints.add_constraint(NumericConstraint {
-                    constraint_type: ConstraintType::Range,
-                    parameter_name: None,
-                    min_value: None,
-                    max_value: Some(max),
-                    must_be_power_of_two: false,
-                    must_be_multiple_of: None,
-                    alignment_bytes: None,
-                    can_overflow: false,
-                    overflow_behavior: None,
-                    description: format!("Must not exceed {}", max),
-                });
-            }
+            && let Some(max) = self.extract_maximum_value(docs)
+        {
+            constraints.add_constraint(NumericConstraint {
+                constraint_type: ConstraintType::Range,
+                parameter_name: None,
+                min_value: None,
+                max_value: Some(max),
+                must_be_power_of_two: false,
+                must_be_multiple_of: None,
+                alignment_bytes: None,
+                can_overflow: false,
+                overflow_behavior: None,
+                description: format!("Must not exceed {}", max),
+            });
+        }
     }
 
     fn extract_range_values(&self, docs: &str) -> Option<(i64, i64)> {
         // Pattern: "between X and Y" or "from X to Y"
         if let Ok(re) = regex::Regex::new(r"(?:between|from)\s+(-?\d+)\s+(?:and|to)\s+(-?\d+)")
-            && let Some(cap) = re.captures(docs) {
-                let min = cap.get(1)?.as_str().parse().ok()?;
-                let max = cap.get(2)?.as_str().parse().ok()?;
-                return Some((min, max));
-            }
+            && let Some(cap) = re.captures(docs)
+        {
+            let min = cap.get(1)?.as_str().parse().ok()?;
+            let max = cap.get(2)?.as_str().parse().ok()?;
+            return Some((min, max));
+        }
 
         // Pattern: "range X-Y" or "range X..Y"
         if let Ok(re) = regex::Regex::new(r"range\s+(-?\d+)(?:-|\.\.+)(-?\d+)")
-            && let Some(cap) = re.captures(docs) {
-                let min = cap.get(1)?.as_str().parse().ok()?;
-                let max = cap.get(2)?.as_str().parse().ok()?;
-                return Some((min, max));
-            }
+            && let Some(cap) = re.captures(docs)
+        {
+            let min = cap.get(1)?.as_str().parse().ok()?;
+            let max = cap.get(2)?.as_str().parse().ok()?;
+            return Some((min, max));
+        }
 
         None
     }
@@ -240,9 +247,10 @@ impl NumericConstraintsAnalyzer {
 
         for pattern in &patterns {
             if let Ok(re) = regex::Regex::new(pattern)
-                && let Some(cap) = re.captures(docs) {
-                    return cap.get(1)?.as_str().parse().ok();
-                }
+                && let Some(cap) = re.captures(docs)
+            {
+                return cap.get(1)?.as_str().parse().ok();
+            }
         }
 
         None
@@ -259,9 +267,10 @@ impl NumericConstraintsAnalyzer {
 
         for pattern in &patterns {
             if let Ok(re) = regex::Regex::new(pattern)
-                && let Some(cap) = re.captures(docs) {
-                    return cap.get(1)?.as_str().parse().ok();
-                }
+                && let Some(cap) = re.captures(docs)
+            {
+                return cap.get(1)?.as_str().parse().ok();
+            }
         }
 
         None
@@ -299,20 +308,21 @@ impl NumericConstraintsAnalyzer {
     ) {
         // Look for "must be a multiple of N" or "must be divisible by N"
         if (lower_docs.contains("multiple of") || lower_docs.contains("divisible by"))
-            && let Some(multiple) = self.extract_multiple_value(docs) {
-                constraints.add_constraint(NumericConstraint {
-                    constraint_type: ConstraintType::Multiple,
-                    parameter_name: None,
-                    min_value: None,
-                    max_value: None,
-                    must_be_power_of_two: false,
-                    must_be_multiple_of: Some(multiple),
-                    alignment_bytes: None,
-                    can_overflow: false,
-                    overflow_behavior: None,
-                    description: format!("Must be a multiple of {}", multiple),
-                });
-            }
+            && let Some(multiple) = self.extract_multiple_value(docs)
+        {
+            constraints.add_constraint(NumericConstraint {
+                constraint_type: ConstraintType::Multiple,
+                parameter_name: None,
+                min_value: None,
+                max_value: None,
+                must_be_power_of_two: false,
+                must_be_multiple_of: Some(multiple),
+                alignment_bytes: None,
+                can_overflow: false,
+                overflow_behavior: None,
+                description: format!("Must be a multiple of {}", multiple),
+            });
+        }
     }
 
     fn extract_multiple_value(&self, docs: &str) -> Option<u64> {
@@ -320,9 +330,10 @@ impl NumericConstraintsAnalyzer {
 
         for pattern in &patterns {
             if let Ok(re) = regex::Regex::new(pattern)
-                && let Some(cap) = re.captures(docs) {
-                    return cap.get(1)?.as_str().parse().ok();
-                }
+                && let Some(cap) = re.captures(docs)
+            {
+                return cap.get(1)?.as_str().parse().ok();
+            }
         }
 
         None

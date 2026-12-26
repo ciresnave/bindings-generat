@@ -19,8 +19,8 @@ pub enum Platform {
     FreeBSD,
     Android,
     IOS,
-    Unix,     // Generic Unix
-    Posix,    // POSIX-compliant
+    Unix,  // Generic Unix
+    Posix, // POSIX-compliant
     Unknown(String),
 }
 
@@ -234,7 +234,10 @@ impl PlatformInfo {
                 })
                 .map(String::from)
                 .collect();
-            doc.push_str(&format!("/// **Platform Availability:** {}\n", platforms.join(", ")));
+            doc.push_str(&format!(
+                "/// **Platform Availability:** {}\n",
+                platforms.join(", ")
+            ));
         }
 
         // Architecture restrictions
@@ -261,11 +264,7 @@ impl PlatformInfo {
             doc.push_str("///\n");
             doc.push_str("/// # Version Requirements\n");
             for req in &self.version_requirements {
-                doc.push_str(&format!(
-                    "/// - **{}**: {}\n",
-                    req.library,
-                    req.constraint
-                ));
+                doc.push_str(&format!("/// - **{}**: {}\n", req.library, req.constraint));
             }
         }
 
@@ -411,9 +410,7 @@ impl PlatformAnalyzer {
         }
 
         // Architecture detection
-        if declaration.contains("#ifdef __x86_64__")
-            || declaration.contains("#ifdef _M_X64")
-        {
+        if declaration.contains("#ifdef __x86_64__") || declaration.contains("#ifdef _M_X64") {
             info.architectures.insert(Architecture::X86_64);
         }
 
@@ -450,19 +447,20 @@ impl PlatformAnalyzer {
         for (version_macro, lib_name) in &version_patterns {
             // Only extract if this specific macro is present
             if declaration.contains(version_macro)
-                && let Some(version_num) = self.extract_version_number(declaration, version_macro) {
-                    let (major, minor, patch) = self.parse_version_components(version_num);
-                    info.version_requirements.push(VersionRequirement {
-                        library: lib_name.to_string(),
-                        constraint: VersionConstraint::AtLeast {
-                            major,
-                            minor,
-                            patch,
-                        },
-                        source: format!("#if {} >= {}", version_macro, version_num),
-                        confidence: 0.95,
-                    });
-                }
+                && let Some(version_num) = self.extract_version_number(declaration, version_macro)
+            {
+                let (major, minor, patch) = self.parse_version_components(version_num);
+                info.version_requirements.push(VersionRequirement {
+                    library: lib_name.to_string(),
+                    constraint: VersionConstraint::AtLeast {
+                        major,
+                        minor,
+                        patch,
+                    },
+                    source: format!("#if {} >= {}", version_macro, version_num),
+                    confidence: 0.95,
+                });
+            }
         }
     }
 
@@ -491,34 +489,37 @@ impl PlatformAnalyzer {
 
         // Platform-specific notes
         if doc_lower.contains("windows:")
-            && let Some(note) = self.extract_platform_note(doc, "windows") {
-                info.platform_notes.push(PlatformNote {
-                    platform: Platform::Windows,
-                    note,
-                    is_limitation: doc_lower.contains("not available")
-                        || doc_lower.contains("not supported"),
-                });
-            }
+            && let Some(note) = self.extract_platform_note(doc, "windows")
+        {
+            info.platform_notes.push(PlatformNote {
+                platform: Platform::Windows,
+                note,
+                is_limitation: doc_lower.contains("not available")
+                    || doc_lower.contains("not supported"),
+            });
+        }
 
         if doc_lower.contains("linux:")
-            && let Some(note) = self.extract_platform_note(doc, "linux") {
-                info.platform_notes.push(PlatformNote {
-                    platform: Platform::Linux,
-                    note,
-                    is_limitation: doc_lower.contains("not available")
-                        || doc_lower.contains("not supported"),
-                });
-            }
+            && let Some(note) = self.extract_platform_note(doc, "linux")
+        {
+            info.platform_notes.push(PlatformNote {
+                platform: Platform::Linux,
+                note,
+                is_limitation: doc_lower.contains("not available")
+                    || doc_lower.contains("not supported"),
+            });
+        }
 
         if (doc_lower.contains("macos:") || doc_lower.contains("mac os:"))
-            && let Some(note) = self.extract_platform_note(doc, "macos") {
-                info.platform_notes.push(PlatformNote {
-                    platform: Platform::MacOS,
-                    note,
-                    is_limitation: doc_lower.contains("not available")
-                        || doc_lower.contains("not supported"),
-                });
-            }
+            && let Some(note) = self.extract_platform_note(doc, "macos")
+        {
+            info.platform_notes.push(PlatformNote {
+                platform: Platform::MacOS,
+                note,
+                is_limitation: doc_lower.contains("not available")
+                    || doc_lower.contains("not supported"),
+            });
+        }
 
         // Architecture notes
         if doc_lower.contains("x86-64 only") || doc_lower.contains("x86_64 only") {
@@ -527,9 +528,7 @@ impl PlatformAnalyzer {
         if doc_lower.contains("arm64") || doc_lower.contains("aarch64") {
             info.architectures.insert(Architecture::ARM64);
         }
-        if doc_lower.contains("not available on m1")
-            || doc_lower.contains("not available on arm")
-        {
+        if doc_lower.contains("not available on m1") || doc_lower.contains("not available on arm") {
             info.architectures.insert(Architecture::X86_64);
             info.platform_notes.push(PlatformNote {
                 platform: Platform::MacOS,
@@ -545,35 +544,37 @@ impl PlatformAnalyzer {
 
         // @since version X.Y.Z
         if (doc_lower.contains("@since") || doc_lower.contains("since version"))
-            && let Some((lib, major, minor, patch)) = self.extract_since_version(doc) {
-                info.version_requirements.push(VersionRequirement {
-                    library: lib,
-                    constraint: VersionConstraint::AtLeast {
-                        major,
-                        minor,
-                        patch,
-                    },
-                    source: "documentation".to_string(),
-                    confidence: 0.8,
-                });
-            }
+            && let Some((lib, major, minor, patch)) = self.extract_since_version(doc)
+        {
+            info.version_requirements.push(VersionRequirement {
+                library: lib,
+                constraint: VersionConstraint::AtLeast {
+                    major,
+                    minor,
+                    patch,
+                },
+                source: "documentation".to_string(),
+                confidence: 0.8,
+            });
+        }
 
         // Minimum version: X.Y
         if (doc_lower.contains("minimum version")
             || doc_lower.contains("requires version")
             || doc_lower.contains("version >="))
-            && let Some((lib, major, minor, patch)) = self.extract_minimum_version(doc) {
-                info.version_requirements.push(VersionRequirement {
-                    library: lib,
-                    constraint: VersionConstraint::AtLeast {
-                        major,
-                        minor,
-                        patch,
-                    },
-                    source: "documentation".to_string(),
-                    confidence: 0.85,
-                });
-            }
+            && let Some((lib, major, minor, patch)) = self.extract_minimum_version(doc)
+        {
+            info.version_requirements.push(VersionRequirement {
+                library: lib,
+                constraint: VersionConstraint::AtLeast {
+                    major,
+                    minor,
+                    patch,
+                },
+                source: "documentation".to_string(),
+                confidence: 0.85,
+            });
+        }
     }
 
     /// Extract required features from documentation
@@ -611,8 +612,7 @@ impl PlatformAnalyzer {
             }
 
             if os_cfgs.len() == 1 {
-                info.cfg_attributes
-                    .push(format!("#[cfg({})]", os_cfgs[0]));
+                info.cfg_attributes.push(format!("#[cfg({})]", os_cfgs[0]));
             } else if os_cfgs.len() > 1 {
                 info.cfg_attributes
                     .push(format!("#[cfg(any({}))]", os_cfgs.join(", ")));
@@ -623,10 +623,7 @@ impl PlatformAnalyzer {
         if !info.architectures.is_empty() {
             let mut arch_cfgs = Vec::new();
             for arch in &info.architectures {
-                arch_cfgs.push(format!(
-                    "target_arch = \"{}\"",
-                    arch.to_cfg_target_arch()
-                ));
+                arch_cfgs.push(format!("target_arch = \"{}\"", arch.to_cfg_target_arch()));
             }
 
             if arch_cfgs.len() == 1 {
@@ -717,7 +714,11 @@ impl PlatformAnalyzer {
     }
 
     /// Parse version string like "11.5.0" or "8.0"
-    fn parse_version_string(&self, text: &str, default_lib: &str) -> Option<(String, u32, u32, u32)> {
+    fn parse_version_string(
+        &self,
+        text: &str,
+        default_lib: &str,
+    ) -> Option<(String, u32, u32, u32)> {
         // Find first number sequence with dots
         let trimmed = text.trim();
         let words: Vec<&str> = trimmed.split_whitespace().collect();
@@ -725,11 +726,18 @@ impl PlatformAnalyzer {
         for word in words {
             let parts: Vec<&str> = word.split('.').collect();
             if parts.len() >= 2
-                && let Ok(major) = parts[0].parse::<u32>() {
-                    let minor = parts.get(1).and_then(|s| s.parse::<u32>().ok()).unwrap_or(0);
-                    let patch = parts.get(2).and_then(|s| s.parse::<u32>().ok()).unwrap_or(0);
-                    return Some((default_lib.to_string(), major, minor, patch));
-                }
+                && let Ok(major) = parts[0].parse::<u32>()
+            {
+                let minor = parts
+                    .get(1)
+                    .and_then(|s| s.parse::<u32>().ok())
+                    .unwrap_or(0);
+                let patch = parts
+                    .get(2)
+                    .and_then(|s| s.parse::<u32>().ok())
+                    .unwrap_or(0);
+                return Some((default_lib.to_string(), major, minor, patch));
+            }
         }
         None
     }
@@ -762,11 +770,7 @@ impl PlatformAnalyzer {
             count += 1;
         }
 
-        if count > 0 {
-            total / count as f64
-        } else {
-            0.0
-        }
+        if count > 0 { total / count as f64 } else { 0.0 }
     }
 
     /// Clear the cache

@@ -5,30 +5,29 @@
 use serde::{Deserialize, Serialize};
 
 /// Complete set of LLM suggestions for a function/method
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[derive(Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct LlmSuggestions {
     /// Function name this applies to
     pub function_name: String,
-    
+
     /// Better naming suggestions
     pub naming_improvements: Vec<NamingImprovement>,
-    
+
     /// Async conversion recommendation
     pub async_recommendation: Option<AsyncRecommendation>,
-    
+
     /// Memory pool recommendation
     pub memory_pool_suggestion: Option<MemoryPoolSuggestion>,
-    
+
     /// Additional safety checks to add
     pub safety_checks: Vec<SafetyCheck>,
-    
+
     /// Enhanced documentation
     pub enhanced_docs: String,
-    
+
     /// Code examples
     pub examples: Vec<CodeExample>,
-    
+
     /// Parameter improvements
     pub parameter_improvements: Vec<ParameterImprovement>,
 }
@@ -38,16 +37,16 @@ pub struct LlmSuggestions {
 pub struct NamingImprovement {
     /// What to rename (function, parameter, type)
     pub target: String,
-    
+
     /// Current name
     pub current_name: String,
-    
+
     /// Suggested better name
     pub suggested_name: String,
-    
+
     /// Reasoning for the change
     pub reasoning: String,
-    
+
     /// Confidence (0.0-1.0)
     pub confidence: f32,
 }
@@ -57,19 +56,19 @@ pub struct NamingImprovement {
 pub struct AsyncRecommendation {
     /// Should convert to async
     pub should_convert: bool,
-    
+
     /// Confidence in recommendation (0.0-1.0)
     pub confidence: f32,
-    
+
     /// Reasoning
     pub reasoning: String,
-    
+
     /// Suggested async function name
     pub suggested_name: String,
-    
+
     /// Example async implementation
     pub example_code: String,
-    
+
     /// Dependencies needed (e.g., "tokio", "async-std")
     pub dependencies: Vec<String>,
 }
@@ -79,13 +78,13 @@ pub struct AsyncRecommendation {
 pub struct MemoryPoolSuggestion {
     /// Type of pool recommended
     pub pool_type: PoolType,
-    
+
     /// Reasoning
     pub reasoning: String,
-    
+
     /// Estimated benefit description
     pub estimated_benefit: String,
-    
+
     /// Implementation approach
     pub implementation_notes: String,
 }
@@ -95,13 +94,13 @@ pub struct MemoryPoolSuggestion {
 pub enum PoolType {
     /// Fixed-size pool
     Fixed,
-    
+
     /// Growing pool
     Growing,
-    
+
     /// Per-thread pool
     PerThread,
-    
+
     /// Arena allocator
     Arena,
 }
@@ -111,13 +110,13 @@ pub enum PoolType {
 pub struct SafetyCheck {
     /// Parameter to check
     pub parameter: String,
-    
+
     /// Type of check
     pub check_type: SafetyCheckType,
-    
+
     /// Description
     pub description: String,
-    
+
     /// Code snippet for the check
     pub code: String,
 }
@@ -127,16 +126,16 @@ pub struct SafetyCheck {
 pub enum SafetyCheckType {
     /// Null pointer check
     NullCheck,
-    
+
     /// Range validation
     RangeCheck,
-    
+
     /// Alignment check
     AlignmentCheck,
-    
+
     /// Size validation
     SizeCheck,
-    
+
     /// State validation
     StateCheck,
 }
@@ -146,13 +145,13 @@ pub enum SafetyCheckType {
 pub struct CodeExample {
     /// Example title
     pub title: String,
-    
+
     /// Code snippet
     pub code: String,
-    
+
     /// Explanation
     pub explanation: String,
-    
+
     /// Difficulty level
     pub level: ExampleLevel,
 }
@@ -170,20 +169,19 @@ pub enum ExampleLevel {
 pub struct ParameterImprovement {
     /// Parameter name
     pub parameter_name: String,
-    
+
     /// Better type suggestion
     pub suggested_type: Option<String>,
-    
+
     /// Better name suggestion
     pub suggested_name: Option<String>,
-    
+
     /// Additional validation needed
     pub validation_needed: Vec<String>,
-    
+
     /// Reasoning
     pub reasoning: String,
 }
-
 
 impl LlmSuggestions {
     /// Create empty suggestions for a function
@@ -193,7 +191,7 @@ impl LlmSuggestions {
             ..Default::default()
         }
     }
-    
+
     /// Check if there are any suggestions
     pub fn has_suggestions(&self) -> bool {
         !self.naming_improvements.is_empty()
@@ -203,7 +201,7 @@ impl LlmSuggestions {
             || !self.examples.is_empty()
             || !self.parameter_improvements.is_empty()
     }
-    
+
     /// Get high-confidence naming improvements (>= 80%)
     pub fn high_confidence_naming(&self) -> Vec<&NamingImprovement> {
         self.naming_improvements
@@ -211,7 +209,7 @@ impl LlmSuggestions {
             .filter(|n| n.confidence >= 0.8)
             .collect()
     }
-    
+
     /// Should generate async version?
     pub fn should_generate_async(&self) -> bool {
         self.async_recommendation

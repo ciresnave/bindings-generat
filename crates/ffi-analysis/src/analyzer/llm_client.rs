@@ -10,8 +10,7 @@ use std::time::Duration;
 use tracing::{debug, warn};
 
 /// LLM provider configuration
-#[derive(Debug, Clone)]
-#[derive(Default)]
+#[derive(Debug, Clone, Default)]
 pub enum LlmProvider {
     /// Anthropic Claude (recommended)
     Anthropic {
@@ -27,7 +26,6 @@ pub enum LlmProvider {
     #[default]
     Mock,
 }
-
 
 /// LLM client for making API requests
 pub struct LlmClient {

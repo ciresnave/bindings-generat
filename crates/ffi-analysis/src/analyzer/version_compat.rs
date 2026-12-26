@@ -204,7 +204,9 @@ impl VersionCompatibilityAnalyzer {
 
         let replacement = if let Some(pos) = docs.find("use") {
             let remaining = &docs[pos + 3..];
-            remaining.find(|c: char| c.is_whitespace() || c == '.' || c == ')').map(|end| remaining[..end].trim().to_string())
+            remaining
+                .find(|c: char| c.is_whitespace() || c == '.' || c == ')')
+                .map(|end| remaining[..end].trim().to_string())
         } else {
             None
         };

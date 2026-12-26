@@ -190,7 +190,9 @@ impl PerformanceInfo {
             BlockingBehavior::NonBlocking => {
                 doc.push_str("/// **✓ NON-BLOCKING OPERATION**\n");
                 doc.push_str("///\n");
-                doc.push_str("/// This function returns immediately and executes asynchronously.\n");
+                doc.push_str(
+                    "/// This function returns immediately and executes asynchronously.\n",
+                );
             }
             BlockingBehavior::MayBlock => {
                 doc.push_str("/// **MAY BLOCK**\n");
@@ -217,7 +219,10 @@ impl PerformanceInfo {
 
         // Complexity
         if !matches!(self.complexity, ComplexityClass::Unknown) {
-            doc.push_str(&format!("/// **Complexity:** {}\n", self.complexity.description()));
+            doc.push_str(&format!(
+                "/// **Complexity:** {}\n",
+                self.complexity.description()
+            ));
         }
 
         // Cost
@@ -334,8 +339,10 @@ impl PerformanceAnalyzer {
         // Async/sync patterns
         if name_lower.ends_with("async") || name_lower.contains("_async_") {
             info.blocking = BlockingBehavior::NonBlocking;
-        } else if name_lower.ends_with("sync") || name_lower.contains("_sync_")
-            || name_lower.starts_with("wait") || name_lower.contains("_wait_")
+        } else if name_lower.ends_with("sync")
+            || name_lower.contains("_sync_")
+            || name_lower.starts_with("wait")
+            || name_lower.contains("_wait_")
         {
             info.blocking = BlockingBehavior::Blocking;
         }
@@ -529,10 +536,7 @@ impl PerformanceAnalyzer {
                             .to_string();
 
                         if !tip.is_empty() {
-                            info.tips.push(PerformanceTip {
-                                tip,
-                                priority: 0.7,
-                            });
+                            info.tips.push(PerformanceTip { tip, priority: 0.7 });
                         }
                     }
                 }
@@ -601,10 +605,11 @@ impl PerformanceAnalyzer {
         let doc_lower = doc.to_lowercase();
 
         if (doc_lower.contains("avoid calling in") || doc_lower.contains("do not call in"))
-            && (doc_lower.contains("hot path") || doc_lower.contains("tight loop")) {
-                info.warnings
-                    .push("Avoid calling in performance-critical hot paths".to_string());
-            }
+            && (doc_lower.contains("hot path") || doc_lower.contains("tight loop"))
+        {
+            info.warnings
+                .push("Avoid calling in performance-critical hot paths".to_string());
+        }
 
         if doc_lower.contains("requires synchronization") {
             info.warnings
@@ -657,11 +662,7 @@ impl PerformanceAnalyzer {
             count += 1;
         }
 
-        if count > 0 {
-            score / count as f64
-        } else {
-            0.0
-        }
+        if count > 0 { score / count as f64 } else { 0.0 }
     }
 
     /// Clear cache

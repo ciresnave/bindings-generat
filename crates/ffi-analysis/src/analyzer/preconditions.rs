@@ -380,13 +380,14 @@ impl PreconditionAnalyzer {
             if let Some(range_idx) = param_lower.find("range:") {
                 let rest = &param_lower[range_idx + 6..];
                 if let Some(bracket_start) = rest.find('[')
-                    && let Some(bracket_end) = rest.find(']') {
-                        let range_text = &rest[bracket_start + 1..bracket_end];
-                        if let Some(comma_idx) = range_text.find(',') {
-                            let min = range_text[..comma_idx].trim();
-                            let max = range_text[comma_idx + 1..].trim();
+                    && let Some(bracket_end) = rest.find(']')
+                {
+                    let range_text = &rest[bracket_start + 1..bracket_end];
+                    if let Some(comma_idx) = range_text.find(',') {
+                        let min = range_text[..comma_idx].trim();
+                        let max = range_text[comma_idx + 1..].trim();
 
-                            info.preconditions.push(Precondition {
+                        info.preconditions.push(Precondition {
                                 parameter: Some(param.clone()),
                                 constraint_type: ConstraintType::Range {
                                     min: Some(min.to_string()),
@@ -401,8 +402,8 @@ impl PreconditionAnalyzer {
                                 )),
                                 confidence: 0.95,
                             });
-                        }
                     }
+                }
             }
 
             // Check for "power of 2" constraint

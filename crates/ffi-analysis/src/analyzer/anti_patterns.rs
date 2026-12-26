@@ -215,46 +215,54 @@ impl AntiPatternAnalyzer {
 
         // Pattern 1: "Do NOT" warnings
         if (lower_docs.contains("do not") || lower_docs.contains("don't"))
-            && let Some(pitfall) = self.parse_do_not_warning(function_name, docs) {
-                pitfalls.push(pitfall);
-            }
+            && let Some(pitfall) = self.parse_do_not_warning(function_name, docs)
+        {
+            pitfalls.push(pitfall);
+        }
 
         // Pattern 2: "Must call" requirements
         if (lower_docs.contains("must call") || lower_docs.contains("must be called"))
-            && let Some(pitfall) = self.parse_must_call_requirement(function_name, docs) {
-                pitfalls.push(pitfall);
-            }
+            && let Some(pitfall) = self.parse_must_call_requirement(function_name, docs)
+        {
+            pitfalls.push(pitfall);
+        }
 
         // Pattern 3: "Cannot" restrictions
         if (lower_docs.contains("cannot") || lower_docs.contains("can not"))
-            && let Some(pitfall) = self.parse_cannot_restriction(function_name, docs) {
-                pitfalls.push(pitfall);
-            }
+            && let Some(pitfall) = self.parse_cannot_restriction(function_name, docs)
+        {
+            pitfalls.push(pitfall);
+        }
 
         // Pattern 4: Multiple initialization warnings
         if lower_docs.contains("multiple")
             && (lower_docs.contains("init") || lower_docs.contains("call"))
-            && let Some(pitfall) = self.parse_multiple_init_warning(function_name, docs) {
-                pitfalls.push(pitfall);
-            }
+            && let Some(pitfall) = self.parse_multiple_init_warning(function_name, docs)
+        {
+            pitfalls.push(pitfall);
+        }
 
         // Pattern 5: Memory leak warnings
         if (lower_docs.contains("leak") || lower_docs.contains("memory leak"))
-            && let Some(pitfall) = self.parse_memory_leak_warning(function_name, docs) {
-                pitfalls.push(pitfall);
-            }
+            && let Some(pitfall) = self.parse_memory_leak_warning(function_name, docs)
+        {
+            pitfalls.push(pitfall);
+        }
 
         // Pattern 6: Race condition warnings
         if (lower_docs.contains("race") || lower_docs.contains("synchronize"))
-            && let Some(pitfall) = self.parse_race_condition_warning(function_name, docs) {
-                pitfalls.push(pitfall);
-            }
+            && let Some(pitfall) = self.parse_race_condition_warning(function_name, docs)
+        {
+            pitfalls.push(pitfall);
+        }
 
         // Pattern 7: Order dependencies (must call X before Y)
-        if lower_docs.contains("before") && lower_docs.contains("call")
-            && let Some(pitfall) = self.parse_order_dependency(function_name, docs) {
-                pitfalls.push(pitfall);
-            }
+        if lower_docs.contains("before")
+            && lower_docs.contains("call")
+            && let Some(pitfall) = self.parse_order_dependency(function_name, docs)
+        {
+            pitfalls.push(pitfall);
+        }
 
         pitfalls
     }
@@ -267,17 +275,20 @@ impl AntiPatternAnalyzer {
         // Look for issue numbers and associated problems
         // Pattern: "Issue #1234: description"
         for line in issues.lines() {
-            if line.to_lowercase().contains("issue") && line.contains("#")
-                && let Some(pitfall) = self.parse_issue_line(function_name, line, issues) {
-                    pitfalls.push(pitfall);
-                }
+            if line.to_lowercase().contains("issue")
+                && line.contains("#")
+                && let Some(pitfall) = self.parse_issue_line(function_name, line, issues)
+            {
+                pitfalls.push(pitfall);
+            }
         }
 
         // Look for "frequently" or "common" mentions
         if (lower_issues.contains("frequently") || lower_issues.contains("common"))
-            && let Some(pitfall) = self.parse_common_mistake(function_name, issues) {
-                pitfalls.push(pitfall);
-            }
+            && let Some(pitfall) = self.parse_common_mistake(function_name, issues)
+        {
+            pitfalls.push(pitfall);
+        }
 
         pitfalls
     }
@@ -632,11 +643,12 @@ impl AntiPatternAnalyzer {
     fn extract_function_from_text(&self, text: &str) -> String {
         // Try to find backtick-wrapped function name
         if let Some(start) = text.find('`')
-            && let Some(end) = text[start + 1..].find('`') {
-                return text[start + 1..start + 1 + end]
-                    .trim_end_matches("()")
-                    .to_string();
-            }
+            && let Some(end) = text[start + 1..].find('`')
+        {
+            return text[start + 1..start + 1 + end]
+                .trim_end_matches("()")
+                .to_string();
+        }
 
         // Fallback: look for common function-like words
         for word in text.split_whitespace() {
