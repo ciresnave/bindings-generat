@@ -101,6 +101,15 @@ pub fn generate_basic_error() -> String {
     writeln!(code, "}}").unwrap();
     writeln!(code).unwrap();
 
+    // C enum return values are u32 on some platforms (Linux, macOS) and i32 on others (MSVC)
+    writeln!(code, "impl From<u32> for Error {{").unwrap();
+    writeln!(code, "    /// Convert an unsigned status code to an Error (see `From<i32>`)").unwrap();
+    writeln!(code, "    fn from(code: u32) -> Self {{").unwrap();
+    writeln!(code, "        Error::from(code as i32)").unwrap();
+    writeln!(code, "    }}").unwrap();
+    writeln!(code, "}}").unwrap();
+    writeln!(code).unwrap();
+
     // Generate Display implementation
     writeln!(code, "impl std::fmt::Display for Error {{").unwrap();
     writeln!(

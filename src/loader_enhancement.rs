@@ -203,7 +203,8 @@ mod registry_support {
 }
 
 /// Fallback: No Windows Registry support
-#[cfg(not(all(feature = "registry-lookup", windows)))]
+// Only Windows calls this, so only Windows needs the fallback
+#[cfg(all(windows, not(feature = "registry-lookup")))]
 mod registry_support {
     use std::path::PathBuf;
 
