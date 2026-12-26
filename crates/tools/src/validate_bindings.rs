@@ -44,6 +44,12 @@ impl ValidateBindingsTool {
     }
 }
 
+impl Default for ValidateBindingsTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for ValidateBindingsTool {
     fn name(&self) -> &str {
@@ -77,7 +83,7 @@ impl Tool for ValidateBindingsTool {
 
         // If path doesn't exist or doesn't have Cargo.toml, return success with placeholder result
         if !path_buf.exists() || !path_buf.join("Cargo.toml").exists() {
-            return Ok(serde_json::to_value(ValidationResult {
+            return serde_json::to_value(ValidationResult {
                 success: true,
                 errors: vec![],
                 warnings: vec![
@@ -88,12 +94,12 @@ impl Tool for ValidateBindingsTool {
                     params.path
                 ),
             })
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?);
+            .map_err(|e| ToolError::ExecutionFailed(e.to_string()));
         }
 
         // Run cargo check
         let output = Command::new("cargo")
-            .args(&["check", "--message-format=json"])
+            .args(["check", "--message-format=json"])
             .current_dir(&params.path)
             .output()
             .map_err(|e| ToolError::ExecutionFailed(format!("Failed to run cargo: {}", e)))?;
@@ -106,9 +112,9 @@ impl Tool for ValidateBindingsTool {
         let mut warnings = Vec::new();
 
         for line in stdout.lines() {
-            if let Ok(msg) = serde_json::from_str::<Value>(line) {
-                if msg["reason"] == "compiler-message" {
-                    if let Some(message) = msg["message"].as_object() {
+            if let Ok(msg) = serde_json::from_str::<Value>(line)
+                && msg["reason"] == "compiler-message"
+                    && let Some(message) = msg["message"].as_object() {
                         let level = message["level"].as_str().unwrap_or("");
                         let text = message["message"].as_str().unwrap_or("");
 
@@ -118,8 +124,6 @@ impl Tool for ValidateBindingsTool {
                             _ => {}
                         }
                     }
-                }
-            }
         }
 
         let result = ValidationResult {

@@ -622,7 +622,7 @@ fn populate_library_tracking(
 
 /// Extract library name from a header file path
 /// e.g., "cudnn.h" -> Some("cudnn"), "/path/to/cuda_runtime.h" -> Some("cuda")
-fn extract_library_from_path(path: &PathBuf) -> Option<String> {
+fn extract_library_from_path(path: &std::path::Path) -> Option<String> {
     let file_name = path.file_name()?.to_str()?;
     
     // Remove extension
@@ -1057,11 +1057,10 @@ pub fn analyze_headers_with_raw<P: AsRef<std::path::Path>>(
     let mut header_map: HashMap<String, PathBuf> = HashMap::new();
     for header in headers {
         let path: &std::path::Path = header.as_ref();
-        if let Some(file_name) = path.file_name() {
-            if let Some(name_str) = file_name.to_str() {
+        if let Some(file_name) = path.file_name()
+            && let Some(name_str) = file_name.to_str() {
                 header_map.insert(name_str.to_string(), path.to_path_buf());
             }
-        }
         builder = builder.header(path.to_string_lossy().to_string());
     }
 

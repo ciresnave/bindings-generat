@@ -11,6 +11,12 @@ impl GenerateUsageExamplesTool {
     }
 }
 
+impl Default for GenerateUsageExamplesTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for GenerateUsageExamplesTool {
     fn name(&self) -> &str {

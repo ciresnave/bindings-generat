@@ -165,8 +165,8 @@ fn main() -> anyhow::Result<()> {
 
 // Copied from wrapper_info_builder_v2.rs
 fn is_output_parameter_function(func: &c_header_analyzer::FfiFunction) -> bool {
-    if let Some(first_param) = func.params.first() {
-        if first_param.pointer_depth >= 1 {
+    if let Some(first_param) = func.params.first()
+        && first_param.pointer_depth >= 1 {
             let first_is_mut = first_param.pointer_mut.first().copied().unwrap_or(false);
             if first_is_mut {
                 return first_param.ty.contains("Handle")
@@ -175,6 +175,5 @@ fn is_output_parameter_function(func: &c_header_analyzer::FfiFunction) -> bool {
                     || first_param.ty.contains("Event");
             }
         }
-    }
     false
 }

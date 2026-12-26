@@ -67,8 +67,8 @@ pub fn build_wrapper_info(analysis: &AnalysisResult, ffi_functions: &[FfiFunctio
             }
 
             // Detect output parameter that becomes the return value
-            if let Some(first_param) = create_func.params.first() {
-                if first_param.pointer_depth >= 1
+            if let Some(first_param) = create_func.params.first()
+                && first_param.pointer_depth >= 1
                     && first_param.pointer_mut.first().copied().unwrap_or(false)
                 {
                     transformations.push(Transformation::OutputToReturn {
@@ -81,7 +81,6 @@ pub fn build_wrapper_info(analysis: &AnalysisResult, ffi_functions: &[FfiFunctio
                         is_mutable: true,
                     });
                 }
-            }
 
             let method = WrapperMethod {
                 ffi_function: create_func.name.clone(),
@@ -203,8 +202,8 @@ fn find_receiver_and_reason(
     analysis: &AnalysisResult,
 ) -> (Option<String>, CategorizationReason) {
     // Check if first parameter is a handle type
-    if let Some(first_param) = func.params.first() {
-        if first_param.pointer_depth >= 1 {
+    if let Some(first_param) = func.params.first()
+        && first_param.pointer_depth >= 1 {
             let first_is_mut = first_param.pointer_mut.first().copied().unwrap_or(false);
 
             // Non-mutable first pointer might be receiver
@@ -219,7 +218,6 @@ fn find_receiver_and_reason(
                 }
             }
         }
-    }
 
     // No receiver found - standalone function
     let reason = CategorizationReason::Standalone {
@@ -281,8 +279,8 @@ fn detect_function_patterns(func: &FfiFunction, analysis: &AnalysisResult) -> Ve
     }
 
     // Workspace query pattern (functions with "GetSize" or "GetWorkspaceSize")
-    if func.name.contains("GetSize") || func.name.contains("GetWorkspaceSize") {
-        if let Some(size_param) = func
+    if (func.name.contains("GetSize") || func.name.contains("GetWorkspaceSize"))
+        && let Some(size_param) = func
             .params
             .iter()
             .find(|p| p.name.contains("size") || p.name.contains("Size") || p.ty.contains("size_t"))
@@ -292,7 +290,6 @@ fn detect_function_patterns(func: &FfiFunction, analysis: &AnalysisResult) -> Ve
                 follows_by: vec![], // TODO: Track which functions use this size
             });
         }
-    }
 
     // Callback pattern
     if func
@@ -327,8 +324,8 @@ fn detect_function_patterns(func: &FfiFunction, analysis: &AnalysisResult) -> Ve
         .map(|p| p.name.clone())
         .collect();
 
-    if array_params.len() > 1 {
-        if let Some(batch_param) = func.params.iter().find(|p| {
+    if array_params.len() > 1
+        && let Some(batch_param) = func.params.iter().find(|p| {
             p.name.contains("count")
                 || p.name.contains("Count")
                 || p.name.contains("num")
@@ -339,17 +336,15 @@ fn detect_function_patterns(func: &FfiFunction, analysis: &AnalysisResult) -> Ve
                 array_params,
             });
         }
-    }
 
     // Configuration setter pattern (Set* functions)
-    if func.name.starts_with("cudnnSet") || func.name.starts_with("cudaSet") {
-        if let Some(first_param) = func.params.first() {
+    if (func.name.starts_with("cudnnSet") || func.name.starts_with("cudaSet"))
+        && let Some(first_param) = func.params.first() {
             patterns.push(DetectedPattern::ConfigSetter {
                 configures_type: first_param.ty.clone(),
                 parameter_name: first_param.name.clone(),
             });
         }
-    }
 
     // Query/getter pattern (Get* functions)
     if func.name.starts_with("cudnnGet") || func.name.starts_with("cudaGet") {
@@ -360,14 +355,13 @@ fn detect_function_patterns(func: &FfiFunction, analysis: &AnalysisResult) -> Ve
             .map(|p| p.name.clone())
             .collect();
 
-        if !output_params.is_empty() {
-            if let Some(first_param) = func.params.first() {
+        if !output_params.is_empty()
+            && let Some(first_param) = func.params.first() {
                 patterns.push(DetectedPattern::QueryGetter {
                     queries_type: first_param.ty.clone(),
                     output_params,
                 });
             }
-        }
     }
 
     patterns
@@ -616,8 +610,8 @@ fn requires_unsafe(func: &FfiFunction, transformations: &[Transformation]) -> bo
 
 // Re-use helper functions from original builder
 fn is_output_parameter_function(func: &FfiFunction) -> bool {
-    if let Some(first_param) = func.params.first() {
-        if first_param.pointer_depth >= 1 {
+    if let Some(first_param) = func.params.first()
+        && first_param.pointer_depth >= 1 {
             let first_is_mut = first_param.pointer_mut.first().copied().unwrap_or(false);
             if first_is_mut {
                 return first_param.ty.contains("Handle")
@@ -626,7 +620,6 @@ fn is_output_parameter_function(func: &FfiFunction) -> bool {
                     || first_param.ty.contains("Event");
             }
         }
-    }
     false
 }
 

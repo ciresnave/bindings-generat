@@ -243,47 +243,45 @@ impl RuntimeLoaderGenerator {
     fn generate_loader_impl(&self) -> Result<String> {
         let mut impl_code = String::new();
 
-        impl_code.push_str(&format!(
-            "impl RuntimeLoader {{\n\
+        impl_code.push_str("impl RuntimeLoader {\n\
              /// Load the library, downloading if necessary\n\
-             pub fn load() -> Result<Self> {{\n\
+             pub fn load() -> Result<Self> {\n\
              Self::load_with_config(&RuntimeLoadingConfig::default())\n\
-             }}\n\n\
+             }\n\n\
              /// Load with custom configuration\n\
-             pub fn load_with_config(config: &RuntimeLoadingConfig) -> Result<Self> {{\n\
+             pub fn load_with_config(config: &RuntimeLoadingConfig) -> Result<Self> {\n\
              // Try to find library locally first\n\
-             let lib_path = match Self::find_library_local(config) {{\n\
+             let lib_path = match Self::find_library_local(config) {\n\
              Some(path) => path,\n\
-             None => {{\n\
-             if config.offline_mode {{\n\
-             bail!(\"Library '{{}}' not found locally and offline mode is enabled\",\n\
+             None => {\n\
+             if config.offline_mode {\n\
+             bail!(\"Library '{}' not found locally and offline mode is enabled\",\n\
              config.library_name);\n\
-             }}\n\
+             }\n\
              \n\
              // Download and install\n\
              Self::download_and_install(config)?\n\
-             }}\n\
-             }};\n\
+             }\n\
+             };\n\
              \n\
              // Load library\n\
-             let library = unsafe {{\n\
+             let library = unsafe {\n\
              Library::new(&lib_path)\n\
-             .with_context(|| format!(\"Failed to load library from {{}}\", lib_path.display()))?\n\
-             }};\n\
+             .with_context(|| format!(\"Failed to load library from {}\", lib_path.display()))?\n\
+             };\n\
              \n\
              // Verify required symbols\n\
              Self::verify_symbols(&library, &config.required_symbols)?;\n\
              \n\
              // Verify version if specified\n\
-             if let Some(ref expected_ver) = config.expected_version {{\n\
+             if let Some(ref expected_ver) = config.expected_version {\n\
              Self::verify_version(&library, expected_ver)?;\n\
-             }}\n\
+             }\n\
              \n\
-             Ok(Self {{\n\
+             Ok(Self {\n\
              library: Arc::new(library),\n\
-             }})\n\
-             }}\n\n"
-        ));
+             })\n\
+             }\n\n");
 
         // Symbol loading methods
         impl_code.push_str(

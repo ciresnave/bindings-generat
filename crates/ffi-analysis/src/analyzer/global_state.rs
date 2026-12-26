@@ -173,21 +173,19 @@ impl GlobalStateAnalyzer {
             
             // Pattern 1: Look for ` backtick-quoted names  `
             for line in docs.lines() {
-                if let Some(start) = line.find('`') {
-                    if let Some(end) = line[start + 1..].find('`') {
+                if let Some(start) = line.find('`')
+                    && let Some(end) = line[start + 1..].find('`') {
                         let candidate = &line[start + 1..start + 1 + end];
                         // Check if it looks like a variable name (alphanumeric + underscore)
-                        if candidate.chars().all(|c| c.is_alphanumeric() || c == '_') {
-                            if candidate.to_uppercase().starts_with("TLS_")
+                        if candidate.chars().all(|c| c.is_alphanumeric() || c == '_')
+                            && (candidate.to_uppercase().starts_with("TLS_")
                                 || candidate.to_lowercase().starts_with("tls_")
-                                || line[..start].to_lowercase().contains("variable")
+                                || line[..start].to_lowercase().contains("variable"))
                             {
                                 tls_name = Some(candidate.to_string());
                                 break;
                             }
-                        }
                     }
-                }
             }
             
             // Pattern 2: Look for TLS_ or tls_ prefixed identifiers

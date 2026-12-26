@@ -234,7 +234,7 @@ impl Bundler {
         }
 
         // Prepare download destination
-        let download_filename = binary.url.split('/').last().unwrap_or("library.zip");
+        let download_filename = binary.url.split('/').next_back().unwrap_or("library.zip");
         let download_dest = platform_dir.join(download_filename);
 
         // Check for cached file (for offline fallback)

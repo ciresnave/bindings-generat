@@ -10,6 +10,8 @@ fn get_cmd() -> Command {
     let mut cmd = assert_cmd::cargo::cargo_bin_cmd!("bindings-generat");
     // Set a 120 second timeout for full generation tests
     cmd.timeout(Duration::from_secs(120));
+    // These tests are about the CLI, not the LLM: run without Ollama
+    cmd.arg("--no-llm");
     // Disable browser opening in tests to prevent window spam
     cmd.env("NO_BROWSER", "1");
     // Disable orchestration for deterministic tests
@@ -22,6 +24,7 @@ fn get_cmd_quick() -> Command {
     let mut cmd = assert_cmd::cargo::cargo_bin_cmd!("bindings-generat");
     // Set a 30 second timeout for quick tests
     cmd.timeout(Duration::from_secs(30));
+    cmd.arg("--no-llm");
     // Disable browser opening in tests to prevent window spam
     cmd.env("NO_BROWSER", "1");
     // Disable orchestration for deterministic tests
@@ -300,6 +303,7 @@ fn test_cli_cache_dir_option() {
     cmd.env("NO_BROWSER", "1");
     // Disable orchestration for deterministic tests
     cmd.arg("--no-orchestrate");
+    cmd.arg("--no-llm");
 
     cmd.arg(&fixture_path)
         .arg("--output")

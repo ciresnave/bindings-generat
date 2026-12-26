@@ -107,16 +107,13 @@ impl IterativeRefiner {
                 }
 
                 // Generate alternatives if needed
-                if self.config.generate_alternatives && quality_score < 0.5 {
-                    if let Ok(alternative) = self.alternative_gen.generate_alternative(&code).await {
-                        if let Ok((alt_score, _)) = self.validator.validate_code(&alternative).await {
-                            if alt_score > quality_score {
+                if self.config.generate_alternatives && quality_score < 0.5
+                    && let Ok(alternative) = self.alternative_gen.generate_alternative(&code).await
+                        && let Ok((alt_score, _)) = self.validator.validate_code(&alternative).await
+                            && alt_score > quality_score {
                                 debug!("Using alternative with better score: {:.2}", alt_score);
                                 code = alternative;
                             }
-                        }
-                    }
-                }
             }
 
             let result = RefinementResult {

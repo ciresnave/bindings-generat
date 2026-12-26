@@ -77,6 +77,12 @@ impl ExtractConstantsTool {
     }
 }
 
+impl Default for ExtractConstantsTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for ExtractConstantsTool {
     fn name(&self) -> &str {

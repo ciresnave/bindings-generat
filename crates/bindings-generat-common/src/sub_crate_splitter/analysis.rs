@@ -61,6 +61,7 @@ impl DependencyAnalyzer {
         Ok(sccs)
     }
 
+    #[allow(clippy::too_many_arguments)] // recursive DFS threads its whole state
     fn tarjan_dfs(
         &self,
         node: &str,
@@ -141,7 +142,7 @@ impl DependencyAnalyzer {
             total_modules: graph.len(),
             total_dependencies: graph.values().map(|d| d.len()).sum(),
             max_depth,
-            avg_dependencies: if graph.len() > 0 {
+            avg_dependencies: if !graph.is_empty() {
                 graph.values().map(|d| d.len()).sum::<usize>() as f32 / graph.len() as f32
             } else {
                 0.0
@@ -173,6 +174,12 @@ impl DependencyAnalyzer {
     }
 }
 
+impl Default for DependencyAnalyzer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Metrics about the dependency graph
 #[derive(Debug, Clone)]
 pub struct DependencyMetrics {
@@ -189,7 +196,6 @@ mod tests {
     #[test]
     fn test_analyzer_creation() {
         let _analyzer = DependencyAnalyzer::new();
-        assert!(true); // Just verify it constructs
     }
 
     #[test]

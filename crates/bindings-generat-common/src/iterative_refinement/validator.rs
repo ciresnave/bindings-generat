@@ -67,7 +67,7 @@ impl RefinementValidator {
             score -= 0.05;
         }
 
-        score = score.max(0.0).min(1.0);
+        score = score.clamp(0.0, 1.0);
         debug!("Validation score: {:.2}, {} issues", score, issues.len());
 
         Ok((score, issues))
@@ -119,6 +119,12 @@ impl RefinementValidator {
     }
 }
 
+impl Default for RefinementValidator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Code quality metrics
 #[derive(Debug, Clone)]
 pub struct CodeMetrics {
@@ -140,7 +146,6 @@ mod tests {
     #[tokio::test]
     async fn test_validator_creation() {
         let _validator = RefinementValidator::new();
-        assert!(true);
     }
 
     #[tokio::test]

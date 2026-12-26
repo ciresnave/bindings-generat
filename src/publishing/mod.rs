@@ -327,13 +327,11 @@ impl Publisher {
             let entry = entry?;
             let path = entry.path();
             
-            if path.extension().and_then(|s| s.to_str()) == Some("rs") {
-                if let Ok(content) = fs::read_to_string(&path) {
-                    if content.contains("#[cfg(test)]") || content.contains("#[test]") {
+            if path.extension().and_then(|s| s.to_str()) == Some("rs")
+                && let Ok(content) = fs::read_to_string(&path)
+                    && (content.contains("#[cfg(test)]") || content.contains("#[test]")) {
                         return Ok(true);
                     }
-                }
-            }
         }
         
         Ok(false)

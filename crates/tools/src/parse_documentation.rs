@@ -120,6 +120,12 @@ impl ParseDocumentationTool {
     }
 }
 
+impl Default for ParseDocumentationTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for ParseDocumentationTool {
     fn name(&self) -> &str {

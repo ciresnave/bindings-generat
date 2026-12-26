@@ -117,11 +117,10 @@ impl LlmConfig {
         }
         
         // Check for API key
-        if let Ok(key) = std::env::var(&config.api_key_env) {
-            if !key.is_empty() {
+        if let Ok(key) = std::env::var(&config.api_key_env)
+            && !key.is_empty() {
                 config.enabled = true; // Auto-enable if API key is present
             }
-        }
         
         config
     }

@@ -101,6 +101,12 @@ impl ExplainDecisionTool {
     }
 }
 
+impl Default for ExplainDecisionTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for ExplainDecisionTool {
     fn name(&self) -> &str {
@@ -173,7 +179,7 @@ mod tests {
         let result = ExplainDecisionTool::explain_decision("wrapping");
         assert_eq!(result.topic, "wrapping");
         assert!(!result.explanation.is_empty());
-        assert!(result.rationale.len() > 0);
-        assert!(result.alternatives.len() > 0);
+        assert!(!result.rationale.is_empty());
+        assert!(!result.alternatives.is_empty());
     }
 }

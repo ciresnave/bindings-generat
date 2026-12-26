@@ -173,14 +173,13 @@ impl DocumentationFetcher {
         ];
 
         for selector_str in selectors {
-            if let Ok(selector) = Selector::parse(selector_str) {
-                if let Some(element) = document.select(&selector).next() {
+            if let Ok(selector) = Selector::parse(selector_str)
+                && let Some(element) = document.select(&selector).next() {
                     let text = element.text().collect::<Vec<_>>().join(" ");
                     if !text.trim().is_empty() {
                         return self.clean_text(&text);
                     }
                 }
-            }
         }
 
         // Fallback: get all text
@@ -230,8 +229,8 @@ impl DocumentationFetcher {
             for element in document.select(&selector) {
                 if let Some(href) = element.value().attr("href") {
                     // Resolve relative URLs
-                    if let Some(ref base_url) = base {
-                        if let Ok(absolute) = base_url.join(href) {
+                    if let Some(ref base_url) = base
+                        && let Ok(absolute) = base_url.join(href) {
                             let url_str = absolute.to_string();
 
                             // Only include documentation-like URLs
@@ -239,7 +238,6 @@ impl DocumentationFetcher {
                                 links.push(url_str);
                             }
                         }
-                    }
                 }
             }
         }

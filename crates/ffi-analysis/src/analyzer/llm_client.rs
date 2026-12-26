@@ -11,6 +11,7 @@ use tracing::{debug, warn};
 
 /// LLM provider configuration
 #[derive(Debug, Clone)]
+#[derive(Default)]
 pub enum LlmProvider {
     /// Anthropic Claude (recommended)
     Anthropic {
@@ -23,14 +24,10 @@ pub enum LlmProvider {
         model: String, // e.g., "gpt-4-turbo"
     },
     /// Mock provider for testing (returns empty/placeholder responses)
+    #[default]
     Mock,
 }
 
-impl Default for LlmProvider {
-    fn default() -> Self {
-        Self::Mock
-    }
-}
 
 /// LLM client for making API requests
 pub struct LlmClient {

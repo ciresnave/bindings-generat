@@ -151,6 +151,57 @@ pub fn generate_safe_method(
     Some(code)
 }
 
+/// Split an identifier into lowercase word tokens (`num_items`, `numItems` -> ["num", "items"]).
+fn name_tokens(name: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    let mut cur = String::new();
+    for ch in name.chars() {
+        if ch == '_' || !ch.is_alphanumeric() {
+            if !cur.is_empty() {
+                tokens.push(std::mem::take(&mut cur));
+            }
+        } else if ch.is_uppercase() && cur.chars().last().is_some_and(|c| c.is_lowercase()) {
+            tokens.push(std::mem::take(&mut cur));
+            cur.extend(ch.to_lowercase());
+        } else {
+            cur.extend(ch.to_lowercase());
+        }
+    }
+    if !cur.is_empty() {
+        tokens.push(cur);
+    }
+    tokens
+}
+
+/// Find the count parameter that follows the array parameter at `array_param_idx`.
+///
+/// It must come after the array, be a plain integer type and have a name containing a count word
+/// as a whole token (`num`, `n`, `count`, `cnt`, `size`, `len`, `length`), so `numa_node` is not a count.
+/// Returns its index in `func.params`.
+fn find_count_param_idx(func: &FfiFunction, array_param_idx: usize) -> Option<usize> {
+    const COUNT_TYPES: &[&str] = &[
+        "u8", "u16", "u32", "u64", "usize", "i8", "i16", "i32", "i64", "isize", "size_t", "c_int",
+        "c_uint", "c_long", "c_ulong", "c_short", "c_ushort",
+    ];
+    const COUNT_WORDS: &[&str] = &["num", "n", "count", "cnt", "size", "len", "length"];
+    func.params
+        .iter()
+        .skip(array_param_idx + 1)
+        .position(|param| {
+            param.pointer_depth == 0
+                && COUNT_TYPES.contains(&param.ty.as_str())
+                && name_tokens(&param.name)
+                    .iter()
+                    .any(|t| COUNT_WORDS.contains(&t.as_str()))
+        })
+        .map(|pos| pos + array_param_idx + 1) // pos is the offset from the skip point
+}
+
+/// True if the parameter is named like an output parameter (`out`, `out_handle`, `pOut`).
+fn is_output_named(name: &str) -> bool {
+    name_tokens(name).iter().any(|t| t == "out" || t == "output")
+}
+
 /// Generate safe array method wrapper for functions that take array + count parameters
 ///
 /// Array functions are characterized by:
@@ -164,6 +215,9 @@ pub fn generate_safe_method(
 /// 1. When generating methods for a handle, it's the handle type to use for `self`
 /// 2. When first param matches handle_type, generates instance method
 /// 3. Otherwise, looks for any array parameter and generates associated function
+///
+/// A `*mut Handle` first parameter is skipped as a constructor output unless a count parameter
+/// follows and the parameter is not named like an output (`out`, `output`).
 pub fn generate_array_method(
     func: &FfiFunction,
     handle_type: &str,
@@ -197,7 +251,14 @@ pub fn generate_array_method(
         .copied()
         .unwrap_or(false);
 
-    if first_is_handle && first_is_output {
+    // A `*mut Handle` first parameter is a constructor's output parameter only when no count parameter
+    // follows it. With a count parameter after it, it is a mutable array or object pointer.
+    // A parameter named like an output (`out_handle`) stays a constructor output even if an
+    // array and its count follow: the structure alone cannot tell the two apart.
+    let followed_by_count = find_count_param_idx(func, pointer_params[0].0).is_some()
+        && !is_output_named(&pointer_params[0].1.name);
+
+    if first_is_handle && first_is_output && !followed_by_count {
         // Skip output parameter functions - these are constructors
         debug!(
             "Skipping {} - first param is output parameter (mutable pointer to handle)",
@@ -254,19 +315,7 @@ fn generate_array_method_impl(
     // 1. After the array parameter
     // 2. A numeric type (u32, usize, size_t)
     // 3. Have a name suggesting count/size/num
-    let count_param_idx = func
-        .params
-        .iter()
-        .skip(array_param_idx + 1)
-        .position(|param| {
-            param.pointer_depth == 0
-                && (param.ty == "u32" || param.ty == "usize" || param.ty == "size_t")
-                && (param.name.to_lowercase().contains("num")
-                    || param.name.to_lowercase().contains("count")
-                    || param.name.to_lowercase().contains("size")
-                    || param.name.to_lowercase().contains("len"))
-        })
-        .map(|pos| pos + array_param_idx + 1)?; // Adjust: pos is offset from skip point
+    let count_param_idx = find_count_param_idx(func, array_param_idx)?;
 
     let is_mut_array = array_param.pointer_mut.first().copied().unwrap_or(false);
 

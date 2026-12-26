@@ -65,24 +65,28 @@ impl FindBinariesTool {
                 let path = entry.path();
 
                 if path.is_dir() {
-                    if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-                        if !matches!(name, ".git" | "target" | "build" | "node_modules") {
+                    if let Some(name) = path.file_name().and_then(|n| n.to_str())
+                        && !matches!(name, ".git" | "target" | "build" | "node_modules") {
                             binaries.extend(self.search_recursive(&path));
                         }
-                    }
-                } else if let Some(filename) = path.file_name().and_then(|n| n.to_str()) {
-                    if Self::is_library_file(filename) {
+                } else if let Some(filename) = path.file_name().and_then(|n| n.to_str())
+                    && Self::is_library_file(filename) {
                         binaries.push(BinaryInfo {
                             path: path.to_string_lossy().to_string(),
                             filename: filename.to_string(),
                             lib_type: Self::classify_library(filename),
                         });
                     }
-                }
             }
         }
 
         binaries
+    }
+}
+
+impl Default for FindBinariesTool {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

@@ -162,7 +162,7 @@ mod tests {
         let code = generate_async_wrapper(
             "register_callback",
             "ffi_register_callback",
-            &vec!["handle".to_string()],
+            &["handle".to_string()],
             "EventData",
             "callback",
             true,
@@ -181,7 +181,7 @@ mod tests {
             "ffi_device_notify",
             "NotifyResult",
             "High-confidence callback pattern",
-            &vec!["tokio".to_string()],
+            &["tokio".to_string()],
         );
 
         assert!(code.contains("device_notify_async"));

@@ -31,6 +31,12 @@ impl RunTestsTool {
     }
 }
 
+impl Default for RunTestsTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for RunTestsTool {
     fn name(&self) -> &str {

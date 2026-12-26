@@ -51,11 +51,10 @@ impl AnalyzeTestsTool {
                     if !test_types.contains(&"unit".to_string()) {
                         test_types.push("unit".to_string());
                     }
-                } else if test_count > 0 {
-                    if !test_types.contains(&"unit".to_string()) {
+                } else if test_count > 0
+                    && !test_types.contains(&"unit".to_string()) {
                         test_types.push("unit".to_string());
                     }
-                }
             }
         }
 
@@ -77,7 +76,7 @@ impl AnalyzeTestsTool {
             for entry in entries.flatten() {
                 let path = entry.path();
 
-                if path.is_file() && path.extension().map_or(false, |e| e == "rs") {
+                if path.is_file() && path.extension().is_some_and(|e| e == "rs") {
                     let info = self.analyze_file(&path);
                     total_tests += info.test_count;
                     for t in info.test_types {
@@ -100,6 +99,12 @@ impl AnalyzeTestsTool {
             },
             file_count,
         )
+    }
+}
+
+impl Default for AnalyzeTestsTool {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

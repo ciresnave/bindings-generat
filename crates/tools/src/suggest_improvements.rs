@@ -67,11 +67,11 @@ impl SuggestImprovementsTool {
                 }
 
                 // Check for inconsistent naming
-                if line.contains("ffi::") {
-                    if let Some(fn_start) = line.find("ffi::") {
+                if line.contains("ffi::")
+                    && let Some(fn_start) = line.find("ffi::") {
                         let after_ffi = &line[fn_start + 5..];
-                        if after_ffi.starts_with(char::is_lowercase) {
-                            if after_ffi.contains('_') {
+                        if after_ffi.starts_with(char::is_lowercase)
+                            && after_ffi.contains('_') {
                                 suggestions.push(Suggestion {
                                     category: "api".to_string(),
                                     suggestion: "Consider snake_case to camelCase conversion for C functions"
@@ -80,9 +80,7 @@ impl SuggestImprovementsTool {
                                     example: None,
                                 });
                             }
-                        }
                     }
-                }
             }
 
             // Check for unwrap patterns
@@ -110,6 +108,12 @@ impl SuggestImprovementsTool {
         }
 
         suggestions
+    }
+}
+
+impl Default for SuggestImprovementsTool {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -162,7 +166,7 @@ impl Tool for SuggestImprovementsTool {
         let improvement_suggestions = improver
             .improve_code(&code, &[])
             .await
-            .map_err(|e| ToolError::ExecutionFailed(e))?;
+            .map_err(ToolError::ExecutionFailed)?;
 
         // Convert improvement suggestions to our format
         let mut suggestions = vec![];

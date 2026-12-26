@@ -1,7 +1,7 @@
-/// ABI Validation Module
-/// 
-/// This module validates FFI struct layouts and sizes against the actual 
-/// compiled library, catching ABI mismatches before runtime crashes.
+//! ABI Validation Module
+//!
+//! This module validates FFI struct layouts and sizes against the actual
+//! compiled library, catching ABI mismatches before runtime crashes.
 
 use anyhow::Result;
 use std::path::Path;
@@ -68,8 +68,8 @@ pub fn validate_abi(
                 if let Some(actual_meta) = binary_metadata.get(&struct_def.name) {
                     // Check for size/alignment mismatches
                     if actual_meta.size != 0 {  // Only check if we got valid metadata
-                        if let Some(expected_size) = extract_expected_size(&struct_def.name) {
-                            if expected_size != actual_meta.size {
+                        if let Some(expected_size) = extract_expected_size(&struct_def.name)
+                            && expected_size != actual_meta.size {
                                 result.success = false;
                                 result.size_mismatches.push(StructMismatch {
                                     struct_name: struct_def.name.clone(),
@@ -79,7 +79,6 @@ pub fn validate_abi(
                                     actual_alignment: actual_meta.alignment,
                                 });
                             }
-                        }
                     }
                 }
             }
@@ -155,7 +154,7 @@ struct StructDefinition {
 fn extract_struct_name(line: &str) -> Option<String> {
     if let Some(pos) = line.find("pub struct ") {
         let after_struct = &line[pos + 11..];
-        if let Some(end_pos) = after_struct.find(|c: char| c == ' ' || c == '{' || c == ';') {
+        if let Some(end_pos) = after_struct.find([' ', '{', ';']) {
             return Some(after_struct[..end_pos].trim().to_string());
         }
     }
@@ -276,7 +275,7 @@ pub fn parse_ffi_bindings_from_str(bindings_code: &str) -> Result<Vec<String>> {
     for line in bindings_code.lines() {
         if let Some(start_idx) = line.find("pub struct ") {
             let after_struct = &line[start_idx + 11..];
-            if let Some(end_idx) = after_struct.find(|c: char| c == ' ' || c == '{') {
+            if let Some(end_idx) = after_struct.find([' ', '{']) {
                 let struct_name = after_struct[..end_idx].to_string();
                 if !struct_name.is_empty() && struct_name.chars().all(|c| c.is_alphanumeric() || c == '_') {
                     structs.push(struct_name);

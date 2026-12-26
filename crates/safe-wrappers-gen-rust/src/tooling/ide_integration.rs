@@ -202,7 +202,7 @@ impl IdeIntegration {
     /// Add cross-references between related functions
     fn add_cross_references(&mut self) {
         // Iterate through each module and find related functions within it
-        for (_module_name, module_funcs) in &self.modules {
+        for module_funcs in self.modules.values() {
             for func_name in module_funcs {
                 if let Some(metadata) = self.functions.get_mut(func_name) {
                     // Find related functions in the same module

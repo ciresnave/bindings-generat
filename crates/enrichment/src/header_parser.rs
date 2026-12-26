@@ -420,15 +420,14 @@ impl HeaderCommentParser {
         }
 
         // Extract function name (from original line since we want the actual text)
-        let func_name = if let Some(paren_pos) = line_without_comments.find('(') {
+        let func_name = {
+            let paren_pos = line_without_comments.find('(')?;
             let before_paren = &line_without_comments[..paren_pos];
             before_paren
                 .split_whitespace()
                 .last()?
                 .trim_start_matches('*')
                 .to_string()
-        } else {
-            return None;
         };
 
         if func_name.is_empty() || func_name.contains(')') {

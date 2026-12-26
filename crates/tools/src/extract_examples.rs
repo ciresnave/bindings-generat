@@ -90,18 +90,22 @@ impl ExtractExamplesTool {
                 }
 
                 let path = entry.path();
-                if path.is_file() {
-                    if let Some(ext) = path.extension() {
-                        if matches!(ext.to_str(), Some("md" | "txt" | "rst")) {
+                if path.is_file()
+                    && let Some(ext) = path.extension()
+                        && matches!(ext.to_str(), Some("md" | "txt" | "rst")) {
                             all_examples.extend(self.extract_markdown_examples(&path));
                         }
-                    }
-                }
             }
         }
 
         all_examples.truncate(max);
         all_examples
+    }
+}
+
+impl Default for ExtractExamplesTool {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

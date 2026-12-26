@@ -40,7 +40,7 @@ impl ScanRepositoryTool {
         Self
     }
 
-    fn detect_vcs_type(path: &PathBuf) -> Option<String> {
+    fn detect_vcs_type(path: &std::path::Path) -> Option<String> {
         if path.join(".git").exists() {
             Some("git".to_string())
         } else if path.join(".svn").exists() {
@@ -52,7 +52,7 @@ impl ScanRepositoryTool {
         }
     }
 
-    fn scan_directory(path: &PathBuf) -> Option<RepositoryMetadata> {
+    fn scan_directory(path: &std::path::Path) -> Option<RepositoryMetadata> {
         let vcs_type = Self::detect_vcs_type(path)?;
 
         let has_version_file = path.join("version.txt").exists()
@@ -77,6 +77,12 @@ impl ScanRepositoryTool {
             has_autoconf,
             latest_tag: None, // Would be extracted from git/svn
         })
+    }
+}
+
+impl Default for ScanRepositoryTool {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

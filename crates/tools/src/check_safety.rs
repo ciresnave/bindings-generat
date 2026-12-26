@@ -94,13 +94,19 @@ impl CheckSafetyTool {
         if let Ok(entries) = std::fs::read_dir(dir) {
             for entry in entries.flatten() {
                 let path = entry.path();
-                if path.is_file() && path.extension().map_or(false, |e| e == "rs") {
+                if path.is_file() && path.extension().is_some_and(|e| e == "rs") {
                     all_issues.extend(self.check_file(&path));
                 }
             }
         }
 
         all_issues
+    }
+}
+
+impl Default for CheckSafetyTool {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

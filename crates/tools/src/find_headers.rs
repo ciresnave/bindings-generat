@@ -42,12 +42,11 @@ impl FindHeadersTool {
     // Maximum recursion depth - prevents scanning too deeply
     const MAX_DEPTH: usize = 3;
 
-    fn is_header_file(path: &PathBuf) -> bool {
-        if let Some(ext) = path.extension() {
-            if let Some(ext_str) = ext.to_str() {
+    fn is_header_file(path: &std::path::Path) -> bool {
+        if let Some(ext) = path.extension()
+            && let Some(ext_str) = ext.to_str() {
                 return matches!(ext_str, "h" | "hpp" | "hxx" | "h++");
             }
-        }
         false
     }
 
@@ -77,8 +76,8 @@ impl FindHeadersTool {
                     }
                 } else if Self::is_header_file(&path) {
                     // Found a header file
-                    if let Ok(metadata) = std::fs::metadata(&path) {
-                        if let Some(filename) = path.file_name().and_then(|n| n.to_str()) {
+                    if let Ok(metadata) = std::fs::metadata(&path)
+                        && let Some(filename) = path.file_name().and_then(|n| n.to_str()) {
                             found.push(HeaderInfo {
                                 path: path.to_string_lossy().to_string(),
                                 filename: filename.to_string(),
@@ -88,7 +87,6 @@ impl FindHeadersTool {
                                 return true;
                             }
                         }
-                    }
                 }
             }
         }
@@ -114,6 +112,12 @@ impl FindHeadersTool {
         candidates
             .first()
             .map(|h| h.filename.clone())
+    }
+}
+
+impl Default for FindHeadersTool {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -169,17 +173,15 @@ impl Tool for FindHeadersTool {
                         break;
                     }
                     let entry_path = entry.path();
-                    if entry_path.is_file() && Self::is_header_file(&entry_path) {
-                        if let Ok(metadata) = std::fs::metadata(&entry_path) {
-                            if let Some(filename) = entry_path.file_name().and_then(|n| n.to_str()) {
+                    if entry_path.is_file() && Self::is_header_file(&entry_path)
+                        && let Ok(metadata) = std::fs::metadata(&entry_path)
+                            && let Some(filename) = entry_path.file_name().and_then(|n| n.to_str()) {
                                 result.push(HeaderInfo {
                                     path: entry_path.to_string_lossy().to_string(),
                                     filename: filename.to_string(),
                                     size_bytes: metadata.len(),
                                 });
                             }
-                        }
-                    }
                 }
             }
             result

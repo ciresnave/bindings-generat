@@ -181,13 +181,11 @@ impl ConfigurationManager {
             let entry = entry.context("Failed to read directory entry")?;
             let path = entry.path();
 
-            if path.is_file() && path.extension().map_or(false, |ext| ext == CONFIG_FILE_EXTENSION) {
-                if let Ok(content) = fs::read_to_string(&path) {
-                    if let Ok(file_config) = toml::from_str::<LibraryConfigFile>(&content) {
+            if path.is_file() && path.extension().is_some_and(|ext| ext == CONFIG_FILE_EXTENSION)
+                && let Ok(content) = fs::read_to_string(&path)
+                    && let Ok(file_config) = toml::from_str::<LibraryConfigFile>(&content) {
                         configs.push((file_config.library_name, file_config.library_version));
                     }
-                }
-            }
         }
 
         Ok(configs)

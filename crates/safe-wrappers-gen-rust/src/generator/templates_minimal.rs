@@ -489,7 +489,7 @@ fn ffi_dynamic_multi_library(
     writeln!(s).unwrap();
 
     // Create a loader for each library
-    for (prefix, _lib_name) in library_mapping {
+    for prefix in library_mapping.keys() {
         let lib_var = format!("LIB_{}", prefix.to_uppercase());
         writeln!(
             s,
@@ -547,7 +547,7 @@ fn ffi_dynamic_multi_library(
                 "        // Load dependencies first so Windows can resolve DLL imports"
             )
             .unwrap();
-            for (dep_prefix, _) in library_mapping {
+            for dep_prefix in library_mapping.keys() {
                 if dep_prefix != prefix {
                     writeln!(s, "        let _ = get_lib_{}();", dep_prefix).unwrap();
                 }
@@ -555,7 +555,7 @@ fn ffi_dynamic_multi_library(
             writeln!(s).unwrap();
         }
 
-        writeln!(s, "        let path = find_library_path(\"{}\")", &lib_name).unwrap();
+        writeln!(s, "        let path = find_library_path(\"{}\")", lib_name).unwrap();
         writeln!(s, "            .expect(\"Failed to find {}\");", lib_name).unwrap();
         writeln!(
             s,

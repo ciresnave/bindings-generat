@@ -11,7 +11,7 @@ fn make_typespec(
     pointer_mut: Vec<bool>,
 ) -> TypeSpec {
     TypeSpec {
-        parsed_from: format!("{}", full_path),
+        parsed_from: full_path.to_string(),
         base: Some(base.to_string()),
         full_path: Some(full_path.to_string()),
         pointer_depth,

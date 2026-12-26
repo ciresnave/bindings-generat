@@ -163,8 +163,8 @@ impl DownloadManager {
     
     /// Attempt offline fallback using cached file
     fn try_offline_fallback(&self) -> Result<DownloadResult> {
-        if let Some(ref cached) = self.config.cached_file {
-            if cached.exists() {
+        if let Some(ref cached) = self.config.cached_file
+            && cached.exists() {
                 info!("Using cached file (offline mode): {}", cached.display());
                 
                 // Verify cached file checksum if provided
@@ -191,7 +191,6 @@ impl DownloadManager {
                     size_bytes: size,
                 });
             }
-        }
         
         bail!("No cached file available for offline fallback")
     }

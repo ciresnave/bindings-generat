@@ -77,6 +77,12 @@ impl GenerateModuleStructureTool {
     }
 }
 
+impl Default for GenerateModuleStructureTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for GenerateModuleStructureTool {
     fn name(&self) -> &str {

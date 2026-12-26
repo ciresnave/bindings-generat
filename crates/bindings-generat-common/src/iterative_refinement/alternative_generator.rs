@@ -102,6 +102,12 @@ impl AlternativeGenerator {
     }
 }
 
+impl Default for AlternativeGenerator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[derive(Debug)]
 enum CodeApproach {
     ProcedureOriented,
@@ -118,7 +124,6 @@ mod tests {
     #[test]
     fn test_generator_creation() {
         let _generator = AlternativeGenerator::new();
-        assert!(true);
     }
 
     #[tokio::test]

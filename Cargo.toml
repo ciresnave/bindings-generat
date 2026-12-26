@@ -117,7 +117,7 @@ path = "examples/header_lookup_example/src/main.rs"
     license       = "MIT OR Apache-2.0"
     name          = "bindings-generat"
     repository    = "https://github.com/ciresnave/bindings-generat"
-    version       = "0.1.0"
+    version       = "0.1.1"
 
 [dependencies]
     # Workspace crates
@@ -184,15 +184,17 @@ path = "examples/header_lookup_example/src/main.rs"
     # Dashboard & loader enhancements
     open = { workspace = true }
     
-    # Optional: Windows Registry support (for improved library discovery)
-    winreg = { version = "0.55", optional = true }
     pkg-config = { version = "0.3", optional = true }
 
 [features]
 default = []
-registry-lookup = ["winreg"]
+registry-lookup = ["dep:winreg"]
 pkg-config-search = ["pkg-config"]
 all-loaders = ["registry-lookup", "pkg-config-search"]
+
+# Windows Registry support (for improved library discovery); the crate only builds on Windows
+[target.'cfg(windows)'.dependencies]
+winreg = { version = "0.55", optional = true }
 
 [dev-dependencies]
     assert_cmd = { workspace = true }

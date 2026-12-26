@@ -11,6 +11,12 @@ impl GenerateSafeWrapperSkeletonTool {
     }
 }
 
+impl Default for GenerateSafeWrapperSkeletonTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for GenerateSafeWrapperSkeletonTool {
     fn name(&self) -> &str {
@@ -70,11 +76,11 @@ impl Tool for GenerateSafeWrapperSkeletonTool {
             .unwrap_or_else(|| vec!["error", "types", "functions"]);
 
         let mut cargo_toml = String::new();
-        cargo_toml.push_str(&format!("[package]\n"));
+        cargo_toml.push_str("[package]\n");
         cargo_toml.push_str(&format!("name = \"{}\"\n", wrapper_name));
-        cargo_toml.push_str(&format!("version = \"0.1.0\"\n"));
-        cargo_toml.push_str(&format!("edition = \"2021\"\n\n"));
-        cargo_toml.push_str(&format!("[dependencies]\n"));
+        cargo_toml.push_str("version = \"0.1.0\"\n");
+        cargo_toml.push_str("edition = \"2021\"\n\n");
+        cargo_toml.push_str("[dependencies]\n");
         cargo_toml.push_str(&format!("{} = {{ path = \"../{}\" }}\n", 
             sys_crate_name.replace('-', "_"), sys_crate_name));
 

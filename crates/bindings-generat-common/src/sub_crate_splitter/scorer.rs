@@ -25,7 +25,7 @@ impl SubcrateScorer {
 
         // Create candidates from SCCs
         for scc in sccs {
-            if scc.len() >= 1 {
+            if !scc.is_empty() {
                 let score = self.calculate_cohesion_score(scc, graph);
                 let proposal = SubcrateProposal {
                     name: format!("subcrate_{}", candidates.len()),
@@ -45,7 +45,7 @@ impl SubcrateScorer {
         // Add candidates from greedy clustering
         let clusters = self.greedy_cluster_modules(graph);
         for cluster in clusters {
-            if cluster.len() >= 1 {
+            if !cluster.is_empty() {
                 let cluster_vec: Vec<String> = cluster.iter().cloned().collect();
                 let score = self.calculate_coupling_score(&cluster_vec, graph);
                 let proposal = SubcrateProposal {
@@ -147,7 +147,7 @@ impl SubcrateScorer {
         let mut clusters = Vec::new();
         let mut assigned = HashSet::new();
 
-        for (start_module, _) in graph {
+        for start_module in graph.keys() {
             if assigned.contains(start_module) {
                 continue;
             }
@@ -157,7 +157,7 @@ impl SubcrateScorer {
             assigned.insert(start_module.clone());
 
             // Greedily add similar modules
-            for (other, _) in graph {
+            for other in graph.keys() {
                 if assigned.contains(other) {
                     continue;
                 }
@@ -201,6 +201,12 @@ impl SubcrateScorer {
     }
 }
 
+impl Default for SubcrateScorer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -208,7 +214,6 @@ mod tests {
     #[test]
     fn test_scorer_creation() {
         let _scorer = SubcrateScorer::new();
-        assert!(true);
     }
 
     #[test]

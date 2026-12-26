@@ -41,11 +41,10 @@ impl AnalyzeDependenciesTool {
         if let Ok(entries) = std::fs::read_dir(path) {
             for entry in entries.flatten() {
                 let path = entry.path();
-                if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("pc") {
-                    if let Some(name) = path.file_name().and_then(|s| s.to_str()) {
+                if path.is_file() && path.extension().and_then(|s| s.to_str()) == Some("pc")
+                    && let Some(name) = path.file_name().and_then(|s| s.to_str()) {
                         files.push(name.to_string());
                     }
-                }
             }
         }
         files
@@ -67,11 +66,11 @@ impl AnalyzeDependenciesTool {
 
     fn analyze_pkg_config(&self, pc_file: &str) -> Vec<Dependency> {
         let output = Command::new("pkg-config")
-            .args(&["--print-requires", pc_file])
+            .args(["--print-requires", pc_file])
             .output();
 
-        if let Ok(output) = output {
-            if output.status.success() {
+        if let Ok(output) = output
+            && output.status.success() {
                 let stdout = String::from_utf8_lossy(&output.stdout);
                 return stdout
                     .lines()
@@ -86,8 +85,13 @@ impl AnalyzeDependenciesTool {
                     })
                     .collect();
             }
-        }
         Vec::new()
+    }
+}
+
+impl Default for AnalyzeDependenciesTool {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

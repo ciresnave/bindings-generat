@@ -11,6 +11,12 @@ impl AnalyzeSysApiTool {
     }
 }
 
+impl Default for AnalyzeSysApiTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for AnalyzeSysApiTool {
     fn name(&self) -> &str {

@@ -65,6 +65,12 @@ name = "{}"
     }
 }
 
+impl Default for GenerateCargoTomlTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for GenerateCargoTomlTool {
     fn name(&self) -> &str {

@@ -83,25 +83,29 @@ impl SearchExamplesTool {
 
                 if path.is_dir() {
                     // Skip common unneeded directories
-                    if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-                        if matches!(name, ".git" | "target" | "build" | "node_modules") {
+                    if let Some(name) = path.file_name().and_then(|n| n.to_str())
+                        && matches!(name, ".git" | "target" | "build" | "node_modules") {
                             continue;
                         }
-                    }
                     examples.extend(self.search_recursive(&path, max_results - examples.len()));
-                } else if let Some(filename) = path.file_name().and_then(|n| n.to_str()) {
-                    if let Some(category) = Self::categorize(filename) {
+                } else if let Some(filename) = path.file_name().and_then(|n| n.to_str())
+                    && let Some(category) = Self::categorize(filename) {
                         examples.push(Example {
                             path: path.to_string_lossy().to_string(),
                             filename: filename.to_string(),
                             category,
                         });
                     }
-                }
             }
         }
 
         examples
+    }
+}
+
+impl Default for SearchExamplesTool {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

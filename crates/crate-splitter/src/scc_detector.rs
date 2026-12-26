@@ -56,7 +56,7 @@ impl<'a> SccDetector<'a> {
         }
         
         // Sort by size (largest first)
-        components.sort_by(|a, b| b.total_lines.cmp(&a.total_lines));
+        components.sort_by_key(|b| std::cmp::Reverse(b.total_lines));
         
         Ok(components)
     }

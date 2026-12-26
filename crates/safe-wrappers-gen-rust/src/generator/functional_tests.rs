@@ -837,15 +837,14 @@ fn generate_property_test(code: &mut String, func: &FfiFunction) {
 /// Check if a function is an output parameter function (won't have a wrapper)
 fn is_output_parameter_function(func: &FfiFunction) -> bool {
     // Functions with first parameter as mutable pointer to handle type are constructors
-    if let Some(first_param) = func.params.first() {
-        if first_param.pointer_depth >= 1 {
+    if let Some(first_param) = func.params.first()
+        && first_param.pointer_depth >= 1 {
             let first_is_mut = first_param.pointer_mut.first().copied().unwrap_or(false);
             // Mutable pointers as first param typically indicate output parameters
             if first_is_mut && first_param.ty.contains("Handle") {
                 return true;
             }
         }
-    }
     false
 }
 
@@ -1019,7 +1018,7 @@ fn generate_static_function_tests_fragments(
     > = std::collections::HashMap::new();
     for func in static_funcs {
         let prefix = extract_library_prefix(func);
-        by_library.entry(prefix).or_insert_with(Vec::new).push(func);
+        by_library.entry(prefix).or_default().push(func);
     }
 
     // Generate a module for each library
@@ -1040,8 +1039,7 @@ fn generate_static_function_tests_fragments(
             }
             writeln!(
                 code,
-                "        // TODO: Call {}::{}() with test parameters",
-                "crate_name", func.wrapper_name
+                "        // TODO: Call crate_name::{}() with test parameters", func.wrapper_name
             )
             .unwrap();
             writeln!(code, "    }}\n").unwrap();
@@ -1076,7 +1074,7 @@ fn generate_constructor_tests_fragments(
     > = std::collections::HashMap::new();
     for ctor in &constructors {
         let prefix = extract_library_prefix(ctor);
-        by_library.entry(prefix).or_insert_with(Vec::new).push(ctor);
+        by_library.entry(prefix).or_default().push(ctor);
     }
 
     // Generate a module for each library

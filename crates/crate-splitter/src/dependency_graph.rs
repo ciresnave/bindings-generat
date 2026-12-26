@@ -55,7 +55,7 @@ impl DependencyGraph {
         // Walk directory and parse all .rs files
         for entry in walkdir::WalkDir::new(dir.as_ref()) {
             let entry = entry?;
-            if entry.file_type().is_file() && entry.path().extension().map_or(false, |e| e == "rs")
+            if entry.file_type().is_file() && entry.path().extension().is_some_and(|e| e == "rs")
             {
                 graph.add_module_from_file(entry.path())?;
             }

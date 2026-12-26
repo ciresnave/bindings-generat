@@ -12,18 +12,10 @@ use std::path::{Path, PathBuf};
 use tracing::{debug, info, warn};
 use walkdir::WalkDir;
 
-impl Default for UsagePatterns {
-    fn default() -> Self {
-        Self {
-            sequences: Vec::new(),
-            examples: HashMap::new(),
-            best_practices: Vec::new(),
-        }
-    }
-}
 
 /// Extracted usage patterns
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Default)]
 pub struct UsagePatterns {
     /// Common API sequences
     pub sequences: Vec<PatternSequence>,
@@ -212,14 +204,13 @@ impl ExampleAnalyzer {
 
         for entry in WalkDir::new(test_path).into_iter().filter_map(Result::ok) {
             let path = entry.path();
-            if path.is_file() {
-                if let Some(ext) = path.extension() {
+            if path.is_file()
+                && let Some(ext) = path.extension() {
                     let ext_str = format!(".{}", ext.to_string_lossy());
                     if test_extensions.contains(&ext_str.as_str()) {
                         files.push(path.to_path_buf());
                     }
                 }
-            }
         }
 
         files
@@ -295,14 +286,13 @@ impl ExampleAnalyzer {
 
         for (line_num, line) in lines.iter().enumerate() {
             for pattern in &comment_patterns {
-                if let Some(captures) = pattern.captures(line) {
-                    if let Some(comment) = captures.get(1) {
+                if let Some(captures) = pattern.captures(line)
+                    && let Some(comment) = captures.get(1) {
                         let comment_text = comment.as_str().trim();
                         if !comment_text.is_empty() {
                             docs.push((line_num, comment_text.to_string()));
                         }
                     }
-                }
             }
         }
 
@@ -327,11 +317,10 @@ impl ExampleAnalyzer {
         ];
 
         for pattern_str in &patterns {
-            if let Ok(pattern) = Regex::new(pattern_str) {
-                if pattern.is_match(line) {
+            if let Ok(pattern) = Regex::new(pattern_str)
+                && pattern.is_match(line) {
                     return true;
                 }
-            }
         }
 
         false
@@ -399,7 +388,7 @@ impl ExampleAnalyzer {
         // Sort by frequency (most common first)
         patterns
             .sequences
-            .sort_by(|a, b| b.frequency.cmp(&a.frequency));
+            .sort_by_key(|b| std::cmp::Reverse(b.frequency));
     }
 
     /// Extract best practices from FFI

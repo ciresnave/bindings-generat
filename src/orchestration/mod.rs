@@ -16,7 +16,6 @@ use serde_json::{Value, json};
 // Import from the workspace crate
 use crate::dashboard::GenerationPhase;
 use crate::dashboard_integration::DashboardIntegration;
-use std::collections::HashSet;
 pub use tools::{Tool, ToolRegistry};
 use tracing::{info, warn};
 
@@ -151,13 +150,11 @@ impl McpOrchestrator {
         );
 
         // Define phases in sequence: Discovery -> Gen-Sys -> Val-Sys -> Gen-Safe -> Val-Safe
-        let phases = vec![
-            PhaseGoals::discovery(),
+        let phases = [PhaseGoals::discovery(),
             PhaseGoals::generation_sys(),
             PhaseGoals::validation_sys(),
             PhaseGoals::generation_safe(),
-            PhaseGoals::validation_safe(),
-        ];
+            PhaseGoals::validation_safe()];
 
         let mut current_phase_idx = 0;
         let current_phase = &phases[current_phase_idx];
@@ -683,14 +680,13 @@ impl McpOrchestrator {
                 // Find the latest CUDA version
                 if let Ok(entries) = std::fs::read_dir(base) {
                     for entry in entries.flatten() {
-                        if let Ok(metadata) = entry.metadata() {
-                            if metadata.is_dir() {
+                        if let Ok(metadata) = entry.metadata()
+                            && metadata.is_dir() {
                                 let include_path = entry.path().join("include");
                                 if include_path.exists() {
                                     return Some(include_path);
                                 }
                             }
-                        }
                     }
                 }
             }
@@ -748,10 +744,6 @@ Do not skip tools or try to use tools from other phases.",
         )
     }
 
-    /// Legacy generate_system_prompt for backward compatibility
-    fn generate_system_prompt(&self) -> String {
-        self.generate_system_prompt_with_phase(&PhaseGoals::discovery())
-    }
 
     /// Call LLM with conversation history
     async fn call_llm(&self, conversation: &[Value]) -> Result<String> {
@@ -793,6 +785,7 @@ Do not skip tools or try to use tools from other phases.",
 #[derive(Debug, Clone)]
 enum Decision {
     CallTool { name: String, parameters: Value },
+    #[allow(dead_code)] // the summary is parsed from the LLM output but not yet displayed
     Complete { summary: String },
     NeedClarification { question: String },
 }
@@ -901,9 +894,7 @@ impl McpOrchestrator {
 
         // If no tool found and not complete, ask for clarification
         Ok(Decision::NeedClarification {
-            question: format!(
-                "I couldn't identify which tool to use from your response. Could you mention one of the available tools?"
-            ),
+            question: "I couldn't identify which tool to use from your response. Could you mention one of the available tools?".to_string(),
         })
     }
 
@@ -964,8 +955,7 @@ impl McpOrchestrator {
                     .rev()
                     .find(|t| t.tool_name == "parse_headers" && t.success)
                     .and_then(|t| t.result.get("functions"))
-                    .and_then(|f| f.as_array())
-                    .map(|arr| arr.clone())
+                    .and_then(|f| f.as_array()).cloned()
                     .unwrap_or_else(Vec::new);
 
                 Ok(json!({
@@ -1141,8 +1131,8 @@ mod tests {
     fn test_system_prompt_generation() {
         let orchestrator = McpOrchestrator::new("llama3.2:1b".to_string(), None, 5).unwrap();
 
-        let prompt = orchestrator.generate_system_prompt();
+        let prompt = orchestrator.generate_system_prompt_with_phase(&PhaseGoals::discovery());
         // The prompt should mention key discovery tools
-        assert!(prompt.contains("search_symbols") || prompt.contains("parse") || prompt.len() > 0);
+        assert!(prompt.contains("search_symbols") || prompt.contains("parse") || !prompt.is_empty());
     }
 }

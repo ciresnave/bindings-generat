@@ -109,6 +109,12 @@ fn test_{}_edge_cases() {{
     }
 }
 
+impl Default for SuggestTestsTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for SuggestTestsTool {
     fn name(&self) -> &str {

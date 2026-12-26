@@ -93,7 +93,9 @@ fn test_detects_lifecycle_pair_for_typedef_handle() {
         constants: vec![],
         type_aliases,
         opaque_types: vec![],
-        dependencies: vec![],`n        libraries: vec![],        libraries: vec![],    };
+        dependencies: vec![],
+        libraries: vec![],
+    };
 
     let patterns = detect_raii_patterns(&ffi_info);
 
@@ -165,7 +167,8 @@ fn test_detects_multiple_lifecycle_pairs() {
         constants: vec![],
         type_aliases,
         opaque_types: vec![],
-        dependencies: vec![],`n        libraries: vec![],
+        dependencies: vec![],
+        libraries: vec![],
     };
 
     let patterns = detect_raii_patterns(&ffi_info);
@@ -231,7 +234,8 @@ fn test_output_param_with_additional_params() {
         constants: vec![],
         type_aliases,
         opaque_types: vec![],
-        dependencies: vec![],`n        libraries: vec![],
+        dependencies: vec![],
+        libraries: vec![],
     };
 
     let patterns = detect_raii_patterns(&ffi_info);
@@ -275,7 +279,8 @@ fn test_does_not_detect_const_output_param() {
         constants: vec![],
         type_aliases,
         opaque_types: vec![],
-        dependencies: vec![],`n        libraries: vec![],
+        dependencies: vec![],
+        libraries: vec![],
     };
 
     let patterns = detect_raii_patterns(&ffi_info);

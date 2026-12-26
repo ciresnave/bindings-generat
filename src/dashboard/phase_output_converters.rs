@@ -231,7 +231,7 @@ impl PromptHistoryConverter {
         for prompt in prompts {
             grouped
                 .entry(prompt.phase)
-                .or_insert_with(Vec::new)
+                .or_default()
                 .push(prompt);
         }
 

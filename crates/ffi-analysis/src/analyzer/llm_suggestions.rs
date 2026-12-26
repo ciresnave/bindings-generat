@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 /// Complete set of LLM suggestions for a function/method
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Default)]
 pub struct LlmSuggestions {
     /// Function name this applies to
     pub function_name: String,
@@ -183,20 +184,6 @@ pub struct ParameterImprovement {
     pub reasoning: String,
 }
 
-impl Default for LlmSuggestions {
-    fn default() -> Self {
-        Self {
-            function_name: String::new(),
-            naming_improvements: Vec::new(),
-            async_recommendation: None,
-            memory_pool_suggestion: None,
-            safety_checks: Vec::new(),
-            enhanced_docs: String::new(),
-            examples: Vec::new(),
-            parameter_improvements: Vec::new(),
-        }
-    }
-}
 
 impl LlmSuggestions {
     /// Create empty suggestions for a function

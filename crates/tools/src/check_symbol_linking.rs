@@ -11,6 +11,12 @@ impl CheckSymbolLinkingTool {
     }
 }
 
+impl Default for CheckSymbolLinkingTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for CheckSymbolLinkingTool {
     fn name(&self) -> &str {

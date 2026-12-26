@@ -12,6 +12,12 @@ impl SplitCratesTool {
     }
 }
 
+impl Default for SplitCratesTool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl Tool for SplitCratesTool {
     fn name(&self) -> &str {
@@ -117,8 +123,7 @@ mod tests {
         assert_eq!(tool.name(), "split_crates");
         assert!(!tool.description().is_empty());
     }
-}
-mod tests {
+
     #[test]
     fn test_tool_metadata() {
         let tool = SplitCratesTool::new();

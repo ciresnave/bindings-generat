@@ -228,8 +228,8 @@ impl BindingsGenerator {
             output_lines.push(format!("📄 Headers: {} file(s) found", headers.len()));
             
             // Add enrichment info if available
-            if let Some(ref files) = self.library_files {
-                if !files.documentation.is_empty() || !files.examples.is_empty() || !files.tests.is_empty() {
+            if let Some(ref files) = self.library_files
+                && (!files.documentation.is_empty() || !files.examples.is_empty() || !files.tests.is_empty()) {
                     output_lines.push(format!(
                         "📚 Enrichment: {} docs, {} examples, {} tests",
                         files.documentation.len(),
@@ -237,7 +237,6 @@ impl BindingsGenerator {
                         files.tests.len()
                     ));
                 }
-            }
             
             // Add dependency info
             let include_count = self.config.include_dirs.len();
@@ -314,7 +313,7 @@ impl BindingsGenerator {
             let mut output_lines = vec![];
             output_lines.push(format!("🔧 Generated FFI bindings for {}", lib_name));
             output_lines.push(String::new());
-            output_lines.push(format!("📊 Statistics:"));
+            output_lines.push("📊 Statistics:".to_string());
             output_lines.push(format!("  • Functions: {}", function_count));
             output_lines.push(format!("  • Types: {}", type_count));
             output_lines.push(String::new());
@@ -364,7 +363,7 @@ impl BindingsGenerator {
             let mut output_lines = vec![];
             output_lines.push("🔍 Pattern Analysis Complete".to_string());
             output_lines.push(String::new());
-            output_lines.push(format!("📦 RAII Patterns Detected:"));
+            output_lines.push("📦 RAII Patterns Detected:".to_string());
             output_lines.push(format!("  • Handle types: {}", handle_count));
             output_lines.push(format!("  • Lifecycle pairs: {}", lifecycle_count));
             
@@ -1136,6 +1135,11 @@ impl BindingsGenerator {
     fn phase_llm_enhancement(&mut self) -> Result<()> {
         let _span = info_span!("Phase 5: Enhancing with LLM").entered();
 
+        if self.config.no_llm {
+            info!("--no-llm set, skipping LLM enhancement");
+            return Ok(());
+        }
+
         // Check if Ollama is available
         if !llm::is_ollama_available() {
             info!("⚠ Ollama not detected, skipping LLM enhancement");
@@ -1621,6 +1625,10 @@ impl BindingsGenerator {
     }
 
     fn phase_ollama_setup(&mut self) -> Result<()> {
+        if self.config.no_llm {
+            info!("--no-llm set, skipping Ollama setup");
+            return Ok(());
+        }
         info!("Checking Ollama availability");
 
         // Check if Ollama is already installed
@@ -1654,10 +1662,10 @@ impl BindingsGenerator {
             }
             Err(e) => {
                 // User chose to skip LLM features - this is now an error since LLM is required
-                return Err(anyhow::anyhow!(
+                Err(anyhow::anyhow!(
                     "Ollama is required for bindings-generat. Please install Ollama from https://ollama.ai or run with --help for installation options. Error: {}",
                     e
-                ));
+                ))
             }
         }
     }
@@ -1666,8 +1674,8 @@ impl BindingsGenerator {
         info!("🔍 Diagnosing build errors with LLM...");
 
         // Check if Ollama is available
-        if !llm::OllamaInstaller::is_available() {
-            info!("Ollama not available, skipping error diagnosis");
+        if self.config.no_llm || !llm::OllamaInstaller::is_available() {
+            info!("LLM disabled or Ollama not available, skipping error diagnosis");
             return Ok(());
         }
 

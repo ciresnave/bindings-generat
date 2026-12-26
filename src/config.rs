@@ -32,6 +32,10 @@ pub struct GeneratorConfig {
     /// LLM model name (for Ollama) - Required for all generation
     pub llm_model: String,
 
+    /// Skip every LLM phase (no Ollama setup, no enhancement); output is deterministic
+    #[serde(default)]
+    pub no_llm: bool,
+
     /// Whether to ask questions interactively
     pub interactive: bool,
 
@@ -162,6 +166,7 @@ impl GeneratorConfig {
             link_libs: cli.link_libs.clone(),
             lib_paths: cli.lib_paths.clone(),
             llm_model: cli.model.clone(),
+            no_llm: cli.no_llm,
             interactive: cli.interactive || (!cli.non_interactive),
             style,
             cache_dir,
@@ -209,6 +214,7 @@ impl Default for GeneratorConfig {
             link_libs: Vec::new(),
             lib_paths: Vec::new(),
             llm_model: "llama3.2:1b".to_string(),
+            no_llm: false,
             interactive: false,
             style: CodeStyle::default(),
             cache_dir: PathBuf::from(".cache"),
