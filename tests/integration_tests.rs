@@ -303,6 +303,7 @@ fn test_cli_cache_dir_option() {
     cmd.env("NO_BROWSER", "1");
     // Disable orchestration for deterministic tests
     cmd.arg("--no-orchestrate");
+    cmd.arg("--no-llm");
 
     cmd.arg(&fixture_path)
         .arg("--output")

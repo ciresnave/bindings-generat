@@ -168,7 +168,7 @@ fn search_system_path(lib_name: &str) -> Option<PathBuf> {
 }
 
 /// Windows Registry support for improved library discovery
-#[cfg(feature = "registry-lookup")]
+#[cfg(all(feature = "registry-lookup", windows))]
 mod registry_support {
     // use std::path::Path; // Unused
     use std::path::PathBuf;
@@ -203,7 +203,7 @@ mod registry_support {
 }
 
 /// Fallback: No Windows Registry support
-#[cfg(not(feature = "registry-lookup"))]
+#[cfg(not(all(feature = "registry-lookup", windows)))]
 mod registry_support {
     use std::path::PathBuf;
 
