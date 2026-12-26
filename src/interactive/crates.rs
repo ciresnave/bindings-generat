@@ -2,7 +2,7 @@
 
 use crate::discovery::crates_io::RustCrateInfo;
 use anyhow::Result;
-use dialoguer::{theme::ColorfulTheme, Confirm, Select};
+use dialoguer::{Confirm, Select, theme::ColorfulTheme};
 
 /// Present found crates to the user and let them choose one.
 ///
@@ -72,7 +72,10 @@ pub fn prompt_select_existing_crate(
 
 /// Display instructions for adding the selected crate to Cargo.toml.
 pub fn show_cargo_instructions(crate_info: &RustCrateInfo) {
-    println!("\n✨ To use {} in your project, add to your Cargo.toml:", crate_info.name);
+    println!(
+        "\n✨ To use {} in your project, add to your Cargo.toml:",
+        crate_info.name
+    );
     println!();
     println!("[dependencies]");
     println!("{} = \"{}\"", crate_info.name, crate_info.latest_version);

@@ -304,7 +304,7 @@ mod tests {
     fn test_search_crates_io_integration() {
         let results = search_crates_io("openssl")
             .expect("Failed to search crates.io for 'openssl' - check network connection and API availability");
-        
+
         assert!(
             !results.is_empty(),
             "search_crates_io returned empty results for 'openssl'. \
@@ -315,11 +315,9 @@ mod tests {
              \
              Check your internet connection and crates.io status, then re-run the test."
         );
-        
+
         // Should find openssl-sys or similar
-        let has_openssl_crate = results
-            .iter()
-            .any(|c| c.name.contains("openssl"));
+        let has_openssl_crate = results.iter().any(|c| c.name.contains("openssl"));
         assert!(
             has_openssl_crate,
             "Expected at least one crate matching 'openssl' in results. Got: {:?}",

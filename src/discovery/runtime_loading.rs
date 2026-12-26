@@ -76,7 +76,10 @@ impl RuntimeLoaderGenerator {
 
         // Configuration struct - must be included in generated code
         let version_init = if let Some(ref ver) = self.config.expected_version {
-            format!("            expected_version: Some(\"{}\".to_string()),\n", ver)
+            format!(
+                "            expected_version: Some(\"{}\".to_string()),\n",
+                ver
+            )
         } else {
             "            expected_version: None,\n".to_string()
         };
@@ -110,8 +113,7 @@ impl RuntimeLoaderGenerator {
              }}\n\
              }}\n\
              }}\n\n",
-            self.config.library_name,
-            version_init
+            self.config.library_name, version_init
         ));
 
         // Add discovery module reference
@@ -243,7 +245,8 @@ impl RuntimeLoaderGenerator {
     fn generate_loader_impl(&self) -> Result<String> {
         let mut impl_code = String::new();
 
-        impl_code.push_str("impl RuntimeLoader {\n\
+        impl_code.push_str(
+            "impl RuntimeLoader {\n\
              /// Load the library, downloading if necessary\n\
              pub fn load() -> Result<Self> {\n\
              Self::load_with_config(&RuntimeLoadingConfig::default())\n\
@@ -281,7 +284,8 @@ impl RuntimeLoaderGenerator {
              Ok(Self {\n\
              library: Arc::new(library),\n\
              })\n\
-             }\n\n");
+             }\n\n",
+        );
 
         // Symbol loading methods
         impl_code.push_str(

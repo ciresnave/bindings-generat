@@ -56,10 +56,12 @@ pub fn parse_build_errors(build_output: &str) -> Vec<BuildError> {
             }
         }
         // Missing header
-        else if line.contains("fatal error:") && line.contains(".h")
-            && let Some(error) = parse_missing_header(line) {
-                errors.push(error);
-            }
+        else if line.contains("fatal error:")
+            && line.contains(".h")
+            && let Some(error) = parse_missing_header(line)
+        {
+            errors.push(error);
+        }
     }
 
     info!("Parsed {} build errors", errors.len());
@@ -76,20 +78,23 @@ fn demangle_symbol(mangled: &str) -> String {
 
     // Look for recognizable patterns
     if let Some(pos) = cleaned.find("E")
-        && let Some(name_part) = cleaned.get(0..pos) {
-            // Try to extract just the function name
-            if let Some(digit_pos) = name_part.find(char::is_numeric)
-                && let Some(after_digits) = name_part.get(digit_pos..) {
-                    // Extract length-prefixed name
-                    if let Some(len_str) = after_digits.split(|c: char| !c.is_numeric()).next()
-                        && let Ok(len) = len_str.parse::<usize>() {
-                            let start = digit_pos + len_str.len();
-                            if let Some(func_name) = after_digits.get(start..start + len) {
-                                return func_name.to_string();
-                            }
-                        }
+        && let Some(name_part) = cleaned.get(0..pos)
+    {
+        // Try to extract just the function name
+        if let Some(digit_pos) = name_part.find(char::is_numeric)
+            && let Some(after_digits) = name_part.get(digit_pos..)
+        {
+            // Extract length-prefixed name
+            if let Some(len_str) = after_digits.split(|c: char| !c.is_numeric()).next()
+                && let Ok(len) = len_str.parse::<usize>()
+            {
+                let start = digit_pos + len_str.len();
+                if let Some(func_name) = after_digits.get(start..start + len) {
+                    return func_name.to_string();
                 }
+            }
         }
+    }
 
     // If demangling fails, return original
     mangled.to_string()
@@ -284,9 +289,10 @@ fn extract_prefix(symbol: &str) -> String {
 
     // Fallback: take first word-like segment
     if let Some(pos) = symbol.find(|c: char| c.is_uppercase() || c == '_')
-        && pos > 0 {
-            return symbol[..pos].to_lowercase();
-        }
+        && pos > 0
+    {
+        return symbol[..pos].to_lowercase();
+    }
 
     symbol.to_lowercase()
 }

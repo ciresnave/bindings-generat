@@ -382,4 +382,3 @@ mod tests {
         assert_eq!(GITHUB_API_BASE, "https://api.github.com");
     }
 }
-

@@ -8,8 +8,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Main configuration structure.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[derive(Default)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct Config {
     /// Google Custom Search API configuration for automatic library discovery.
     #[serde(default)]
@@ -19,7 +18,6 @@ pub struct Config {
     #[serde(default)]
     pub community: CommunityConfig,
 }
-
 
 /// Configuration for Google Custom Search API.
 ///

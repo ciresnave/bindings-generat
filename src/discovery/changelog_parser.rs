@@ -136,7 +136,7 @@ impl ChangelogParser {
     /// - "9.0.0"
     fn extract_version(&self, line: &str) -> Option<String> {
         let line = line.trim();
-        
+
         // Match "## [9.0.0]" or "## 9.0.0"
         if line.starts_with("##") || line.starts_with("Version") || line.starts_with("v") {
             // Extract version pattern: X.Y.Z or X.Y
@@ -148,7 +148,7 @@ impl ChangelogParser {
                 }
             }
         }
-        
+
         None
     }
 
@@ -259,7 +259,7 @@ impl ChangelogParser {
     /// Identifies the section type from a header
     fn identify_section(&self, line: &str) -> SectionType {
         let lower = line.to_lowercase();
-        
+
         if lower.contains("breaking") {
             SectionType::Breaking
         } else if lower.contains("feature") || lower.contains("added") {
@@ -278,7 +278,7 @@ impl ChangelogParser {
     /// Parses a breaking change with code examples
     fn parse_breaking_change(&self, lines: &[&str], idx: &mut usize) -> Option<BreakingChange> {
         let line = lines[*idx].trim();
-        
+
         if !line.starts_with('-') && !line.starts_with('*') {
             return None;
         }
@@ -300,12 +300,15 @@ impl ChangelogParser {
         // Look ahead for code examples or migration guides
         *idx += 1;
         let mut last_context = String::new();
-        
+
         while *idx < lines.len() {
             let next_line = lines[*idx].trim();
-            
+
             // Stop at next list item or section header
-            if next_line.starts_with('-') || next_line.starts_with('*') || next_line.starts_with("##") {
+            if next_line.starts_with('-')
+                || next_line.starts_with('*')
+                || next_line.starts_with("##")
+            {
                 *idx -= 1;
                 break;
             }
@@ -319,11 +322,17 @@ impl ChangelogParser {
             if next_line.starts_with("```") {
                 let (code, end_idx) = self.extract_code_block(lines, *idx);
                 *idx = end_idx;
-                
+
                 // Determine if this is old or new API based on last context line
-                if last_context.contains("old") || last_context.contains("before") || last_context.contains("❌") {
+                if last_context.contains("old")
+                    || last_context.contains("before")
+                    || last_context.contains("❌")
+                {
                     change.old_api = Some(code);
-                } else if last_context.contains("new") || last_context.contains("after") || last_context.contains("✅") {
+                } else if last_context.contains("new")
+                    || last_context.contains("after")
+                    || last_context.contains("✅")
+                {
                     change.new_api = Some(code);
                 } else if change.old_api.is_none() {
                     // First code block without clear context = old API
@@ -350,7 +359,10 @@ impl ChangelogParser {
     fn parse_list_item(&self, line: &str) -> Option<String> {
         let trimmed = line.trim();
         if trimmed.starts_with('-') || trimmed.starts_with('*') {
-            let content = trimmed.trim_start_matches('-').trim_start_matches('*').trim();
+            let content = trimmed
+                .trim_start_matches('-')
+                .trim_start_matches('*')
+                .trim();
             if !content.is_empty() {
                 return Some(content.to_string());
             }
@@ -361,11 +373,11 @@ impl ChangelogParser {
     /// Parses a deprecation notice
     fn parse_deprecation(&self, line: &str) -> Option<DeprecationInfo> {
         let content = self.parse_list_item(line)?;
-        
+
         // Extract item name (usually first backtick-wrapped word)
         let items = self.extract_backtick_items(&content);
         let item = items.first()?.clone();
-        
+
         let mut deprecation = DeprecationInfo {
             item: item.clone(),
             since: String::new(),
@@ -382,9 +394,10 @@ impl ChangelogParser {
 
         // Extract version info
         if (content.contains("removal in") || content.contains("removed in"))
-            && let Some(version) = self.extract_removal_version(&content) {
-                deprecation.removal_version = Some(version);
-            }
+            && let Some(version) = self.extract_removal_version(&content)
+        {
+            deprecation.removal_version = Some(version);
+        }
 
         Some(deprecation)
     }
@@ -393,7 +406,10 @@ impl ChangelogParser {
     fn extract_removal_version(&self, text: &str) -> Option<String> {
         // Look for "removal in 10.0" or "removed in v10.0"
         let lower = text.to_lowercase();
-        if let Some(pos) = lower.find("removal in").or_else(|| lower.find("removed in")) {
+        if let Some(pos) = lower
+            .find("removal in")
+            .or_else(|| lower.find("removed in"))
+        {
             let after = &text[pos..];
             let parts: Vec<&str> = after.split_whitespace().collect();
             for part in parts.iter().skip(2) {
@@ -410,7 +426,7 @@ impl ChangelogParser {
     fn extract_code_block(&self, lines: &[&str], start_idx: usize) -> (String, usize) {
         let mut code = String::new();
         let mut i = start_idx + 1; // Skip opening ```
-        
+
         while i < lines.len() {
             if lines[i].trim().starts_with("```") {
                 return (code.trim().to_string(), i);
@@ -419,7 +435,7 @@ impl ChangelogParser {
             code.push('\n');
             i += 1;
         }
-        
+
         (code.trim().to_string(), i)
     }
 
@@ -428,25 +444,28 @@ impl ChangelogParser {
         let mut items = Vec::new();
         let mut in_backtick = false;
         let mut current = String::new();
-        
+
         for ch in text.chars() {
             if ch == '`' {
-                if in_backtick
-                    && !current.is_empty() {
-                        items.push(current.clone());
-                        current.clear();
-                    }
+                if in_backtick && !current.is_empty() {
+                    items.push(current.clone());
+                    current.clear();
+                }
                 in_backtick = !in_backtick;
             } else if in_backtick {
                 current.push(ch);
             }
         }
-        
+
         items
     }
 
     /// Finds the changelog entry for a specific version
-    pub fn get_version<'a>(&self, entries: &'a [ChangelogEntry], version: &str) -> Option<&'a ChangelogEntry> {
+    pub fn get_version<'a>(
+        &self,
+        entries: &'a [ChangelogEntry],
+        version: &str,
+    ) -> Option<&'a ChangelogEntry> {
         entries.iter().find(|e| e.version == version)
     }
 
@@ -461,7 +480,7 @@ impl ChangelogParser {
         // Entries are ordered newest to oldest, so to_idx < from_idx when upgrading
         let from_idx = entries.iter().position(|e| e.version == from_version)?;
         let to_idx = entries.iter().position(|e| e.version == to_version)?;
-        
+
         if from_idx <= to_idx {
             return None; // Invalid version range (can't downgrade)
         }
@@ -481,7 +500,7 @@ impl ChangelogParser {
                     "Version {}: {}",
                     entry.version, breaking.description
                 ));
-                
+
                 if let (Some(old), Some(new)) = (&breaking.old_api, &breaking.new_api) {
                     guide.examples.push((old.clone(), new.clone()));
                 }
@@ -534,9 +553,15 @@ mod tests {
     #[test]
     fn test_extract_version_various_formats() {
         let parser = ChangelogParser::new();
-        
-        assert_eq!(parser.extract_version("## [9.0.0] - 2024-01-15"), Some("9.0.0".to_string()));
-        assert_eq!(parser.extract_version("Version 9.0.0 (January 15, 2024)"), Some("9.0.0".to_string()));
+
+        assert_eq!(
+            parser.extract_version("## [9.0.0] - 2024-01-15"),
+            Some("9.0.0".to_string())
+        );
+        assert_eq!(
+            parser.extract_version("Version 9.0.0 (January 15, 2024)"),
+            Some("9.0.0".to_string())
+        );
         assert_eq!(parser.extract_version("v9.0.0"), Some("9.0.0".to_string()));
         assert_eq!(parser.extract_version("## 9.0"), Some("9.0".to_string()));
         assert_eq!(parser.extract_version("Not a version"), None);
@@ -567,7 +592,7 @@ let desc = TensorDescriptor::builder()
         let entries = parser.parse("test.md", changelog);
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].breaking_changes.len(), 1);
-        
+
         let breaking = &entries[0].breaking_changes[0];
         assert!(breaking.old_api.is_some());
         assert!(breaking.new_api.is_some());
@@ -588,7 +613,7 @@ let desc = TensorDescriptor::builder()
         let entries = parser.parse("test.md", changelog);
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].deprecations.len(), 1);
-        
+
         let dep = &entries[0].deprecations[0];
         assert_eq!(dep.item, "set_format()");
         assert_eq!(dep.replacement, Some("with_format()".to_string()));
@@ -646,7 +671,7 @@ let desc = TensorDescriptor::builder()
         let parser = ChangelogParser::new();
         let text = "The `old_func()` is replaced by `new_func()` in version 2.0";
         let items = parser.extract_backtick_items(text);
-        
+
         assert_eq!(items.len(), 2);
         assert_eq!(items[0], "old_func()");
         assert_eq!(items[1], "new_func()");
@@ -679,7 +704,7 @@ process(data, config)
 
         let entries = parser.parse("test.md", changelog);
         let guide = parser.generate_migration_guide(&entries, "9.0.0", "10.0.0");
-        
+
         assert!(guide.is_some());
         let guide = guide.unwrap();
         assert_eq!(guide.from_version, "9.0.0");
@@ -691,11 +716,11 @@ process(data, config)
     fn test_cache() {
         let mut parser = ChangelogParser::new();
         let changelog = "## [1.0.0]\n### Features\n- Test";
-        
+
         // First parse
         let entries1 = parser.parse("test.md", changelog);
         assert_eq!(entries1.len(), 1);
-        
+
         // Second parse should use cache
         let entries2 = parser.parse("test.md", changelog);
         assert_eq!(entries2.len(), 1);
@@ -714,9 +739,13 @@ process(data, config)
 
         let entries = parser.parse("test.md", changelog);
         let breaking = &entries[0].breaking_changes[0];
-        
+
         assert_eq!(breaking.affected_items.len(), 2);
         assert!(breaking.affected_items.contains(&"old_func()".to_string()));
-        assert!(breaking.affected_items.contains(&"deprecated_api()".to_string()));
+        assert!(
+            breaking
+                .affected_items
+                .contains(&"deprecated_api()".to_string())
+        );
     }
 }

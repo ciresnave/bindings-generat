@@ -210,11 +210,12 @@ impl EnhancedContext {
         // Check if we have documentation about this error
         for (func_name, doc) in &self.parsed_docs {
             if let Some(ret_doc) = &doc.return_doc
-                && ret_doc.contains(error_name) {
-                    context.push_str(&format!("Found in {} documentation:\n", func_name));
-                    context.push_str(ret_doc);
-                    context.push_str("\n\n");
-                }
+                && ret_doc.contains(error_name)
+            {
+                context.push_str(&format!("Found in {} documentation:\n", func_name));
+                context.push_str(ret_doc);
+                context.push_str("\n\n");
+            }
         }
 
         context

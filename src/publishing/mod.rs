@@ -10,7 +10,7 @@
 pub mod ci_generator;
 pub mod wizard;
 
-use anyhow::{anyhow, Context, Result};
+use anyhow::{Context, Result, anyhow};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
@@ -119,7 +119,10 @@ impl Publisher {
     pub fn publish(&self) -> Result<Vec<PublishResult>> {
         let mut results = Vec::new();
 
-        info!("Starting publishing workflow for {:?}", self.config.crate_dir);
+        info!(
+            "Starting publishing workflow for {:?}",
+            self.config.crate_dir
+        );
 
         // 1. Generate license file
         if !self.license_file_exists()? {
@@ -190,11 +193,10 @@ impl Publisher {
     /// Check Cargo.toml for required metadata
     fn check_cargo_metadata(&self) -> Result<Option<Vec<String>>> {
         let cargo_toml_path = self.config.crate_dir.join("Cargo.toml");
-        let content = fs::read_to_string(&cargo_toml_path)
-            .context("Failed to read Cargo.toml")?;
+        let content = fs::read_to_string(&cargo_toml_path).context("Failed to read Cargo.toml")?;
 
-        let manifest: toml::Value = toml::from_str(&content)
-            .context("Failed to parse Cargo.toml")?;
+        let manifest: toml::Value =
+            toml::from_str(&content).context("Failed to parse Cargo.toml")?;
 
         let mut missing = Vec::new();
 
@@ -254,8 +256,14 @@ impl Publisher {
 
     /// Check if license file exists
     fn license_file_exists(&self) -> Result<bool> {
-        let license_files = vec!["LICENSE", "LICENSE.md", "LICENSE.txt", "LICENSE-MIT", "LICENSE-APACHE"];
-        
+        let license_files = vec![
+            "LICENSE",
+            "LICENSE.md",
+            "LICENSE.txt",
+            "LICENSE-MIT",
+            "LICENSE-APACHE",
+        ];
+
         for file in license_files {
             if self.config.crate_dir.join(file).exists() {
                 return Ok(true);
@@ -284,14 +292,16 @@ impl Publisher {
                 return Ok(());
             }
             _ => {
-                warn!("Unknown license type: {}, skipping license generation", self.config.license);
+                warn!(
+                    "Unknown license type: {}, skipping license generation",
+                    self.config.license
+                );
                 return Ok(());
             }
         };
 
         let license_path = self.config.crate_dir.join("LICENSE");
-        fs::write(&license_path, license_content)
-            .context("Failed to write LICENSE file")?;
+        fs::write(&license_path, license_content).context("Failed to write LICENSE file")?;
 
         info!("Created LICENSE file");
         Ok(())
@@ -300,13 +310,12 @@ impl Publisher {
     /// Setup CI/CD workflows
     fn setup_ci_workflows(&self) -> Result<()> {
         use crate::publishing::ci_generator::write_ci_workflow;
-        
+
         // Check if crate has tests
-        let has_tests = self.config.crate_dir.join("tests").exists()
-            || self.has_test_modules()?;
-        
+        let has_tests = self.config.crate_dir.join("tests").exists() || self.has_test_modules()?;
+
         let crate_name = self.get_crate_name()?;
-        
+
         write_ci_workflow(&self.config.crate_dir, &crate_name, has_tests)
             .context("Failed to write CI workflow")?;
 
@@ -314,26 +323,27 @@ impl Publisher {
 
         Ok(())
     }
-    
+
     /// Check if src/ directory contains test modules
     fn has_test_modules(&self) -> Result<bool> {
         let src_dir = self.config.crate_dir.join("src");
         if !src_dir.exists() {
             return Ok(false);
         }
-        
+
         // Check for #[cfg(test)] modules in Rust files
         for entry in fs::read_dir(src_dir)? {
             let entry = entry?;
             let path = entry.path();
-            
+
             if path.extension().and_then(|s| s.to_str()) == Some("rs")
                 && let Ok(content) = fs::read_to_string(&path)
-                    && (content.contains("#[cfg(test)]") || content.contains("#[test]")) {
-                        return Ok(true);
-                    }
+                && (content.contains("#[cfg(test)]") || content.contains("#[test]"))
+            {
+                return Ok(true);
+            }
         }
-        
+
         Ok(false)
     }
 
@@ -350,7 +360,7 @@ impl Publisher {
             .map(|s| s.to_string())
             .context("Failed to get crate name from Cargo.toml")
     }
-    
+
     /// Create GitHub repository
     fn create_github_repo(&self) -> Result<String> {
         let cargo_toml_path = self.config.crate_dir.join("Cargo.toml");
@@ -371,15 +381,15 @@ impl Publisher {
 
         if self.config.dry_run {
             info!("DRY RUN: Would create GitHub repo: {}", crate_name);
-            return Ok(format!("https://github.com/{}/{}", 
-                self.config.github_username.as_deref().unwrap_or("user"), 
-                crate_name));
+            return Ok(format!(
+                "https://github.com/{}/{}",
+                self.config.github_username.as_deref().unwrap_or("user"),
+                crate_name
+            ));
         }
 
         // Check if gh CLI is available
-        let gh_check = Command::new("gh")
-            .args(["--version"])
-            .output();
+        let gh_check = Command::new("gh").args(["--version"]).output();
 
         if gh_check.is_err() {
             warn!("GitHub CLI (gh) not found. Skipping repository creation.");
@@ -414,9 +424,13 @@ impl Publisher {
             .lines()
             .find(|line| line.starts_with("https://github.com/"))
             .map(|s| s.trim().to_string())
-            .unwrap_or_else(|| format!("https://github.com/{}/{}", 
-                self.config.github_username.as_deref().unwrap_or("user"), 
-                crate_name));
+            .unwrap_or_else(|| {
+                format!(
+                    "https://github.com/{}/{}",
+                    self.config.github_username.as_deref().unwrap_or("user"),
+                    crate_name
+                )
+            });
 
         info!("Created GitHub repository: {}", repo_url);
         Ok(repo_url)

@@ -114,10 +114,11 @@ impl BuildFixingTool {
 
         // Try to infer library from symbol prefix
         if let Some(lib) = self.infer_library_from_symbol(symbol)
-            && !context.link_libs.contains(&lib) {
-                context.link_libs.push(lib.clone());
-                return Some(format!("Inferred and added library: {}", lib));
-            }
+            && !context.link_libs.contains(&lib)
+        {
+            context.link_libs.push(lib.clone());
+            return Some(format!("Inferred and added library: {}", lib));
+        }
 
         None
     }
@@ -133,11 +134,10 @@ impl BuildFixingTool {
                     let path = entry.path();
                     if path.is_dir() {
                         let lib_files = self.find_library_files(&path, library_name);
-                        if !lib_files.is_empty()
-                            && !context.lib_paths.contains(&path) {
-                                context.lib_paths.push(path.clone());
-                                return Some(format!("Found library in: {}", path.display()));
-                            }
+                        if !lib_files.is_empty() && !context.lib_paths.contains(&path) {
+                            context.lib_paths.push(path.clone());
+                            return Some(format!("Found library in: {}", path.display()));
+                        }
                     }
                 }
             }
@@ -162,11 +162,10 @@ impl BuildFixingTool {
                     let path = entry.path();
                     if path.is_dir() {
                         let header_file = path.join(header_name);
-                        if header_file.exists()
-                            && !context.include_dirs.contains(&path) {
-                                context.include_dirs.push(path.clone());
-                                return Some(format!("Found header in: {}", path.display()));
-                            }
+                        if header_file.exists() && !context.include_dirs.contains(&path) {
+                            context.include_dirs.push(path.clone());
+                            return Some(format!("Found header in: {}", path.display()));
+                        }
                     }
                 }
             }

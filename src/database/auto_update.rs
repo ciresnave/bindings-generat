@@ -5,10 +5,10 @@
 //! - Community PR generation for new libraries
 //! - Automated validation of library definitions
 
-use std::process::Command;
 use anyhow::{Context, Result, bail};
+use chrono::{DateTime, Duration as ChronoDuration, Utc};
 use serde::{Deserialize, Serialize};
-use chrono::{DateTime, Utc, Duration as ChronoDuration};
+use std::process::Command;
 use tracing::info;
 
 /// Database update configuration
@@ -16,13 +16,13 @@ use tracing::info;
 pub struct UpdateConfig {
     /// Remote repository URL
     pub remote_repo: String,
-    
+
     /// Branch to pull from
     pub branch: String,
-    
+
     /// Update interval in days
     pub update_interval_days: i64,
-    
+
     /// Whether to auto-update (vs manual)
     pub auto_update: bool,
 }
@@ -49,11 +49,11 @@ impl DatabaseUpdateManager {
     pub fn new(config: UpdateConfig, cache_dir: std::path::PathBuf) -> Self {
         Self { config, cache_dir }
     }
-    
+
     /// Check if database needs updating
     pub fn needs_update(&self) -> Result<bool> {
         let last_update = self.get_last_update_time()?;
-        
+
         if let Some(last) = last_update {
             let threshold = Utc::now() - ChronoDuration::days(self.config.update_interval_days);
             Ok(last < threshold)
@@ -62,42 +62,42 @@ impl DatabaseUpdateManager {
             Ok(true)
         }
     }
-    
+
     /// Get timestamp of last update
     fn get_last_update_time(&self) -> Result<Option<DateTime<Utc>>> {
         let timestamp_file = self.cache_dir.join(".last_update");
-        
+
         if !timestamp_file.exists() {
             return Ok(None);
         }
-        
+
         let content = std::fs::read_to_string(&timestamp_file)?;
         let timestamp = DateTime::parse_from_rfc3339(&content)?;
         Ok(Some(timestamp.with_timezone(&Utc)))
     }
-    
+
     /// Update database from remote
     pub fn update(&self) -> Result<()> {
         info!("Updating database from {}", self.config.remote_repo);
-        
+
         // Clone or pull repository
         if self.cache_dir.join(".git").exists() {
             self.pull_updates()?;
         } else {
             self.clone_repository()?;
         }
-        
+
         // Record update time
         self.record_update_time()?;
-        
+
         info!("✓ Database updated successfully");
         Ok(())
     }
-    
+
     /// Clone repository
     fn clone_repository(&self) -> Result<()> {
         info!("Cloning database repository...");
-        
+
         let output = Command::new("git")
             .args([
                 "clone",
@@ -109,31 +109,37 @@ impl DatabaseUpdateManager {
             ])
             .output()
             .context("Failed to run git clone")?;
-        
+
         if !output.status.success() {
-            bail!("Git clone failed: {}", String::from_utf8_lossy(&output.stderr));
+            bail!(
+                "Git clone failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
         }
-        
+
         Ok(())
     }
-    
+
     /// Pull updates
     fn pull_updates(&self) -> Result<()> {
         info!("Pulling database updates...");
-        
+
         let output = Command::new("git")
             .args(["pull", "--ff-only"])
             .current_dir(&self.cache_dir)
             .output()
             .context("Failed to run git pull")?;
-        
+
         if !output.status.success() {
-            bail!("Git pull failed: {}", String::from_utf8_lossy(&output.stderr));
+            bail!(
+                "Git pull failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
         }
-        
+
         Ok(())
     }
-    
+
     /// Record successful update
     fn record_update_time(&self) -> Result<()> {
         let timestamp_file = self.cache_dir.join(".last_update");
@@ -157,37 +163,33 @@ impl CommunityContributor {
             fork_remote: None,
         }
     }
-    
+
     /// Create PR for new library definition
-    pub fn create_library_pr(
-        &self,
-        library_name: &str,
-        definition: &str,
-    ) -> Result<String> {
+    pub fn create_library_pr(&self, library_name: &str, definition: &str) -> Result<String> {
         info!("Creating community PR for {}", library_name);
-        
+
         // Create branch
         let branch_name = format!("add-{}-library", library_name.to_lowercase());
         self.create_branch(&branch_name)?;
-        
+
         // Write library definition
-        let lib_file = self.repo_path
+        let lib_file = self
+            .repo_path
             .join("libraries")
             .join(format!("{}.toml", library_name.to_lowercase()));
-        
-        std::fs::write(&lib_file, definition)
-            .context("Failed to write library definition")?;
-        
+
+        std::fs::write(&lib_file, definition).context("Failed to write library definition")?;
+
         // Commit changes
         self.commit_changes(&branch_name, library_name)?;
-        
+
         // Push to fork
         let pr_url = self.push_and_create_pr(&branch_name, library_name)?;
-        
+
         info!("✓ PR created: {}", pr_url);
         Ok(pr_url)
     }
-    
+
     /// Create a new branch
     fn create_branch(&self, branch_name: &str) -> Result<()> {
         Command::new("git")
@@ -197,7 +199,7 @@ impl CommunityContributor {
             .context("Failed to create branch")?;
         Ok(())
     }
-    
+
     /// Commit changes
     fn commit_changes(&self, _branch_name: &str, library_name: &str) -> Result<()> {
         // Stage file
@@ -205,31 +207,31 @@ impl CommunityContributor {
             .args(["add", "-A"])
             .current_dir(&self.repo_path)
             .output()?;
-        
+
         // Commit
         let message = format!("Add library definition for {}", library_name);
         Command::new("git")
             .args(["commit", "-m", &message])
             .current_dir(&self.repo_path)
             .output()?;
-        
+
         Ok(())
     }
-    
+
     /// Push and create PR
     fn push_and_create_pr(&self, branch_name: &str, _library_name: &str) -> Result<String> {
         // TODO: Implement GitHub API integration for PR creation
         // For now, just push the branch
-        
+
         info!("Pushing branch {}", branch_name);
-        
+
         let remote = self.fork_remote.as_deref().unwrap_or("origin");
         Command::new("git")
             .args(["push", "-u", remote, branch_name])
             .current_dir(&self.repo_path)
             .output()
             .context("Failed to push branch")?;
-        
+
         // Return placeholder PR URL
         Ok(format!(
             "https://github.com/ciresnave/bindings-generat-db/compare/{}",
@@ -245,7 +247,7 @@ impl LibraryValidator {
     /// Validate a library definition
     pub fn validate(definition: &str) -> Result<ValidationResult> {
         let mut result = ValidationResult::default();
-        
+
         // Try to parse as TOML
         match toml::from_str::<toml::Value>(definition) {
             Ok(value) => {
@@ -256,22 +258,24 @@ impl LibraryValidator {
                     result.has_license = lib.get("license").is_some();
                     result.has_sources = lib.get("sources").is_some();
                 }
-                
+
                 result.is_valid_toml = true;
             }
             Err(e) => {
                 result.errors.push(format!("Invalid TOML: {}", e));
             }
         }
-        
+
         // Validate completeness
         if !result.has_name {
             result.errors.push("Missing library name".to_string());
         }
         if !result.has_sources {
-            result.warnings.push("No download sources specified".to_string());
+            result
+                .warnings
+                .push("No download sources specified".to_string());
         }
-        
+
         Ok(result)
     }
 }
@@ -298,7 +302,7 @@ impl ValidationResult {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[test]
     fn test_validate_library_definition() {
         let valid_toml = r#"
@@ -311,11 +315,11 @@ license = "MIT"
 type = "direct_download"
 url = "https://example.com/testlib.tar.gz"
 "#;
-        
+
         let result = LibraryValidator::validate(valid_toml).unwrap();
         assert!(result.is_valid());
     }
-    
+
     #[test]
     fn test_validate_invalid_toml() {
         let invalid_toml = "this is not valid TOML {{{";

@@ -174,12 +174,13 @@ impl DocumentationFetcher {
 
         for selector_str in selectors {
             if let Ok(selector) = Selector::parse(selector_str)
-                && let Some(element) = document.select(&selector).next() {
-                    let text = element.text().collect::<Vec<_>>().join(" ");
-                    if !text.trim().is_empty() {
-                        return self.clean_text(&text);
-                    }
+                && let Some(element) = document.select(&selector).next()
+            {
+                let text = element.text().collect::<Vec<_>>().join(" ");
+                if !text.trim().is_empty() {
+                    return self.clean_text(&text);
                 }
+            }
         }
 
         // Fallback: get all text
@@ -230,14 +231,15 @@ impl DocumentationFetcher {
                 if let Some(href) = element.value().attr("href") {
                     // Resolve relative URLs
                     if let Some(ref base_url) = base
-                        && let Ok(absolute) = base_url.join(href) {
-                            let url_str = absolute.to_string();
+                        && let Ok(absolute) = base_url.join(href)
+                    {
+                        let url_str = absolute.to_string();
 
-                            // Only include documentation-like URLs
-                            if self.is_documentation_url(&url_str) && !links.contains(&url_str) {
-                                links.push(url_str);
-                            }
+                        // Only include documentation-like URLs
+                        if self.is_documentation_url(&url_str) && !links.contains(&url_str) {
+                            links.push(url_str);
                         }
+                    }
                 }
             }
         }

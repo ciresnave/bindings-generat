@@ -150,11 +150,13 @@ impl McpOrchestrator {
         );
 
         // Define phases in sequence: Discovery -> Gen-Sys -> Val-Sys -> Gen-Safe -> Val-Safe
-        let phases = [PhaseGoals::discovery(),
+        let phases = [
+            PhaseGoals::discovery(),
             PhaseGoals::generation_sys(),
             PhaseGoals::validation_sys(),
             PhaseGoals::generation_safe(),
-            PhaseGoals::validation_safe()];
+            PhaseGoals::validation_safe(),
+        ];
 
         let mut current_phase_idx = 0;
         let current_phase = &phases[current_phase_idx];
@@ -681,12 +683,13 @@ impl McpOrchestrator {
                 if let Ok(entries) = std::fs::read_dir(base) {
                     for entry in entries.flatten() {
                         if let Ok(metadata) = entry.metadata()
-                            && metadata.is_dir() {
-                                let include_path = entry.path().join("include");
-                                if include_path.exists() {
-                                    return Some(include_path);
-                                }
+                            && metadata.is_dir()
+                        {
+                            let include_path = entry.path().join("include");
+                            if include_path.exists() {
+                                return Some(include_path);
                             }
+                        }
                     }
                 }
             }
@@ -744,7 +747,6 @@ Do not skip tools or try to use tools from other phases.",
         )
     }
 
-
     /// Call LLM with conversation history
     async fn call_llm(&self, conversation: &[Value]) -> Result<String> {
         // For now, just use the last user message as prompt
@@ -784,10 +786,17 @@ Do not skip tools or try to use tools from other phases.",
 /// LLM decision types
 #[derive(Debug, Clone)]
 enum Decision {
-    CallTool { name: String, parameters: Value },
+    CallTool {
+        name: String,
+        parameters: Value,
+    },
     #[allow(dead_code)] // the summary is parsed from the LLM output but not yet displayed
-    Complete { summary: String },
-    NeedClarification { question: String },
+    Complete {
+        summary: String,
+    },
+    NeedClarification {
+        question: String,
+    },
 }
 
 /// Result of orchestration
@@ -955,7 +964,8 @@ impl McpOrchestrator {
                     .rev()
                     .find(|t| t.tool_name == "parse_headers" && t.success)
                     .and_then(|t| t.result.get("functions"))
-                    .and_then(|f| f.as_array()).cloned()
+                    .and_then(|f| f.as_array())
+                    .cloned()
                     .unwrap_or_else(Vec::new);
 
                 Ok(json!({
@@ -1133,6 +1143,8 @@ mod tests {
 
         let prompt = orchestrator.generate_system_prompt_with_phase(&PhaseGoals::discovery());
         // The prompt should mention key discovery tools
-        assert!(prompt.contains("search_symbols") || prompt.contains("parse") || !prompt.is_empty());
+        assert!(
+            prompt.contains("search_symbols") || prompt.contains("parse") || !prompt.is_empty()
+        );
     }
 }

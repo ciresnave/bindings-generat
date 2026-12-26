@@ -390,11 +390,9 @@ mod tests {
         let mut ffi_info = FfiInfo::default();
 
         // Add functions with "render" in the name
-        ffi_info.functions.push(make_test_function(
-            "render_frame",
-            vec![],
-            "void"
-        ));
+        ffi_info
+            .functions
+            .push(make_test_function("render_frame", vec![], "void"));
 
         let category = detector.detect_category(&ffi_info, "testlib");
         assert_eq!(category, LibraryCategory::Graphics);
@@ -480,11 +478,9 @@ mod tests {
 
         // Simulate a library with encryption functions
         use crate::test_helpers::make_test_function;
-        ffi_info.functions.push(make_test_function(
-            "encrypt_data",
-            vec![],
-            "int"
-        ));
+        ffi_info
+            .functions
+            .push(make_test_function("encrypt_data", vec![], "int"));
 
         let category = detector.detect_category(&ffi_info, "testlib");
         assert_eq!(category, LibraryCategory::Cryptography);
@@ -512,11 +508,9 @@ mod tests {
 
         // Simulate a library with shader functions
         use crate::test_helpers::make_test_function;
-        ffi_info.functions.push(make_test_function(
-            "compile_shader",
-            vec![],
-            "int"
-        ));
+        ffi_info
+            .functions
+            .push(make_test_function("compile_shader", vec![], "int"));
 
         let category = detector.detect_category(&ffi_info, "testlib");
         assert_eq!(category, LibraryCategory::Graphics);
@@ -529,11 +523,9 @@ mod tests {
 
         // Simulate a library with neural network functions
         use crate::test_helpers::make_test_function;
-        ffi_info.functions.push(make_test_function(
-            "neural_forward",
-            vec![],
-            "void"
-        ));
+        ffi_info
+            .functions
+            .push(make_test_function("neural_forward", vec![], "void"));
 
         let category = detector.detect_category(&ffi_info, "testlib");
         assert_eq!(category, LibraryCategory::MachineLearning);
@@ -546,11 +538,9 @@ mod tests {
 
         // Simulate a library with socket functions
         use crate::test_helpers::make_test_function;
-        ffi_info.functions.push(make_test_function(
-            "socket_connect",
-            vec![],
-            "int"
-        ));
+        ffi_info
+            .functions
+            .push(make_test_function("socket_connect", vec![], "int"));
 
         let category = detector.detect_category(&ffi_info, "testlib");
         assert_eq!(category, LibraryCategory::Networking);
@@ -617,4 +607,3 @@ mod tests {
         assert!(!integration.standard_crates.is_empty());
     }
 }
-

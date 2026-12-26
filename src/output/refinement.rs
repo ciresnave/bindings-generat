@@ -63,11 +63,14 @@ pub fn iterative_build_and_refine(
         let mut stdout = String::from_utf8_lossy(&build_output.stdout).to_string();
 
         // Check for workspace configuration error (non-critical)
-        if stderr.contains("current package believes it's in a workspace when it's not") 
-            || stderr.contains("workspace.members") 
-            || stderr.contains("workspace.exclude") {
-            warn!("Detected workspace configuration issue - attempting to rebuild with --manifest-path");
-            
+        if stderr.contains("current package believes it's in a workspace when it's not")
+            || stderr.contains("workspace.members")
+            || stderr.contains("workspace.exclude")
+        {
+            warn!(
+                "Detected workspace configuration issue - attempting to rebuild with --manifest-path"
+            );
+
             // Try again with manifest path
             let cargo_toml = output_dir.join("Cargo.toml");
             let retry_output = Command::new("cargo")
@@ -76,12 +79,12 @@ pub fn iterative_build_and_refine(
                 .arg(&cargo_toml)
                 .output()
                 .context("Failed to run cargo build with --manifest-path")?;
-                
+
             if retry_output.status.success() {
                 info!("✓ Build successful using --manifest-path!");
                 return Ok(BuildResult::Success);
             }
-            
+
             // Update stderr/stdout with retry output for further error analysis
             stderr = String::from_utf8_lossy(&retry_output.stderr).to_string();
             stdout = String::from_utf8_lossy(&retry_output.stdout).to_string();
@@ -256,7 +259,7 @@ fn run_cargo_build(output_dir: &Path) -> Result<std::process::Output> {
 
     let mut cmd = Command::new("cargo");
     cmd.arg("build");
-    
+
     if use_manifest_path {
         debug!("Detected workspace nesting, using --manifest-path");
         cmd.arg("--manifest-path").arg(&cargo_toml);
@@ -264,27 +267,27 @@ fn run_cargo_build(output_dir: &Path) -> Result<std::process::Output> {
         cmd.current_dir(output_dir);
     }
 
-    cmd.output()
-        .context("Failed to run cargo build")
+    cmd.output().context("Failed to run cargo build")
 }
 
 /// Check if output_dir is nested inside another Cargo workspace
 fn is_nested_in_workspace(output_dir: &Path) -> bool {
     let mut current = output_dir.parent();
-    
+
     while let Some(dir) = current {
         let workspace_toml = dir.join("Cargo.toml");
         if workspace_toml.exists() {
             // Check if it's a workspace by looking for [workspace] section
             if let Ok(content) = std::fs::read_to_string(&workspace_toml)
-                && content.contains("[workspace]") {
+                && content.contains("[workspace]")
+            {
                 debug!("Found parent workspace at: {}", dir.display());
                 return true;
             }
         }
         current = dir.parent();
     }
-    
+
     false
 }
 
@@ -366,18 +369,18 @@ fn update_build_rs_dependencies(
             if let Some(dep_start) = after_injection.find("// Search for detected dependencies")
                 && let Some(dep_end) = after_injection[dep_start..]
                     .find("\n    // Try to find the library installation")
-                {
-                    // Remove old dependency code
-                    let before = &current_content[..insert_pos + dep_start];
-                    let after = &current_content[insert_pos + dep_start + dep_end..];
+            {
+                // Remove old dependency code
+                let before = &current_content[..insert_pos + dep_start];
+                let after = &current_content[insert_pos + dep_start + dep_end..];
 
-                    let new_content = format!("{}{}{}", before, dep_search_code, after);
-                    fs::write(&build_rs_path, new_content)
-                        .context("Failed to write updated build.rs")?;
+                let new_content = format!("{}{}{}", before, dep_search_code, after);
+                fs::write(&build_rs_path, new_content)
+                    .context("Failed to write updated build.rs")?;
 
-                    info!("Updated existing dependency search code");
-                    return Ok(());
-                }
+                info!("Updated existing dependency search code");
+                return Ok(());
+            }
         }
 
         // No existing code, inject new

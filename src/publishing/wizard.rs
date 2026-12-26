@@ -107,7 +107,10 @@ pub fn run_wizard(crate_dir: PathBuf) -> Result<Vec<PublishResult>> {
 
     for result in &results {
         match result {
-            PublishResult::Published { crate_name, version } => {
+            PublishResult::Published {
+                crate_name,
+                version,
+            } => {
                 println!("✅ Published to crates.io: {} v{}", crate_name, version);
                 println!("   View at: https://crates.io/crates/{}", crate_name);
             }
@@ -115,7 +118,10 @@ pub fn run_wizard(crate_dir: PathBuf) -> Result<Vec<PublishResult>> {
                 println!("✅ Created GitHub repository: {}", url);
             }
             PublishResult::DryRun { files_created } => {
-                println!("✅ Dry run completed. Created {} file(s)", files_created.len());
+                println!(
+                    "✅ Dry run completed. Created {} file(s)",
+                    files_created.len()
+                );
             }
             PublishResult::Cancelled => {
                 println!("❌ Publishing cancelled");
@@ -181,13 +187,14 @@ fn get_github_username() -> Result<String> {
     if let Ok(output) = std::process::Command::new("gh")
         .args(["api", "user", "--jq", ".login"])
         .output()
-        && output.status.success() {
-            let username = String::from_utf8_lossy(&output.stdout);
-            let username = username.trim();
-            if !username.is_empty() {
-                return Ok(username.to_string());
-            }
+        && output.status.success()
+    {
+        let username = String::from_utf8_lossy(&output.stdout);
+        let username = username.trim();
+        if !username.is_empty() {
+            return Ok(username.to_string());
         }
+    }
 
     // Prompt user
     print!("Enter GitHub username: ");
@@ -201,11 +208,9 @@ fn get_github_username() -> Result<String> {
 /// Get crate information from Cargo.toml
 fn get_crate_info(crate_dir: &Path) -> Result<CrateInfo> {
     let cargo_toml = crate_dir.join("Cargo.toml");
-    let content = std::fs::read_to_string(&cargo_toml)
-        .context("Failed to read Cargo.toml")?;
+    let content = std::fs::read_to_string(&cargo_toml).context("Failed to read Cargo.toml")?;
 
-    let manifest: toml::Value = toml::from_str(&content)
-        .context("Failed to parse Cargo.toml")?;
+    let manifest: toml::Value = toml::from_str(&content).context("Failed to parse Cargo.toml")?;
 
     let package = manifest
         .get("package")
@@ -269,7 +274,6 @@ struct CrateInfo {
 
 #[cfg(test)]
 mod tests {
-    
 
     #[test]
     fn test_crate_info_parsing() {
