@@ -31,7 +31,7 @@ pub fn sanitize_doc(s: &str) -> String {
     let mut result = s.replace('\r', "");
 
     // STEP 2: Handle Doxygen/LaTeX commands
-    
+
     // Remove \brief (redundant in Rust)
     let re_brief = Regex::new(r"(?m)\\brief\s+").unwrap();
     result = re_brief.replace_all(&result, "").into_owned();

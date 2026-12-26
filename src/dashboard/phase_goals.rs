@@ -5,7 +5,6 @@
 
 use crate::dashboard::types::{PhaseGoal, PhaseGoals};
 
-
 /// Define the goals for each phase
 pub fn get_phase_goals(phase: &str) -> PhaseGoals {
     match phase {
@@ -198,7 +197,7 @@ mod tests {
         let goals = discovery_phase_goals();
         assert_eq!(goals.phase, "Discovery");
         assert!(!goals.goals.is_empty());
-        
+
         let required = goals.goals.iter().filter(|g| g.required).count();
         assert_eq!(required, 4); // 4 required goals
     }
@@ -207,12 +206,14 @@ mod tests {
     fn test_can_complete_phase() {
         let mut goals = discovery_phase_goals();
         assert!(!can_complete_phase(&goals)); // Not verified yet
-        
-        goals.verified_goals = goals.goals.iter()
+
+        goals.verified_goals = goals
+            .goals
+            .iter()
             .filter(|g| g.required)
             .map(|g| g.id.clone())
             .collect();
-        
+
         assert!(can_complete_phase(&goals)); // All required verified
     }
 

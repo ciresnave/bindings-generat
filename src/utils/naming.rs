@@ -60,7 +60,8 @@ fn camel_to_snake(input: &str) -> String {
                 || (prev_was_upper
                     && i + 1 < input.len()
                     && input.chars().nth(i + 1).is_some_and(|c| c.is_lowercase())))
-                && !result.is_empty() {
+                && !result.is_empty()
+            {
                 result.push('_');
             }
             result.push(ch);
@@ -72,8 +73,7 @@ fn camel_to_snake(input: &str) -> String {
             prev_was_upper = false;
         } else if ch.is_numeric() {
             // Add underscore before number if previous was a letter
-            if (prev_was_lower || prev_was_upper)
-                && !result.is_empty() {
+            if (prev_was_lower || prev_was_upper) && !result.is_empty() {
                 result.push('_');
             }
             result.push(ch);

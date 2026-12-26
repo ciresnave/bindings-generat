@@ -75,15 +75,28 @@ impl SafetyAuditReport {
     /// Generate markdown report
     pub fn to_markdown(&self) -> String {
         let mut md = String::new();
-        
+
         md.push_str("# Safety Audit Report\n\n");
-        md.push_str(&format!("**Generated**: {}\n\n", chrono::Local::now().format("%Y-%m-%d %H:%M:%S")));
-        
+        md.push_str(&format!(
+            "**Generated**: {}\n\n",
+            chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
+        ));
+
         // Executive summary
         md.push_str("## Executive Summary\n\n");
-        md.push_str(&format!("- **Overall Risk Level**: {} {}\n", self.overall_risk.emoji(), self.overall_risk.as_str()));
-        md.push_str(&format!("- **Functions Analyzed**: {}\n", self.total_functions));
-        md.push_str(&format!("- **Unsafe Operations**: {}\n", self.unsafe_operations));
+        md.push_str(&format!(
+            "- **Overall Risk Level**: {} {}\n",
+            self.overall_risk.emoji(),
+            self.overall_risk.as_str()
+        ));
+        md.push_str(&format!(
+            "- **Functions Analyzed**: {}\n",
+            self.total_functions
+        ));
+        md.push_str(&format!(
+            "- **Unsafe Operations**: {}\n",
+            self.unsafe_operations
+        ));
         md.push_str(&format!("- **Issues Found**: {}\n\n", self.issues.len()));
 
         // Risk distribution
@@ -95,9 +108,20 @@ impl SafetyAuditReport {
         md.push_str("### Risk Distribution\n\n");
         md.push_str("| Risk Level | Count |\n");
         md.push_str("|------------|-------|\n");
-        for risk in [RiskLevel::Critical, RiskLevel::High, RiskLevel::Medium, RiskLevel::Low, RiskLevel::Safe] {
+        for risk in [
+            RiskLevel::Critical,
+            RiskLevel::High,
+            RiskLevel::Medium,
+            RiskLevel::Low,
+            RiskLevel::Safe,
+        ] {
             if let Some(&count) = risk_counts.get(&risk) {
-                md.push_str(&format!("| {} {} | {} |\n", risk.emoji(), risk.as_str(), count));
+                md.push_str(&format!(
+                    "| {} {} | {} |\n",
+                    risk.emoji(),
+                    risk.as_str(),
+                    count
+                ));
             }
         }
         md.push('\n');
@@ -105,18 +129,34 @@ impl SafetyAuditReport {
         // Detailed issues
         if !self.issues.is_empty() {
             md.push_str("## Detailed Issues\n\n");
-            
+
             // Group by risk level
-            for risk in [RiskLevel::Critical, RiskLevel::High, RiskLevel::Medium, RiskLevel::Low] {
-                let issues_at_level: Vec<_> = self.issues.iter()
+            for risk in [
+                RiskLevel::Critical,
+                RiskLevel::High,
+                RiskLevel::Medium,
+                RiskLevel::Low,
+            ] {
+                let issues_at_level: Vec<_> = self
+                    .issues
+                    .iter()
                     .filter(|i| i.risk_level == risk)
                     .collect();
-                
+
                 if !issues_at_level.is_empty() {
-                    md.push_str(&format!("### {} {} Issues\n\n", risk.emoji(), risk.as_str()));
-                    
+                    md.push_str(&format!(
+                        "### {} {} Issues\n\n",
+                        risk.emoji(),
+                        risk.as_str()
+                    ));
+
                     for (idx, issue) in issues_at_level.iter().enumerate() {
-                        md.push_str(&format!("#### {}.{} `{}`\n\n", risk.as_str(), idx + 1, issue.function_name));
+                        md.push_str(&format!(
+                            "#### {}.{} `{}`\n\n",
+                            risk.as_str(),
+                            idx + 1,
+                            issue.function_name
+                        ));
                         md.push_str(&format!("**Issue**: {}\n\n", issue.description));
                         md.push_str(&format!("**Mitigation**: {}\n\n", issue.mitigation));
                         if let Some(ref location) = issue.location {
@@ -134,11 +174,15 @@ impl SafetyAuditReport {
 
         // Recommendations
         md.push_str("## Recommendations\n\n");
-        md.push_str("1. **Enable Strict Mode**: Use `features = [\"strict\"]` for critical systems\n");
+        md.push_str(
+            "1. **Enable Strict Mode**: Use `features = [\"strict\"]` for critical systems\n",
+        );
         md.push_str("2. **Add Property Tests**: Verify invariants with property-based testing\n");
         md.push_str("3. **Review High-Risk Functions**: Manually review functions flagged as HIGH or CRITICAL\n");
         md.push_str("4. **Document Assumptions**: Add SAFETY comments for all unsafe operations\n");
-        md.push_str("5. **Enable Leak Detection**: Use `features = [\"leak-detector\"]` during testing\n\n");
+        md.push_str(
+            "5. **Enable Leak Detection**: Use `features = [\"leak-detector\"]` during testing\n\n",
+        );
 
         md
     }
@@ -211,7 +255,10 @@ impl SafetyAudit {
 
         // Check for mutable pointers
         for param in &func.params {
-            if param.pointer_mut.first().copied().unwrap_or(false) && param.pointer_depth > 0 && !Self::is_opaque_pointer(&param.ty) {
+            if param.pointer_mut.first().copied().unwrap_or(false)
+                && param.pointer_depth > 0
+                && !Self::is_opaque_pointer(&param.ty)
+            {
                 issues.push(SafetyIssue {
                     risk_level: RiskLevel::High,
                     function_name: func.name.clone(),
@@ -242,10 +289,7 @@ impl SafetyAudit {
                 issues.push(SafetyIssue {
                     risk_level: RiskLevel::Medium,
                     function_name: func.name.clone(),
-                    description: format!(
-                        "Type-unsafe void* parameter '{}'",
-                        param.name
-                    ),
+                    description: format!("Type-unsafe void* parameter '{}'", param.name),
                     mitigation: "Use typed pointer or opaque handle instead".to_string(),
                     location: Some(format!("parameter '{}'", param.name)),
                 });
@@ -271,29 +315,27 @@ impl SafetyAudit {
         type_name.contains('*') || type_name.ends_with("Ptr")
     }
 
-
-
     /// Check if type is an opaque pointer (handle)
     fn is_opaque_pointer(type_name: &str) -> bool {
         // Heuristic: types ending in Handle, Context, or T
-        type_name.ends_with("Handle") || 
-        type_name.ends_with("Context") ||
-        type_name.ends_with("_t")
+        type_name.ends_with("Handle") || type_name.ends_with("Context") || type_name.ends_with("_t")
     }
 
     /// Check if function has buffer without length
     fn has_buffer_without_length(func: &FfiFunction) -> bool {
         let has_buffer = func.params.iter().any(|p| {
-            p.pointer_depth > 0 && 
-            !Self::is_opaque_pointer(&p.ty) &&
-            (p.name.contains("buffer") || p.name.contains("data") || p.name.contains("array"))
+            p.pointer_depth > 0
+                && !Self::is_opaque_pointer(&p.ty)
+                && (p.name.contains("buffer")
+                    || p.name.contains("data")
+                    || p.name.contains("array"))
         });
 
         let has_length = func.params.iter().any(|p| {
-            p.name.contains("len") || 
-            p.name.contains("size") || 
-            p.name.contains("count") ||
-            p.name.contains("num")
+            p.name.contains("len")
+                || p.name.contains("size")
+                || p.name.contains("count")
+                || p.name.contains("num")
         });
 
         has_buffer && !has_length
@@ -321,7 +363,10 @@ impl SafetyAudit {
         }
 
         // If multiple high issues, escalate to critical
-        let high_count = issues.iter().filter(|i| i.risk_level == RiskLevel::High).count();
+        let high_count = issues
+            .iter()
+            .filter(|i| i.risk_level == RiskLevel::High)
+            .count();
         if high_count > 5 {
             return RiskLevel::Critical;
         }
@@ -330,7 +375,10 @@ impl SafetyAudit {
         }
 
         // Count medium issues
-        let medium_count = issues.iter().filter(|i| i.risk_level == RiskLevel::Medium).count();
+        let medium_count = issues
+            .iter()
+            .filter(|i| i.risk_level == RiskLevel::Medium)
+            .count();
         if medium_count > 10 {
             return RiskLevel::High;
         }
@@ -362,9 +410,10 @@ impl SafetyAudit {
         sorted.sort_by_key(|b| std::cmp::Reverse(b.1));
 
         for (idx, (mitigation, count)) in sorted.iter().enumerate() {
-            summary.push_str(&format!("{}. {} ({} occurrence{})\n", 
-                idx + 1, 
-                mitigation, 
+            summary.push_str(&format!(
+                "{}. {} ({} occurrence{})\n",
+                idx + 1,
+                mitigation,
                 count,
                 if *count == 1 { "" } else { "s" }
             ));
@@ -405,18 +454,12 @@ mod tests {
     #[test]
     fn test_analyze_pointer_without_null_check() {
         use crate::test_helpers::*;
-        let func = make_test_function(
-            "test_func",
-            vec![make_ptr_param("ptr", "i32")],
-            "void"
-        );
+        let func = make_test_function("test_func", vec![make_ptr_param("ptr", "i32")], "void");
 
         let issues = SafetyAudit::analyze_function(&func);
         assert!(!issues.is_empty());
         assert!(issues[0].description.contains("null"));
     }
-
-
 
     #[test]
     fn test_calculate_overall_risk_critical() {
@@ -428,7 +471,10 @@ mod tests {
             location: None,
         }];
 
-        assert_eq!(SafetyAudit::calculate_overall_risk(&issues), RiskLevel::Critical);
+        assert_eq!(
+            SafetyAudit::calculate_overall_risk(&issues),
+            RiskLevel::Critical
+        );
     }
 
     #[test]
@@ -444,7 +490,10 @@ mod tests {
             6 // More than 5 high-risk issues
         ];
 
-        assert_eq!(SafetyAudit::calculate_overall_risk(&issues), RiskLevel::Critical);
+        assert_eq!(
+            SafetyAudit::calculate_overall_risk(&issues),
+            RiskLevel::Critical
+        );
     }
 
     #[test]
@@ -470,4 +519,3 @@ mod tests {
         assert!(markdown.contains("Test mitigation"));
     }
 }
-

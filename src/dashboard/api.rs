@@ -1,13 +1,12 @@
 // src/dashboard/api.rs
 // HTTP API server for dashboard
 
-use crate::dashboard::{
-    types::*, LibraryConfig, DashboardState,
-    GenerationPhase, ExecutionStatus, PhaseOutput,
-};
 use crate::dashboard::state::SharedDashboardState;
-use std::sync::{Arc, Mutex};
+use crate::dashboard::{
+    DashboardState, ExecutionStatus, GenerationPhase, LibraryConfig, PhaseOutput, types::*,
+};
 use chrono::Utc;
+use std::sync::{Arc, Mutex};
 
 pub struct DashboardServer {
     state: SharedDashboardState,
@@ -24,7 +23,10 @@ impl DashboardServer {
         DashboardServer { state }
     }
 
-    pub fn start_generation(&self, req: StartGenerationRequest) -> Result<StartGenerationResponse, String> {
+    pub fn start_generation(
+        &self,
+        req: StartGenerationRequest,
+    ) -> Result<StartGenerationResponse, String> {
         let config = LibraryConfig::new(
             req.library_name,
             req.library_version,
@@ -41,9 +43,13 @@ impl DashboardServer {
         })
     }
 
-    pub fn add_phase_output(&self, session_id: &str, output: PhaseOutput) -> Result<PhaseOutputResponse, String> {
+    pub fn add_phase_output(
+        &self,
+        session_id: &str,
+        output: PhaseOutput,
+    ) -> Result<PhaseOutputResponse, String> {
         let mut state = self.state.lock().map_err(|e| e.to_string())?;
-        
+
         if let Some(session) = state.get_session_mut(session_id) {
             session.add_phase_output(output.clone());
             Ok(PhaseOutputResponse {
@@ -57,7 +63,7 @@ impl DashboardServer {
 
     pub fn get_session_status(&self, session_id: &str) -> Result<SessionStatusResponse, String> {
         let state = self.state.lock().map_err(|e| e.to_string())?;
-        
+
         if let Some(session) = state.get_session(session_id) {
             let completed_phases: Vec<String> = session
                 .phases
@@ -87,7 +93,7 @@ impl DashboardServer {
 
     pub fn approve_phase(&self, session_id: &str, phase: &str) -> Result<String, String> {
         let mut state = self.state.lock().map_err(|e| e.to_string())?;
-        
+
         if let Some(session) = state.get_session_mut(session_id) {
             // Parse phase string to enum
             let phase_enum = match phase {
@@ -106,16 +112,22 @@ impl DashboardServer {
         }
     }
 
-    pub fn save_config(&self, session_id: &str, notes: Option<String>) -> Result<SaveConfigResponse, String> {
+    pub fn save_config(
+        &self,
+        session_id: &str,
+        notes: Option<String>,
+    ) -> Result<SaveConfigResponse, String> {
         let mut state = self.state.lock().map_err(|e| e.to_string())?;
-        
+
         if let Some(session) = state.get_session_mut(session_id) {
             let mut config = session.library_config.clone();
             if let Some(notes) = notes {
                 config.notes = notes;
             }
             config.generation_count += 1;
-            if session.phases.iter().all(|p| p.status == ExecutionStatus::Success || p.status == ExecutionStatus::Approved) {
+            if session.phases.iter().all(|p| {
+                p.status == ExecutionStatus::Success || p.status == ExecutionStatus::Approved
+            }) {
                 config.success_count += 1;
             }
             config.last_used = Utc::now();
@@ -138,21 +150,15 @@ impl DashboardServer {
             .list_sessions()
             .into_iter()
             .filter_map(|id| {
-                state.get_session(&id).map(|session| {
-                    SessionSummary {
-                        session_id: id,
-                        library_name: session.library_config.library_name.clone(),
-                        library_version: session.library_config.library_version.clone(),
-                        created: session.created.to_rfc3339(),
-                        completed: session.completed.map(|c| c.to_rfc3339()),
-                        is_complete: session.is_complete(),
-                        approval_count: session
-                            .approval_status
-                            .values()
-                            .filter(|&&v| v)
-                            .count(),
-                        feedback_count: session.user_feedback.len(),
-                    }
+                state.get_session(&id).map(|session| SessionSummary {
+                    session_id: id,
+                    library_name: session.library_config.library_name.clone(),
+                    library_version: session.library_config.library_version.clone(),
+                    created: session.created.to_rfc3339(),
+                    completed: session.completed.map(|c| c.to_rfc3339()),
+                    is_complete: session.is_complete(),
+                    approval_count: session.approval_status.values().filter(|&&v| v).count(),
+                    feedback_count: session.user_feedback.len(),
                 })
             })
             .collect();

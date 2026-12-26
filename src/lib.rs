@@ -72,8 +72,8 @@ pub use safe_wrappers_gen_rust::testing;
 pub use safe_wrappers_gen_rust::tooling;
 
 // Re-export the internal modules to match old paths
-pub use ffi_bindings_gen_rust::ffi;
 pub use ffi_analysis::analyzer;
+pub use ffi_bindings_gen_rust::ffi;
 pub use safe_wrappers_gen_rust::generator;
 pub use safe_wrappers_gen_rust::generator::generate_safe_wrappers;
 
@@ -117,9 +117,9 @@ pub use user_config::Config as UserConfig;
 // Re-export chat system for conversational mode
 pub use dashboard::ChatManager;
 
-use anyhow::{Result, Context};
-use tracing::{info, info_span, warn};
+use anyhow::{Context, Result};
 use dashboard::{ExecutionStatus, GenerationPhase, PhaseOutput};
+use tracing::{info, info_span, warn};
 
 /// Main orchestrator for the bindings generation process
 pub struct BindingsGenerator {
@@ -190,10 +190,7 @@ impl BindingsGenerator {
         // Skip dashboard entirely in test mode (NO_BROWSER env var) to avoid background threads
         let in_test_mode = std::env::var("NO_BROWSER").is_ok();
         if self.config.dashboard_enabled && !in_test_mode {
-            match dashboard_integration::DashboardIntegration::new(
-                &self.config,
-                true,
-            ) {
+            match dashboard_integration::DashboardIntegration::new(&self.config, true) {
                 Ok(Some(dashboard)) => {
                     info!("📊 Dashboard initialized at {}", dashboard.dashboard_url);
                     self.dashboard = Some(dashboard);
@@ -213,54 +210,60 @@ impl BindingsGenerator {
         // Phase 1: Discovery
         let discovery_start = std::time::Instant::now();
         let (headers, lib_name, source_path) = self.phase_discovery()?;
-        
+
         // Record phase output
         if let Some(ref dashboard) = self.dashboard {
             let mut metrics = std::collections::HashMap::new();
             metrics.insert("header_count".to_string(), serde_json::json!(headers.len()));
             metrics.insert("library_name".to_string(), serde_json::json!(lib_name));
-            metrics.insert("source_path".to_string(), serde_json::json!(source_path.display().to_string()));
-            
+            metrics.insert(
+                "source_path".to_string(),
+                serde_json::json!(source_path.display().to_string()),
+            );
+
             // Build comprehensive output summary
             let mut output_lines = vec![];
             output_lines.push(format!("📦 Library: {}", lib_name));
             output_lines.push(format!("📂 Source: {}", source_path.display()));
             output_lines.push(format!("📄 Headers: {} file(s) found", headers.len()));
-            
+
             // Add enrichment info if available
             if let Some(ref files) = self.library_files
-                && (!files.documentation.is_empty() || !files.examples.is_empty() || !files.tests.is_empty()) {
-                    output_lines.push(format!(
-                        "📚 Enrichment: {} docs, {} examples, {} tests",
-                        files.documentation.len(),
-                        files.examples.len(),
-                        files.tests.len()
-                    ));
-                }
-            
+                && (!files.documentation.is_empty()
+                    || !files.examples.is_empty()
+                    || !files.tests.is_empty())
+            {
+                output_lines.push(format!(
+                    "📚 Enrichment: {} docs, {} examples, {} tests",
+                    files.documentation.len(),
+                    files.examples.len(),
+                    files.tests.len()
+                ));
+            }
+
             // Add dependency info
             let include_count = self.config.include_dirs.len();
             let lib_path_count = self.config.lib_paths.len();
             let link_lib_count = self.config.link_libs.len();
-            
+
             if include_count > 0 || lib_path_count > 0 || link_lib_count > 0 {
                 output_lines.push(String::new()); // Blank line
                 output_lines.push("🔗 Dependencies Configured:".to_string());
-                
+
                 if include_count > 0 {
                     output_lines.push(format!("  • {} include path(s)", include_count));
                     for path in &self.config.include_dirs {
                         output_lines.push(format!("    - {}", path.display()));
                     }
                 }
-                
+
                 if lib_path_count > 0 {
                     output_lines.push(format!("  • {} library path(s)", lib_path_count));
                     for path in &self.config.lib_paths {
                         output_lines.push(format!("    - {}", path.display()));
                     }
                 }
-                
+
                 if link_lib_count > 0 {
                     output_lines.push(format!("  • {} link librar(ies)", link_lib_count));
                     for lib in &self.config.link_libs {
@@ -268,7 +271,7 @@ impl BindingsGenerator {
                     }
                 }
             }
-            
+
             let output = PhaseOutput {
                 phase: GenerationPhase::Discovery,
                 timestamp: chrono::Utc::now(),
@@ -280,16 +283,22 @@ impl BindingsGenerator {
                 duration_ms: discovery_start.elapsed().as_millis() as u64,
             };
             dashboard.record_phase_output(GenerationPhase::Discovery, output);
-            
+
             // Send progress update
             dashboard.send_progress_update(
                 GenerationPhase::Discovery,
                 vec![],
-                vec!["Generation".to_string(), "Validation".to_string(), "Analysis".to_string(), "Enrichment".to_string(), "Refinement".to_string()],
+                vec![
+                    "Generation".to_string(),
+                    "Validation".to_string(),
+                    "Analysis".to_string(),
+                    "Enrichment".to_string(),
+                    "Refinement".to_string(),
+                ],
                 15,
             );
         }
-        
+
         // Pause for review if dashboard is active
         if let Some(ref dashboard) = self.dashboard {
             dashboard.pause_for_phase_review(GenerationPhase::Discovery);
@@ -298,18 +307,21 @@ impl BindingsGenerator {
         // Phase 2: FFI Generation
         let ffi_start = std::time::Instant::now();
         self.phase_ffi_generation(&headers, &lib_name, &source_path)?;
-        
+
         // Record phase output
         if let Some(ref dashboard) = self.dashboard {
             let ffi_info = self.ffi_info.as_ref().expect("FFI info not generated");
             let function_count = ffi_info.functions.len();
             let type_count = ffi_info.types.len();
-            
+
             let mut metrics = std::collections::HashMap::new();
             metrics.insert("library_name".to_string(), serde_json::json!(lib_name));
-            metrics.insert("function_count".to_string(), serde_json::json!(function_count));
+            metrics.insert(
+                "function_count".to_string(),
+                serde_json::json!(function_count),
+            );
             metrics.insert("type_count".to_string(), serde_json::json!(type_count));
-            
+
             let mut output_lines = vec![];
             output_lines.push(format!("🔧 Generated FFI bindings for {}", lib_name));
             output_lines.push(String::new());
@@ -318,7 +330,7 @@ impl BindingsGenerator {
             output_lines.push(format!("  • Types: {}", type_count));
             output_lines.push(String::new());
             output_lines.push("✓ Bindings successfully generated and parsed".to_string());
-            
+
             let output = PhaseOutput {
                 phase: GenerationPhase::GenerationSys,
                 timestamp: chrono::Utc::now(),
@@ -330,16 +342,21 @@ impl BindingsGenerator {
                 duration_ms: ffi_start.elapsed().as_millis() as u64,
             };
             dashboard.record_phase_output(GenerationPhase::GenerationSys, output);
-            
+
             // Send progress update
             dashboard.send_progress_update(
                 GenerationPhase::GenerationSys,
                 vec!["Discovery".to_string(), "Generation".to_string()],
-                vec!["Validation".to_string(), "Analysis".to_string(), "Enrichment".to_string(), "Refinement".to_string()],
+                vec![
+                    "Validation".to_string(),
+                    "Analysis".to_string(),
+                    "Enrichment".to_string(),
+                    "Refinement".to_string(),
+                ],
                 30,
             );
         }
-        
+
         // Pause for review if dashboard is active
         if let Some(ref dashboard) = self.dashboard {
             dashboard.pause_for_phase_review(GenerationPhase::GenerationSys);
@@ -348,25 +365,28 @@ impl BindingsGenerator {
         // Phase 3: Pattern Analysis
         let pattern_start = std::time::Instant::now();
         self.phase_pattern_analysis()?;
-        
+
         // Record phase output
         if let Some(ref dashboard) = self.dashboard {
             let analysis = self.analysis.as_ref().expect("Analysis not completed");
             let handle_count = analysis.raii_patterns.handle_types.len();
             let lifecycle_count = analysis.raii_patterns.lifecycle_pairs.len();
-            
+
             let mut metrics = std::collections::HashMap::new();
             metrics.insert("patterns_analyzed".to_string(), serde_json::json!(true));
             metrics.insert("handle_types".to_string(), serde_json::json!(handle_count));
-            metrics.insert("lifecycle_pairs".to_string(), serde_json::json!(lifecycle_count));
-            
+            metrics.insert(
+                "lifecycle_pairs".to_string(),
+                serde_json::json!(lifecycle_count),
+            );
+
             let mut output_lines = vec![];
             output_lines.push("🔍 Pattern Analysis Complete".to_string());
             output_lines.push(String::new());
             output_lines.push("📦 RAII Patterns Detected:".to_string());
             output_lines.push(format!("  • Handle types: {}", handle_count));
             output_lines.push(format!("  • Lifecycle pairs: {}", lifecycle_count));
-            
+
             if handle_count > 0 {
                 output_lines.push(String::new());
                 output_lines.push("🎯 Identified handle types:".to_string());
@@ -374,7 +394,7 @@ impl BindingsGenerator {
                     output_lines.push(format!("  • {}", handle.name));
                 }
             }
-            
+
             if lifecycle_count > 0 {
                 output_lines.push(String::new());
                 output_lines.push("🔄 Lifecycle patterns:".to_string());
@@ -382,7 +402,7 @@ impl BindingsGenerator {
                     output_lines.push(format!("  • {} / {}", pair.create_fn, pair.destroy_fn));
                 }
             }
-            
+
             let output = PhaseOutput {
                 phase: GenerationPhase::GenerationSys,
                 timestamp: chrono::Utc::now(),
@@ -394,12 +414,20 @@ impl BindingsGenerator {
                 duration_ms: pattern_start.elapsed().as_millis() as u64,
             };
             dashboard.record_phase_output(GenerationPhase::GenerationSys, output);
-            
+
             // Send progress update
             dashboard.send_progress_update(
                 GenerationPhase::GenerationSys,
-                vec!["Discovery".to_string(), "Generation".to_string(), "Validation".to_string()],
-                vec!["Analysis".to_string(), "Enrichment".to_string(), "Refinement".to_string()],
+                vec![
+                    "Discovery".to_string(),
+                    "Generation".to_string(),
+                    "Validation".to_string(),
+                ],
+                vec![
+                    "Analysis".to_string(),
+                    "Enrichment".to_string(),
+                    "Refinement".to_string(),
+                ],
                 45,
             );
         }
@@ -415,11 +443,11 @@ impl BindingsGenerator {
         // Phase 3.5: Context Enrichment
         let enrichment_start = std::time::Instant::now();
         self.phase_context_enrichment()?;
-        
+
         // Record phase output
         if let Some(ref dashboard) = self.dashboard {
             let metrics = std::collections::HashMap::new();
-            
+
             let output = PhaseOutput {
                 phase: GenerationPhase::GenerationSafe,
                 timestamp: chrono::Utc::now(),
@@ -455,11 +483,11 @@ impl BindingsGenerator {
         // Phase 5: LLM Enhancement (Required)
         let llm_start = std::time::Instant::now();
         self.phase_llm_enhancement()?;
-        
+
         // Record phase output
         if let Some(ref dashboard) = self.dashboard {
             let metrics = std::collections::HashMap::new();
-            
+
             let output = PhaseOutput {
                 phase: GenerationPhase::GenerationSafe,
                 timestamp: chrono::Utc::now(),
@@ -486,18 +514,25 @@ impl BindingsGenerator {
         // Phase 7: Output Generation
         let output_start = std::time::Instant::now();
         self.phase_output(&lib_name)?;
-        
+
         // Record phase output
         if let Some(ref dashboard) = self.dashboard {
             let mut metrics = std::collections::HashMap::new();
             metrics.insert("library_name".to_string(), serde_json::json!(lib_name));
-            metrics.insert("output_path".to_string(), serde_json::json!(self.config.output_path.display().to_string()));
-            
+            metrics.insert(
+                "output_path".to_string(),
+                serde_json::json!(self.config.output_path.display().to_string()),
+            );
+
             let output = PhaseOutput {
                 phase: GenerationPhase::ValidationSafe,
                 timestamp: chrono::Utc::now(),
                 status: ExecutionStatus::Success,
-                output: format!("Generated wrapper crate for '{}' at {}", lib_name, self.config.output_path.display()),
+                output: format!(
+                    "Generated wrapper crate for '{}' at {}",
+                    lib_name,
+                    self.config.output_path.display()
+                ),
                 errors: vec![],
                 warnings: vec![],
                 metrics,
@@ -636,10 +671,10 @@ impl BindingsGenerator {
                 "✓ Generated FFI bindings ({} functions, {} types)",
                 function_count, type_count
             );
-            
+
             // Validate ABI if enabled
             self.phase_abi_validation(&bindings_code)?;
-            
+
             Ok(())
         })
     }
@@ -649,8 +684,11 @@ impl BindingsGenerator {
             // Parse FFI bindings for validation
             match abi_validator::parse_ffi_bindings_from_str(bindings_code) {
                 Ok(structs) => {
-                    info!("✓ Found {} FFI struct definitions for validation", structs.len());
-                    
+                    info!(
+                        "✓ Found {} FFI struct definitions for validation",
+                        structs.len()
+                    );
+
                     // Get validation warnings
                     let warnings = abi_validator::get_abi_warnings(&structs);
                     if !warnings.is_empty() {
@@ -664,7 +702,7 @@ impl BindingsGenerator {
                     // Don't fail generation if validation fails
                 }
             }
-            
+
             Ok(())
         })
     }
@@ -694,9 +732,7 @@ impl BindingsGenerator {
 
             // Run async analysis in a blocking context
             let runtime = tokio::runtime::Runtime::new()?;
-            runtime.block_on(async {
-                analyzer::analyze_ffi_async(ffi_info, analysis).await
-            })?;
+            runtime.block_on(async { analyzer::analyze_ffi_async(ffi_info, analysis).await })?;
 
             // Log results
             if let Some(param_analysis) = &analysis.parameter_analysis {
@@ -749,17 +785,19 @@ impl BindingsGenerator {
             if self.config.fetch_docs {
                 use crate::discovery::doc_fetcher::DocumentationFetcher;
                 info!("Fetching documentation from library websites...");
-                
+
                 // Try to get documentation URLs from the database or discovery
-                let lib_name = self.config.lib_name.as_deref()
-                    .unwrap_or("unknown");
-                
+                let lib_name = self.config.lib_name.as_deref().unwrap_or("unknown");
+
                 // Build search queries for documentation
                 let doc_urls = vec![
-                    format!("https://github.com/search?q={} documentation&type=repositories", lib_name),
+                    format!(
+                        "https://github.com/search?q={} documentation&type=repositories",
+                        lib_name
+                    ),
                     format!("https://github.com/search?q={} wiki&type=wikis", lib_name),
                 ];
-                
+
                 let fetcher = DocumentationFetcher::new();
                 match fetcher.fetch_documentation(&doc_urls) {
                     Ok(docs) if !docs.is_empty() => {
@@ -914,7 +952,7 @@ impl BindingsGenerator {
             // MERGE enriched context into analysis result (move ownership)
             if let Some(analysis) = &mut self.analysis {
                 analysis.function_contexts = context.functions;
-                
+
                 // TODO: Re-enable when changelog support is restored
                 // Use new changelog analysis function
                 // ffi_analysis::analyzer::add_changelog_analysis(analysis, context.changelog_entries);
@@ -943,27 +981,24 @@ impl BindingsGenerator {
             let library_db = match library_db::LibraryDb::load_from_file(&db_path) {
                 Ok(db) => db,
                 Err(e) => {
-                    warn!("Could not load library database: {}, starting with empty database", e);
+                    warn!(
+                        "Could not load library database: {}, starting with empty database",
+                        e
+                    );
                     library_db::LibraryDb::new()
                 }
             };
 
             // Collect discovered information
             let ffi_info = self.ffi_info.as_ref().expect("FFI info not generated");
-            let discovered_symbols: Vec<String> = ffi_info
-                .functions
-                .iter()
-                .map(|f| f.name.clone())
-                .collect();
+            let discovered_symbols: Vec<String> =
+                ffi_info.functions.iter().map(|f| f.name.clone()).collect();
 
             // Try to get description from enriched context
-            let discovered_description = self.enriched_context
+            let discovered_description = self
+                .enriched_context
                 .as_ref()
-                .and_then(|ctx| {
-                    ctx.functions
-                        .values()
-                        .find_map(|f| f.description.clone())
-                });
+                .and_then(|ctx| ctx.functions.values().find_map(|f| f.description.clone()));
 
             // Try to get homepage from enriched context or discovery
             let discovered_homepage = None; // TODO: Extract from documentation
@@ -978,7 +1013,7 @@ impl BindingsGenerator {
             ) {
                 Some(new_entry) => {
                     info!("✓ Discovered new information about {}", lib_name);
-                    
+
                     // Attempt to submit contribution
                     match database_contribution::submit_contribution(&new_entry, &library_db) {
                         Ok(Some(pr_url)) => {
@@ -1015,7 +1050,10 @@ impl BindingsGenerator {
                 match ffi::enricher::enrich_ffi_bindings(raw_bindings, ffi_info, enriched_ctx) {
                     Ok(enriched) => {
                         info!("✓ Added Rust-style name aliases to FFI bindings");
-                        eprintln!("DEBUG (phase_binding_enrichment): Received {} bytes from enricher", enriched.len());
+                        eprintln!(
+                            "DEBUG (phase_binding_enrichment): Received {} bytes from enricher",
+                            enriched.len()
+                        );
                         enriched
                     }
                     Err(e) => {
@@ -1028,7 +1066,10 @@ impl BindingsGenerator {
                 raw_bindings.clone()
             };
 
-            eprintln!("DEBUG (phase_binding_enrichment): Saving {} bytes to self.ffi_bindings_code", enriched_bindings.len());
+            eprintln!(
+                "DEBUG (phase_binding_enrichment): Saving {} bytes to self.ffi_bindings_code",
+                enriched_bindings.len()
+            );
             self.ffi_bindings_code = Some(enriched_bindings);
             Ok(())
         })
@@ -1329,8 +1370,21 @@ impl BindingsGenerator {
             .ffi_bindings_code
             .as_ref()
             .expect("FFI bindings not generated");
-        eprintln!("DEBUG (phase_output): Retrieved {} bytes from self.ffi_bindings_code", enriched_bindings.len());
-        eprintln!("DEBUG (phase_output): Last 200 chars: {:?}", enriched_bindings.chars().rev().take(200).collect::<String>().chars().rev().collect::<String>());
+        eprintln!(
+            "DEBUG (phase_output): Retrieved {} bytes from self.ffi_bindings_code",
+            enriched_bindings.len()
+        );
+        eprintln!(
+            "DEBUG (phase_output): Last 200 chars: {:?}",
+            enriched_bindings
+                .chars()
+                .rev()
+                .take(200)
+                .collect::<String>()
+                .chars()
+                .rev()
+                .collect::<String>()
+        );
         let ffi_info = self.ffi_info.as_ref().expect("FFI info not generated");
 
         // If the user requested bundling, ensure the database allows redistribution
@@ -1360,11 +1414,16 @@ impl BindingsGenerator {
                 let low = filename.to_ascii_lowercase();
                 let lname = lib_name.to_ascii_lowercase();
                 if cfg!(target_os = "windows") {
-                    return low.ends_with(".dll") && (low.contains(&lname) || low.contains(&lname.to_string()));
+                    return low.ends_with(".dll")
+                        && (low.contains(&lname) || low.contains(&lname.to_string()));
                 } else if cfg!(target_os = "linux") {
-                    return (low.starts_with(&format!("lib{}", lname)) && (low.ends_with(".so") || low.ends_with(".a"))) || low.contains(&lname);
+                    return (low.starts_with(&format!("lib{}", lname))
+                        && (low.ends_with(".so") || low.ends_with(".a")))
+                        || low.contains(&lname);
                 } else if cfg!(target_os = "macos") {
-                    return (low.starts_with(&format!("lib{}", lname)) && (low.ends_with(".dylib") || low.ends_with(".a"))) || low.contains(&lname);
+                    return (low.starts_with(&format!("lib{}", lname))
+                        && (low.ends_with(".dylib") || low.ends_with(".a")))
+                        || low.contains(&lname);
                 }
                 false
             }
@@ -1407,7 +1466,8 @@ impl BindingsGenerator {
                         let path = ent.path();
                         if path.is_file()
                             && let Some(fname) = path.file_name().and_then(|n| n.to_str())
-                            && matches_lib_name(fname, lib_name) {
+                            && matches_lib_name(fname, lib_name)
+                        {
                             found_files.push(path.clone());
                         }
                     }
@@ -1419,10 +1479,12 @@ impl BindingsGenerator {
 
             // If none found locally, try DB direct-download sources
             if found_files.is_empty()
-                && let Some(entry) = db.find_by_name(lib_name) {
+                && let Some(entry) = db.find_by_name(lib_name)
+            {
                 let platform = crate::database::get_current_platform();
                 if let Some(pinfo) = entry.platforms.get(&platform)
-                    && let Some(sources) = &pinfo.sources {
+                    && let Some(sources) = &pinfo.sources
+                {
                     for src in sources.iter() {
                         if src.source_type == crate::database::SourceType::DirectDownload {
                             if src.requires_account || src.requires_login {
@@ -1433,7 +1495,8 @@ impl BindingsGenerator {
                                 match reqwest::blocking::get(url) {
                                     Ok(resp) => {
                                         if resp.status().is_success()
-                                            && let Ok(bytes) = resp.bytes() {
+                                            && let Ok(bytes) = resp.bytes()
+                                        {
                                             // verify checksum if provided
                                             use sha2::Digest;
                                             let mut hasher = sha2::Sha256::new();
@@ -1441,8 +1504,12 @@ impl BindingsGenerator {
                                             let sum = hex::encode(hasher.finalize());
                                             if let Some(chk) = &src.checksum
                                                 && chk.algorithm.eq_ignore_ascii_case("sha256")
-                                                && sum != chk.value {
-                                                warn!("Checksum mismatch for {}: {} != {}", url, sum, chk.value);
+                                                && sum != chk.value
+                                            {
+                                                warn!(
+                                                    "Checksum mismatch for {}: {} != {}",
+                                                    url, sum, chk.value
+                                                );
                                                 continue;
                                             }
                                             // save to bundled dir later
@@ -1483,16 +1550,34 @@ impl BindingsGenerator {
                 if let Some(fname) = f.file_name() {
                     let dest = bundle_dir.join(fname);
                     if &dest != f {
-                        std::fs::copy(f, &dest).context(format!("Failed to copy {}", f.display()))?;
+                        std::fs::copy(f, &dest)
+                            .context(format!("Failed to copy {}", f.display()))?;
                     }
                 }
             }
-            println!("✓ Bundled {} files into {}", found_files.len(), bundle_dir.display());
+            println!(
+                "✓ Bundled {} files into {}",
+                found_files.len(),
+                bundle_dir.display()
+            );
         }
 
-        eprintln!("DEBUG (phase_output): About to call output_generated_code with {} bytes of ffi_bindings", enriched_bindings.len());
-        eprintln!("DEBUG (phase_output): Last 200 chars before output_generated_code: {:?}", enriched_bindings.chars().rev().take(200).collect::<String>().chars().rev().collect::<String>());
-        
+        eprintln!(
+            "DEBUG (phase_output): About to call output_generated_code with {} bytes of ffi_bindings",
+            enriched_bindings.len()
+        );
+        eprintln!(
+            "DEBUG (phase_output): Last 200 chars before output_generated_code: {:?}",
+            enriched_bindings
+                .chars()
+                .rev()
+                .take(200)
+                .collect::<String>()
+                .chars()
+                .rev()
+                .collect::<String>()
+        );
+
         let content = output::OutputContent {
             lib_rs: &generated.lib_rs,
             ffi_bindings: enriched_bindings,
@@ -1506,12 +1591,8 @@ impl BindingsGenerator {
             lib_name,
             dependencies: &ffi_info.dependencies,
         };
-        
-        output::output_generated_code(
-            &self.config.output_path,
-            &content,
-            &self.config,
-        )?;
+
+        output::output_generated_code(&self.config.output_path, &content, &self.config)?;
 
         println!("✓ Created Rust crate files");
         std::io::Write::flush(&mut std::io::stdout())?;
@@ -1736,12 +1817,12 @@ Be concise and focus on actionable solutions."#,
 
         // Only update if enough time has passed
         let update_config = UpdateConfig::default();
-        
+
         let cache_dir = self.config.cache_dir.join("database");
         std::fs::create_dir_all(&cache_dir).context("Failed to create database cache directory")?;
-        
+
         let update_manager = DatabaseUpdateManager::new(update_config.clone(), cache_dir);
-        
+
         if update_config.auto_update {
             match update_manager.needs_update() {
                 Ok(true) => {
@@ -1759,7 +1840,7 @@ Be concise and focus on actionable solutions."#,
                 }
             }
         }
-        
+
         Ok(())
     }
 
@@ -1773,13 +1854,11 @@ Be concise and focus on actionable solutions."#,
         // Initialize dashboard if enabled AND not in test mode
         // For conversational mode, force enable dashboard with chat UI
         let in_test_mode = std::env::var("NO_BROWSER").is_ok();
-        let should_enable_dashboard = (self.config.dashboard_enabled || self.config.conversational_mode) && !in_test_mode;
-        
+        let should_enable_dashboard =
+            (self.config.dashboard_enabled || self.config.conversational_mode) && !in_test_mode;
+
         if should_enable_dashboard {
-            match dashboard_integration::DashboardIntegration::new(
-                &self.config,
-                true,
-            ) {
+            match dashboard_integration::DashboardIntegration::new(&self.config, true) {
                 Ok(Some(dashboard)) => {
                     info!("📊 Dashboard initialized at {}", dashboard.dashboard_url);
                     println!("📊 Dashboard available at: {}\n", dashboard.dashboard_url);
@@ -1836,26 +1915,26 @@ Just tell me what you want to do first, and I'll run the tools for you."#,
         // Run orchestration - use conversational mode if requested
         let runtime = tokio::runtime::Runtime::new()?;
         let start_time = std::time::Instant::now();
-        
+
         // For conversational mode, use the new integration layer
         if self.config.conversational_mode {
             println!("🌐 Opening chat interface in browser...\n");
-            
+
             // TODO: Create ChatManager and wire to conversation_loop
             // let session_id = uuid::Uuid::new_v4().to_string();
             // let chat_manager = ChatManager::new(session_id, GenerationPhase::Discovery);
-            
+
             // Run conversational orchestration
             // TODO: This needs full implementation with phases and ChatManager integration
             // For now, fall back to automated mode
             println!("⚠️  Note: Full conversational UI integration pending\n");
             println!("    Continuing with automated orchestration...\n");
         }
-        
+
         // Record the initial orchestration prompt
         if let Some(ref dashboard) = self.dashboard {
-            use crate::dashboard::{PhaseOutput, ExecutionStatus};
-            
+            use crate::dashboard::{ExecutionStatus, PhaseOutput};
+
             let output = PhaseOutput {
                 phase: GenerationPhase::Discovery,
                 timestamp: chrono::Utc::now(),
@@ -1867,41 +1946,52 @@ Just tell me what you want to do first, and I'll run the tools for you."#,
                 duration_ms: 0,
             };
             dashboard.record_phase_output(GenerationPhase::Discovery, output);
-            
+
             dashboard.send_progress_update(
                 GenerationPhase::Discovery,
                 vec![],
-                vec!["Discovery".to_string(), "Generation".to_string(), "Validation".to_string()],
+                vec![
+                    "Discovery".to_string(),
+                    "Generation".to_string(),
+                    "Validation".to_string(),
+                ],
                 5,
             );
         }
-        
+
         let dashboard_ref = self.dashboard.as_ref();
-        let result = runtime.block_on(async {
-            orchestrator.orchestrate(&prompt, dashboard_ref).await
-        })?;
+        let result =
+            runtime.block_on(async { orchestrator.orchestrate(&prompt, dashboard_ref).await })?;
 
         // Record orchestration results as phases
         if let Some(ref dashboard) = self.dashboard {
-            use crate::dashboard::{PhaseOutput, ExecutionStatus};
-            
+            use crate::dashboard::{ExecutionStatus, PhaseOutput};
+
             // Group tool executions by type to create phase-like records
             let mut discovery_tools = vec![];
             let mut generation_tools = vec![];
             let mut validation_tools = vec![];
-            
+
             for exec in &result.tool_executions {
                 match exec.tool_name.as_str() {
-                    "find_headers" | "parse_headers" | "discover_documentation" | 
-                    "search_symbols" | "query_library_db" => {
+                    "find_headers"
+                    | "parse_headers"
+                    | "discover_documentation"
+                    | "search_symbols"
+                    | "query_library_db" => {
                         discovery_tools.push(exec);
                     }
-                    "generate_safe_wrapper" | "generate_cargo_toml" | "generate_build_script" |
-                    "generate_module_structure" => {
+                    "generate_safe_wrapper"
+                    | "generate_cargo_toml"
+                    | "generate_build_script"
+                    | "generate_module_structure" => {
                         generation_tools.push(exec);
                     }
-                    "validate_bindings" | "check_safety" | "suggest_improvements" |
-                    "run_tests" | "format_code" => {
+                    "validate_bindings"
+                    | "check_safety"
+                    | "suggest_improvements"
+                    | "run_tests"
+                    | "format_code" => {
                         validation_tools.push(exec);
                     }
                     _ => {
@@ -1910,7 +2000,7 @@ Just tell me what you want to do first, and I'll run the tools for you."#,
                     }
                 }
             }
-            
+
             // Store tool results for verification
             // Convert tool references to (name, result) tuples
             let discovery_tool_results: Vec<(String, serde_json::Value)> = discovery_tools
@@ -1925,58 +2015,61 @@ Just tell me what you want to do first, and I'll run the tools for you."#,
                 .iter()
                 .map(|t| (t.tool_name.clone(), t.result.clone()))
                 .collect();
-            
+
             // Store for later verification
             if !discovery_tool_results.is_empty() {
-                dashboard.store_phase_tools(
-                    GenerationPhase::Discovery,
-                    discovery_tool_results,
-                );
+                dashboard.store_phase_tools(GenerationPhase::Discovery, discovery_tool_results);
             }
             if !generation_tool_results.is_empty() {
-                dashboard.store_phase_tools(
-                    GenerationPhase::GenerationSys,
-                    generation_tool_results,
-                );
+                dashboard
+                    .store_phase_tools(GenerationPhase::GenerationSys, generation_tool_results);
             }
             if !validation_tool_results.is_empty() {
-                dashboard.store_phase_tools(
-                    GenerationPhase::GenerationSafe,
-                    validation_tool_results,
-                );
+                dashboard
+                    .store_phase_tools(GenerationPhase::GenerationSafe, validation_tool_results);
             }
-            
+
             // Record Discovery phase output
             if !discovery_tools.is_empty() {
                 let mut output_lines = vec!["=== Discovery Phase ===".to_string(), String::new()];
-                
+
                 // Add LLM conversation for this phase
                 output_lines.push("LLM Conversation:".to_string());
                 for entry in &result.conversation_history {
                     if entry.iteration <= discovery_tools.len() {
-                        output_lines.push(format!("\n[Iteration {}] {}:", entry.iteration, entry.role.to_uppercase()));
+                        output_lines.push(format!(
+                            "\n[Iteration {}] {}:",
+                            entry.iteration,
+                            entry.role.to_uppercase()
+                        ));
                         output_lines.push(entry.content.clone());
                     }
                 }
-                
+
                 output_lines.push(String::new());
                 output_lines.push("Tool Executions:".to_string());
                 for tool in &discovery_tools {
                     let status = if tool.success { "✅" } else { "❌" };
-                    output_lines.push(format!("  {} {} - {}", status, tool.tool_name, 
-                        serde_json::to_string_pretty(&tool.result).unwrap_or_else(|_| "{}".to_string())));
+                    output_lines.push(format!(
+                        "  {} {} - {}",
+                        status,
+                        tool.tool_name,
+                        serde_json::to_string_pretty(&tool.result)
+                            .unwrap_or_else(|_| "{}".to_string())
+                    ));
                 }
-                
+
                 let output = PhaseOutput {
                     phase: GenerationPhase::Discovery,
                     timestamp: chrono::Utc::now(),
-                    status: if discovery_tools.iter().all(|t| t.success) { 
-                        ExecutionStatus::Success 
-                    } else { 
-                        ExecutionStatus::Warning 
+                    status: if discovery_tools.iter().all(|t| t.success) {
+                        ExecutionStatus::Success
+                    } else {
+                        ExecutionStatus::Warning
                     },
                     output: output_lines.join("\n"),
-                    errors: discovery_tools.iter()
+                    errors: discovery_tools
+                        .iter()
                         .filter(|t| !t.success)
                         .map(|t| format!("{} failed", t.tool_name))
                         .collect(),
@@ -1985,21 +2078,26 @@ Just tell me what you want to do first, and I'll run the tools for you."#,
                     duration_ms: 0,
                 };
                 dashboard.record_phase_output(GenerationPhase::Discovery, output);
-                
+
                 // Pause for review
                 println!("\n⏸️  Pausing after Discovery phase for review...");
                 dashboard.pause_for_phase_review(GenerationPhase::Discovery);
             }
-            
+
             // Record Generation phase output
             if !generation_tools.is_empty() {
                 let mut output_lines = vec!["Code Generation Phase - Tool Executions:".to_string()];
                 for tool in &generation_tools {
                     let status = if tool.success { "✅" } else { "❌" };
-                    output_lines.push(format!("  {} {} - {}", status, tool.tool_name,
-                        serde_json::to_string_pretty(&tool.result).unwrap_or_else(|_| "{}".to_string())));
+                    output_lines.push(format!(
+                        "  {} {} - {}",
+                        status,
+                        tool.tool_name,
+                        serde_json::to_string_pretty(&tool.result)
+                            .unwrap_or_else(|_| "{}".to_string())
+                    ));
                 }
-                
+
                 let output = PhaseOutput {
                     phase: GenerationPhase::GenerationSys,
                     timestamp: chrono::Utc::now(),
@@ -2009,7 +2107,8 @@ Just tell me what you want to do first, and I'll run the tools for you."#,
                         ExecutionStatus::Warning
                     },
                     output: output_lines.join("\n"),
-                    errors: generation_tools.iter()
+                    errors: generation_tools
+                        .iter()
                         .filter(|t| !t.success)
                         .map(|t| format!("{} failed", t.tool_name))
                         .collect(),
@@ -2018,21 +2117,26 @@ Just tell me what you want to do first, and I'll run the tools for you."#,
                     duration_ms: 0,
                 };
                 dashboard.record_phase_output(GenerationPhase::GenerationSys, output);
-                
+
                 // Pause for review
                 println!("\n⏸️  Pausing after Code Generation phase for review...");
                 dashboard.pause_for_phase_review(GenerationPhase::GenerationSys);
             }
-            
+
             // Record Validation phase output
             if !validation_tools.is_empty() {
                 let mut output_lines = vec!["Validation Phase - Tool Executions:".to_string()];
                 for tool in &validation_tools {
                     let status = if tool.success { "✅" } else { "❌" };
-                    output_lines.push(format!("  {} {} - {}", status, tool.tool_name,
-                        serde_json::to_string_pretty(&tool.result).unwrap_or_else(|_| "{}".to_string())));
+                    output_lines.push(format!(
+                        "  {} {} - {}",
+                        status,
+                        tool.tool_name,
+                        serde_json::to_string_pretty(&tool.result)
+                            .unwrap_or_else(|_| "{}".to_string())
+                    ));
                 }
-                
+
                 let output = PhaseOutput {
                     phase: GenerationPhase::GenerationSafe,
                     timestamp: chrono::Utc::now(),
@@ -2042,7 +2146,8 @@ Just tell me what you want to do first, and I'll run the tools for you."#,
                         ExecutionStatus::Failed
                     },
                     output: output_lines.join("\n"),
-                    errors: validation_tools.iter()
+                    errors: validation_tools
+                        .iter()
                         .filter(|t| !t.success)
                         .map(|t| format!("{} failed", t.tool_name))
                         .collect(),
@@ -2051,15 +2156,15 @@ Just tell me what you want to do first, and I'll run the tools for you."#,
                     duration_ms: start_time.elapsed().as_millis() as u64,
                 };
                 dashboard.record_phase_output(GenerationPhase::GenerationSafe, output);
-                
+
                 // Pause for final review
                 println!("\n⏸️  Pausing after Validation phase for review...");
                 dashboard.pause_for_phase_review(GenerationPhase::GenerationSafe);
             }
-            
+
             // Progress update - verification will happen when user pauses/reviews phases
             let progress = if result.success { 100 } else { 95 };
-            
+
             dashboard.send_progress_update(
                 GenerationPhase::GenerationSys,
                 vec![],
@@ -2067,24 +2172,38 @@ Just tell me what you want to do first, and I'll run the tools for you."#,
                 progress,
             );
         }
-        
+
         // Save full LLM conversation to file
         let conversation_file = self.config.output_path.join("llm_conversation.log");
         if let Ok(mut file) = std::fs::File::create(&conversation_file) {
             use std::io::Write;
             writeln!(file, "=== LLM Orchestration Conversation Log ===").ok();
-            writeln!(file, "Library: {}", self.config.lib_name.as_deref().unwrap_or("(auto-detect)")).ok();
+            writeln!(
+                file,
+                "Library: {}",
+                self.config.lib_name.as_deref().unwrap_or("(auto-detect)")
+            )
+            .ok();
             writeln!(file, "Iterations: {}", result.iterations).ok();
             writeln!(file, "Tools executed: {}\n", result.tool_executions.len()).ok();
-            
+
             for entry in &result.conversation_history {
                 writeln!(file, "\n{}", "=".repeat(80)).ok();
-                writeln!(file, "[Iteration {}] {}", entry.iteration, entry.role.to_uppercase()).ok();
+                writeln!(
+                    file,
+                    "[Iteration {}] {}",
+                    entry.iteration,
+                    entry.role.to_uppercase()
+                )
+                .ok();
                 writeln!(file, "{}", "=".repeat(80)).ok();
                 writeln!(file, "{}\n", entry.content).ok();
             }
-            
-            println!("📝 Full LLM conversation saved to: {}", conversation_file.display());
+
+            println!(
+                "📝 Full LLM conversation saved to: {}",
+                conversation_file.display()
+            );
         }
 
         println!("\n✅ Orchestration complete!");

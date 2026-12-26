@@ -92,17 +92,24 @@ impl CognitiveAuditReport {
     /// Generate markdown report
     pub fn to_markdown(&self) -> String {
         let mut md = String::new();
-        
+
         md.push_str("# Cognitive Load Audit Report\n\n");
-        md.push_str(&format!("**Generated**: {}\n\n", chrono::Local::now().format("%Y-%m-%d %H:%M:%S")));
-        
+        md.push_str(&format!(
+            "**Generated**: {}\n\n",
+            chrono::Local::now().format("%Y-%m-%d %H:%M:%S")
+        ));
+
         // Executive summary
         md.push_str("## Executive Summary\n\n");
-        md.push_str(&format!("- **Usability Score**: {}/100 {}\n", 
+        md.push_str(&format!(
+            "- **Usability Score**: {}/100 {}\n",
             self.usability_score,
             Self::score_emoji(self.usability_score)
         ));
-        md.push_str(&format!("- **Functions Analyzed**: {}\n", self.total_functions));
+        md.push_str(&format!(
+            "- **Functions Analyzed**: {}\n",
+            self.total_functions
+        ));
         md.push_str(&format!("- **Issues Found**: {}\n\n", self.issues.len()));
 
         // Complexity distribution
@@ -115,10 +122,21 @@ impl CognitiveAuditReport {
             md.push_str("### Complexity Distribution\n\n");
             md.push_str("| Complexity Level | Count |\n");
             md.push_str("|------------------|-------|\n");
-            
-            for level in [ComplexityLevel::VeryHigh, ComplexityLevel::High, ComplexityLevel::Medium, ComplexityLevel::Low, ComplexityLevel::VeryLow] {
+
+            for level in [
+                ComplexityLevel::VeryHigh,
+                ComplexityLevel::High,
+                ComplexityLevel::Medium,
+                ComplexityLevel::Low,
+                ComplexityLevel::VeryLow,
+            ] {
                 if let Some(&count) = complexity_counts.get(&level) {
-                    md.push_str(&format!("| {} {} | {} |\n", level.emoji(), level.as_str(), count));
+                    md.push_str(&format!(
+                        "| {} {} | {} |\n",
+                        level.emoji(),
+                        level.as_str(),
+                        count
+                    ));
                 }
             }
             md.push('\n');
@@ -128,12 +146,13 @@ impl CognitiveAuditReport {
         md.push_str("## Most Complex Functions\n\n");
         let mut sorted_metrics = self.function_metrics.clone();
         sorted_metrics.sort_by_key(|b| std::cmp::Reverse(b.complexity_score));
-        
+
         md.push_str("| Function | Params | Pointers | Preconditions | Complexity |\n");
         md.push_str("|----------|--------|----------|---------------|------------|\n");
-        
+
         for metric in sorted_metrics.iter().take(10) {
-            md.push_str(&format!("| `{}` | {} | {} | {} | {} |\n",
+            md.push_str(&format!(
+                "| `{}` | {} | {} | {} | {} |\n",
                 metric.name,
                 metric.param_count,
                 metric.pointer_count,
@@ -146,17 +165,32 @@ impl CognitiveAuditReport {
         // Detailed issues
         if !self.issues.is_empty() {
             md.push_str("## Detailed Issues\n\n");
-            
-            for level in [ComplexityLevel::VeryHigh, ComplexityLevel::High, ComplexityLevel::Medium] {
-                let issues: Vec<_> = self.issues.iter()
+
+            for level in [
+                ComplexityLevel::VeryHigh,
+                ComplexityLevel::High,
+                ComplexityLevel::Medium,
+            ] {
+                let issues: Vec<_> = self
+                    .issues
+                    .iter()
                     .filter(|i| i.complexity == level)
                     .collect();
-                
+
                 if !issues.is_empty() {
-                    md.push_str(&format!("### {} {} Complexity\n\n", level.emoji(), level.as_str()));
-                    
+                    md.push_str(&format!(
+                        "### {} {} Complexity\n\n",
+                        level.emoji(),
+                        level.as_str()
+                    ));
+
                     for (idx, issue) in issues.iter().enumerate() {
-                        md.push_str(&format!("#### {}.{} `{}`\n\n", level.as_str(), idx + 1, issue.element_name));
+                        md.push_str(&format!(
+                            "#### {}.{} `{}`\n\n",
+                            level.as_str(),
+                            idx + 1,
+                            issue.element_name
+                        ));
                         md.push_str(&format!("**Issue**: {}\n\n", issue.description));
                         md.push_str(&format!("**Impact**: {}\n\n", issue.impact));
                         md.push_str(&format!("**Suggestion**: {}\n\n", issue.suggestion));
@@ -213,7 +247,7 @@ impl CognitiveAudit {
         for func in &ffi_info.functions {
             let metrics = Self::calculate_function_metrics(func);
             function_metrics.push(metrics.clone());
-            
+
             issues.extend(Self::analyze_function(func, &metrics));
         }
 
@@ -235,9 +269,7 @@ impl CognitiveAudit {
     /// Calculate metrics for a function
     fn calculate_function_metrics(func: &FfiFunction) -> FunctionMetrics {
         let param_count = func.params.len();
-        let pointer_count = func.params.iter()
-            .filter(|p| p.pointer_depth > 0)
-            .count();
+        let pointer_count = func.params.iter().filter(|p| p.pointer_depth > 0).count();
         // Estimate preconditions from pointer parameters
         let precondition_count = pointer_count;
 
@@ -246,7 +278,7 @@ impl CognitiveAudit {
 
         // Calculate complexity score (0-100)
         let mut score = 0;
-        score += param_count as u32 * 5;  // Each param adds 5 points
+        score += param_count as u32 * 5; // Each param adds 5 points
         score += pointer_count as u32 * 10; // Pointers add more complexity
         score += precondition_count as u32 * 3; // Preconditions add complexity
 
@@ -269,7 +301,10 @@ impl CognitiveAudit {
             issues.push(CognitiveIssue {
                 complexity: ComplexityLevel::VeryHigh,
                 element_name: func.name.clone(),
-                description: format!("Function has {} parameters - exceeds recommended maximum of 7", metrics.param_count),
+                description: format!(
+                    "Function has {} parameters - exceeds recommended maximum of 7",
+                    metrics.param_count
+                ),
                 suggestion: "Consider using a configuration struct or builder pattern".to_string(),
                 impact: "Users may struggle to remember parameter order and meaning".to_string(),
             });
@@ -277,8 +312,12 @@ impl CognitiveAudit {
             issues.push(CognitiveIssue {
                 complexity: ComplexityLevel::High,
                 element_name: func.name.clone(),
-                description: format!("Function has {} parameters - consider simplification", metrics.param_count),
-                suggestion: "Group related parameters into a struct or use builder pattern".to_string(),
+                description: format!(
+                    "Function has {} parameters - consider simplification",
+                    metrics.param_count
+                ),
+                suggestion: "Group related parameters into a struct or use builder pattern"
+                    .to_string(),
                 impact: "May be difficult to use without IDE assistance".to_string(),
             });
         }
@@ -300,8 +339,12 @@ impl CognitiveAudit {
                 issues.push(CognitiveIssue {
                     complexity: ComplexityLevel::Medium,
                     element_name: format!("{}::{}", func.name, param.name),
-                    description: format!("Parameter '{}' has complex type: {}", param.name, param.ty),
-                    suggestion: "Add type alias or wrapper type with clear documentation".to_string(),
+                    description: format!(
+                        "Parameter '{}' has complex type: {}",
+                        param.name, param.ty
+                    ),
+                    suggestion: "Add type alias or wrapper type with clear documentation"
+                        .to_string(),
                     impact: "Users may not understand how to construct this parameter".to_string(),
                 });
             }
@@ -312,8 +355,12 @@ impl CognitiveAudit {
             issues.push(CognitiveIssue {
                 complexity: ComplexityLevel::High,
                 element_name: func.name.clone(),
-                description: format!("Function has {} preconditions - high validation burden", metrics.precondition_count),
-                suggestion: "Consider splitting function or providing validated wrapper".to_string(),
+                description: format!(
+                    "Function has {} preconditions - high validation burden",
+                    metrics.precondition_count
+                ),
+                suggestion: "Consider splitting function or providing validated wrapper"
+                    .to_string(),
                 impact: "Users must remember many constraints, increasing error risk".to_string(),
             });
         }
@@ -363,7 +410,7 @@ impl CognitiveAudit {
         // Should not be mostly abbreviations
         let uppercase_count = name.chars().filter(|c| c.is_uppercase()).count();
         let total_alpha = name.chars().filter(|c| c.is_alphabetic()).count();
-        
+
         if total_alpha > 0 && uppercase_count as f64 / total_alpha as f64 > 0.8 {
             return false; // Mostly uppercase (abbreviations)
         }
@@ -372,50 +419,55 @@ impl CognitiveAudit {
     }
 
     /// Generate recommendations based on issues
-    fn generate_recommendations(issues: &[CognitiveIssue], metrics: &[FunctionMetrics]) -> Vec<String> {
+    fn generate_recommendations(
+        issues: &[CognitiveIssue],
+        metrics: &[FunctionMetrics],
+    ) -> Vec<String> {
         let mut recommendations = Vec::new();
 
         // Check for common patterns
-        let high_param_count = issues.iter()
+        let high_param_count = issues
+            .iter()
             .filter(|i| i.description.contains("parameters"))
             .count();
-        
+
         if high_param_count > 3 {
-            recommendations.push(
-                "Consider implementing builder pattern for complex functions".to_string()
-            );
+            recommendations
+                .push("Consider implementing builder pattern for complex functions".to_string());
         }
 
-        let high_pointer_usage = issues.iter()
+        let high_pointer_usage = issues
+            .iter()
             .filter(|i| i.description.contains("pointer"))
             .count();
-        
+
         if high_pointer_usage > 5 {
-            recommendations.push(
-                "Reduce pointer usage by using Rust slice types and references".to_string()
-            );
+            recommendations
+                .push("Reduce pointer usage by using Rust slice types and references".to_string());
         }
 
         // Check average complexity
-        let avg_complexity: f64 = metrics.iter()
+        let avg_complexity: f64 = metrics
+            .iter()
             .map(|m| m.complexity_score as f64)
-            .sum::<f64>() / metrics.len().max(1) as f64;
-        
+            .sum::<f64>()
+            / metrics.len().max(1) as f64;
+
         if avg_complexity > 40.0 {
             recommendations.push(
-                "Overall API complexity is high - consider providing facade/simplified interface".to_string()
+                "Overall API complexity is high - consider providing facade/simplified interface"
+                    .to_string(),
             );
         }
 
         // Check for very complex functions
-        let very_complex = metrics.iter()
-            .filter(|m| m.complexity_score > 70)
-            .count();
-        
+        let very_complex = metrics.iter().filter(|m| m.complexity_score > 70).count();
+
         if very_complex > 0 {
-            recommendations.push(
-                format!("Review {} highly complex function(s) for simplification opportunities", very_complex)
-            );
+            recommendations.push(format!(
+                "Review {} highly complex function(s) for simplification opportunities",
+                very_complex
+            ));
         }
 
         recommendations
@@ -441,10 +493,12 @@ impl CognitiveAudit {
         }
 
         // Also factor in average complexity
-        let avg_complexity: f64 = metrics.iter()
+        let avg_complexity: f64 = metrics
+            .iter()
             .map(|m| m.complexity_score as f64)
-            .sum::<f64>() / metrics.len() as f64;
-        
+            .sum::<f64>()
+            / metrics.len() as f64;
+
         score -= (avg_complexity / 2.0) as i32;
 
         score.clamp(0, 100) as u32
@@ -473,11 +527,11 @@ mod tests {
                 make_mut_ptr_param("ptr2", "u8"),
                 make_simple_param("value", "i32"),
             ],
-            "int"
+            "int",
         );
 
         let metrics = CognitiveAudit::calculate_function_metrics(&func);
-        
+
         assert_eq!(metrics.param_count, 3);
         assert_eq!(metrics.pointer_count, 2);
         assert!(metrics.complexity_score > 0);
@@ -512,12 +566,12 @@ mod tests {
                 make_simple_param("p5", "i32"),
                 make_simple_param("p6", "i32"),
             ],
-            "void"
+            "void",
         );
 
         let metrics = CognitiveAudit::calculate_function_metrics(&func);
         let issues = CognitiveAudit::analyze_function(&func, &metrics);
-        
+
         // Should flag high parameter count
         assert!(!issues.is_empty());
         assert!(issues.iter().any(|i| i.description.contains("parameters")));
@@ -538,4 +592,3 @@ mod tests {
         assert!(score > 90); // Should be high for simple API
     }
 }
-
