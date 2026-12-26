@@ -175,9 +175,11 @@ fn detect_cuda_windows() -> Result<Option<DependencyInfo>> {
 
             for entry in entries.flatten() {
                 if let Ok(name) = entry.file_name().into_string()
-                    && name.starts_with('v') && name.len() > 1 {
-                        versions.push(name);
-                    }
+                    && name.starts_with('v')
+                    && name.len() > 1
+                {
+                    versions.push(name);
+                }
             }
 
             // Sort versions and try the latest first

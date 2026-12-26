@@ -72,7 +72,6 @@ pub fn submit_manual(
 #[cfg(test)]
 mod tests {
     use super::*;
-    
 
     #[test]
     fn test_submissions_dir() {

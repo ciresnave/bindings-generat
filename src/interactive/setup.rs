@@ -121,9 +121,11 @@ fn setup_community_contributions() -> Result<CommunityConfig> {
     }
 
     // Select submission method
-    let methods = [SubmissionMethod::GitCli,
+    let methods = [
+        SubmissionMethod::GitCli,
         SubmissionMethod::GithubToken,
-        SubmissionMethod::Manual];
+        SubmissionMethod::Manual,
+    ];
 
     let method_names: Vec<&str> = methods.iter().map(|m| m.description()).collect();
 

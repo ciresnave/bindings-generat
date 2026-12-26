@@ -12,7 +12,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use tracing::{debug, info};
 
-pub use auto_update::{DatabaseUpdateManager, UpdateConfig, CommunityContributor, LibraryValidator};
+pub use auto_update::{
+    CommunityContributor, DatabaseUpdateManager, LibraryValidator, UpdateConfig,
+};
 
 /// Complete library database
 #[derive(Debug, Clone, Serialize, Deserialize)]

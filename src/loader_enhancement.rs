@@ -67,25 +67,28 @@ pub fn find_library(config: LoaderConfig) -> Result<PathBuf, String> {
 
     // 3. System PATH
     if config.search_system_path
-        && let Some(found) = search_system_path(&config.library_name) {
-            info!("✓ Found in system PATH: {}", found.display());
-            return Ok(found);
-        }
+        && let Some(found) = search_system_path(&config.library_name)
+    {
+        info!("✓ Found in system PATH: {}", found.display());
+        return Ok(found);
+    }
 
     // 4. Windows Registry (NVIDIA CUDA/cuDNN paths)
     #[cfg(target_os = "windows")]
     if config.search_registry
-        && let Some(found) = registry_support::search_windows_registry(&config.library_name) {
-            info!("✓ Found via Windows Registry: {}", found.display());
-            return Ok(found);
-        }
+        && let Some(found) = registry_support::search_windows_registry(&config.library_name)
+    {
+        info!("✓ Found via Windows Registry: {}", found.display());
+        return Ok(found);
+    }
 
     // 5. pkg-config
     if config.use_pkg_config
-        && let Some(found) = search_pkg_config(&config.library_name) {
-            info!("✓ Found via pkg-config: {}", found.display());
-            return Ok(found);
-        }
+        && let Some(found) = search_pkg_config(&config.library_name)
+    {
+        info!("✓ Found via pkg-config: {}", found.display());
+        return Ok(found);
+    }
 
     // 6. Common installation directories
     if let Some(found) = search_common_directories(&config.library_name) {
@@ -186,16 +189,17 @@ mod registry_support {
         for reg_path in cuda_paths {
             let hklm = RegKey::predef(winreg::enums::HKEY_LOCAL_MACHINE);
             if let Ok(key) = hklm.open_subkey(reg_path)
-                && let Ok(install_path) = key.get_value::<String, _>("InstallPath") {
-                    let bin_path = PathBuf::from(&install_path).join("bin");
-                    if let Some(found) = super::check_directory_for_library(&bin_path, lib_name) {
-                        return Some(found);
-                    }
-                    let lib_path = PathBuf::from(&install_path).join("lib");
-                    if let Some(found) = super::check_directory_for_library(&lib_path, lib_name) {
-                        return Some(found);
-                    }
+                && let Ok(install_path) = key.get_value::<String, _>("InstallPath")
+            {
+                let bin_path = PathBuf::from(&install_path).join("bin");
+                if let Some(found) = super::check_directory_for_library(&bin_path, lib_name) {
+                    return Some(found);
                 }
+                let lib_path = PathBuf::from(&install_path).join("lib");
+                if let Some(found) = super::check_directory_for_library(&lib_path, lib_name) {
+                    return Some(found);
+                }
+            }
         }
 
         None
@@ -320,10 +324,12 @@ fn search_recursive_from(
     }
 
     // Skip large/system directories to save time
-    let skip_dirs = ["$RECYCLE.BIN",
+    let skip_dirs = [
+        "$RECYCLE.BIN",
         "System Volume Information",
         ".git",
-        "node_modules"];
+        "node_modules",
+    ];
 
     if let Ok(entries) = std::fs::read_dir(dir) {
         for entry in entries.flatten() {

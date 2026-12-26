@@ -49,7 +49,10 @@ pub fn write_generated_code(
         }
 
         info!("  lib.rs content: {} bytes", content.lib_rs.len());
-        info!("  ffi_bindings.rs content: {} bytes", content.ffi_bindings.len());
+        info!(
+            "  ffi_bindings.rs content: {} bytes",
+            content.ffi_bindings.len()
+        );
         info!(
             "  ffi.rs (dynamic shim) content: {} bytes",
             content.ffi_dynamic.len()
@@ -92,15 +95,23 @@ pub fn write_generated_code(
     let build_rs = if bundle_dir.exists() && bundle_dir.is_dir() {
         // If we have bundled libs, instruct cargo to link-search the bundled directory
         let mut content = String::new();
-        content.push_str("include!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/src/discovery_shared.rs\"));\n\n");
+        content.push_str(
+            "include!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/src/discovery_shared.rs\"));\n\n",
+        );
         content.push_str("fn main() {\n");
-        content.push_str(&format!("    println!(\"cargo:rustc-link-search=native={}\");\n", bundle_dir.display()));
+        content.push_str(&format!(
+            "    println!(\"cargo:rustc-link-search=native={}\");\n",
+            bundle_dir.display()
+        ));
 
         // Add rerun-if-changed for each bundled file so rebuilds pick up changes
         if let Ok(entries) = std::fs::read_dir(&bundle_dir) {
             for e in entries.flatten() {
                 let p = e.path();
-                content.push_str(&format!("    println!(\"cargo:rerun-if-changed={}\");\n", p.display()));
+                content.push_str(&format!(
+                    "    println!(\"cargo:rerun-if-changed={}\");\n",
+                    p.display()
+                ));
             }
         }
 
@@ -121,7 +132,9 @@ fn main() {
     // Write Cargo.toml, include runtime deps when dynamic shim present
     write_cargo_toml(
         output_dir,
-        content.lib_name,        content.dependencies,        !content.ffi_dynamic.trim().is_empty(),
+        content.lib_name,
+        content.dependencies,
+        !content.ffi_dynamic.trim().is_empty(),
     )?;
 
     Ok(())
@@ -145,32 +158,60 @@ fn write_gitignore(output_dir: &Path) -> Result<()> {
 fn write_ffi_bindings(output_dir: &Path, bindings: &str) -> Result<()> {
     let ffi_bindings_path = output_dir.join("src").join("ffi_bindings.rs");
     debug!("Writing {}", ffi_bindings_path.display());
-    eprintln!("DEBUG ({:?}) write_ffi_bindings: Writing to {}", std::time::SystemTime::now(), ffi_bindings_path.display());
-    eprintln!("DEBUG ({:?}) write_ffi_bindings: Received {} bytes to write", std::time::SystemTime::now(), bindings.len());
-    
+    eprintln!(
+        "DEBUG ({:?}) write_ffi_bindings: Writing to {}",
+        std::time::SystemTime::now(),
+        ffi_bindings_path.display()
+    );
+    eprintln!(
+        "DEBUG ({:?}) write_ffi_bindings: Received {} bytes to write",
+        std::time::SystemTime::now(),
+        bindings.len()
+    );
+
     // DEBUG: Write to a test file first
     let debug_path = output_dir.join("src").join("DEBUG_ffi_before_write.txt");
     fs::write(&debug_path, bindings).context("Failed to write debug file")?;
-    eprintln!("DEBUG: Wrote {} bytes to {}", bindings.len(), debug_path.display());
+    eprintln!(
+        "DEBUG: Wrote {} bytes to {}",
+        bindings.len(),
+        debug_path.display()
+    );
 
     fs::write(&ffi_bindings_path, bindings).context("Failed to write ffi_bindings.rs")?;
-    
+
     // Verify what was written
-    eprintln!("DEBUG ({:?}) write_ffi_bindings: Reading back from {}", std::time::SystemTime::now(), ffi_bindings_path.display());
-    let written_content = fs::read_to_string(&ffi_bindings_path).context("Failed to read back ffi_bindings.rs")?;
-    eprintln!("DEBUG ({:?}) write_ffi_bindings: File contains {} bytes immediately after write", std::time::SystemTime::now(), written_content.len());
-    
+    eprintln!(
+        "DEBUG ({:?}) write_ffi_bindings: Reading back from {}",
+        std::time::SystemTime::now(),
+        ffi_bindings_path.display()
+    );
+    let written_content =
+        fs::read_to_string(&ffi_bindings_path).context("Failed to read back ffi_bindings.rs")?;
+    eprintln!(
+        "DEBUG ({:?}) write_ffi_bindings: File contains {} bytes immediately after write",
+        std::time::SystemTime::now(),
+        written_content.len()
+    );
+
     // Check if aliases section exists (note: may be empty if all names are already Rust-style)
     if written_content.contains("// Rust-style name aliases") {
         if written_content.contains("pub use") {
-            eprintln!("DEBUG: ✓ Aliases section with {} alias statements found", written_content.matches("pub use").count());
+            eprintln!(
+                "DEBUG: ✓ Aliases section with {} alias statements found",
+                written_content.matches("pub use").count()
+            );
         } else {
-            eprintln!("DEBUG: ✓ Aliases section present (no aliases needed - names already Rust-style)");
+            eprintln!(
+                "DEBUG: ✓ Aliases section present (no aliases needed - names already Rust-style)"
+            );
         }
     } else {
-        eprintln!("DEBUG: ⚠ Aliases section header not found - this may indicate a generation issue");
+        eprintln!(
+            "DEBUG: ⚠ Aliases section header not found - this may indicate a generation issue"
+        );
     }
-    
+
     Ok(())
 }
 
@@ -304,9 +345,11 @@ once_cell = "1.18"
     }
 
     // Add optional tracing dependency for instrumentation
-    toml.push_str(r#"tracing = { version = "0.1", optional = true }
+    toml.push_str(
+        r#"tracing = { version = "0.1", optional = true }
 
-"#);
+"#,
+    );
 
     // Append any extra dependency lines provided by the caller (already formatted)
     for dep in extra_deps {
@@ -356,4 +399,3 @@ mod tests {
         let _ = fs::remove_dir_all(&tmp_dir);
     }
 }
-

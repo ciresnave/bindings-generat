@@ -135,7 +135,12 @@ impl OllamaClient {
     }
 
     /// Internal generate with optional format constraint
-    fn generate_internal(&self, model: &str, prompt: &str, format: Option<String>) -> Result<String> {
+    fn generate_internal(
+        &self,
+        model: &str,
+        prompt: &str,
+        format: Option<String>,
+    ) -> Result<String> {
         // Check cache first
         if let Some(cache) = &self.cache
             && let Some(cached) = cache.get(prompt, model)
@@ -158,7 +163,12 @@ impl OllamaClient {
     }
 
     /// Generate with exponential backoff retry
-    fn generate_with_retry(&self, model: &str, prompt: &str, format: Option<String>) -> Result<String> {
+    fn generate_with_retry(
+        &self,
+        model: &str,
+        prompt: &str,
+        format: Option<String>,
+    ) -> Result<String> {
         let mut last_error = None;
 
         for attempt in 0..self.max_retries {
@@ -182,14 +192,22 @@ impl OllamaClient {
                         error_msg.push_str(&format!(" -> {}", cause));
                         source = cause.source();
                     }
-                    warn!("LLM generation attempt {} failed: {}", attempt + 1, error_msg);
+                    warn!(
+                        "LLM generation attempt {} failed: {}",
+                        attempt + 1,
+                        error_msg
+                    );
                     last_error = Some(e);
                 }
             }
         }
 
-        let final_error = last_error.unwrap_or_else(|| anyhow::anyhow!("All retry attempts failed"));
-        error!("All {} retry attempts failed. Final error: {:?}", self.max_retries, final_error);
+        let final_error =
+            last_error.unwrap_or_else(|| anyhow::anyhow!("All retry attempts failed"));
+        error!(
+            "All {} retry attempts failed. Final error: {:?}",
+            self.max_retries, final_error
+        );
         Err(final_error)
     }
 
@@ -216,21 +234,28 @@ impl OllamaClient {
             let body = response
                 .text()
                 .unwrap_or_else(|_| String::from("(no body)"));
-            
+
             // Log the actual error for debugging
             warn!("Ollama API error (status {}): {}", status, body);
-            
+
             // Check if this is a model not found error
             if status.as_u16() == 404 && body.contains("not found") {
-                warn!("Model '{}' not found. Available models: run 'ollama list'", model);
+                warn!(
+                    "Model '{}' not found. Available models: run 'ollama list'",
+                    model
+                );
                 info!("Attempting to pull model '{}'...", model);
-                
+
                 // Try to pull the model
                 if let Err(pull_error) = self.pull_model(model) {
                     warn!("Failed to pull model '{}': {}", model, pull_error);
-                    anyhow::bail!("Model '{}' not found and could not be pulled: {}", model, pull_error);
+                    anyhow::bail!(
+                        "Model '{}' not found and could not be pulled: {}",
+                        model,
+                        pull_error
+                    );
                 }
-                
+
                 // Retry the generation request after pulling the model
                 info!("Retrying generation with newly pulled model '{}'...", model);
                 let retry_response = self
@@ -239,22 +264,31 @@ impl OllamaClient {
                     .json(&request)
                     .send()
                     .context("Failed to send retry request to Ollama after pulling model")?;
-                
+
                 if !retry_response.status().is_success() {
                     let status = retry_response.status();
                     let retry_body = retry_response
                         .text()
                         .unwrap_or_else(|_| String::from("(no body)"));
-                    warn!("Retry failed after pulling model '{}': {} - {}", model, status, retry_body);
-                    anyhow::bail!("Model '{}' still not available after pulling: {} - {}", model, status, retry_body);
+                    warn!(
+                        "Retry failed after pulling model '{}': {} - {}",
+                        model, status, retry_body
+                    );
+                    anyhow::bail!(
+                        "Model '{}' still not available after pulling: {} - {}",
+                        model,
+                        status,
+                        retry_body
+                    );
                 }
-                
-                let generate_response: GenerateResponse =
-                    retry_response.json().context("Failed to parse Ollama response after model pull")?;
-                
+
+                let generate_response: GenerateResponse = retry_response
+                    .json()
+                    .context("Failed to parse Ollama response after model pull")?;
+
                 return Ok(generate_response.response);
             }
-            
+
             anyhow::bail!("Ollama returned error {}: {}", status, body);
         }
 

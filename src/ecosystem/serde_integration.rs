@@ -30,19 +30,21 @@ impl SerdeIntegration {
         if ty.fields.is_empty() {
             return false;
         }
-        
+
         // Opaque types cannot be serialized
         if ty.is_opaque {
             return false;
         }
-        
+
         // Types with fields are potentially serializable
         true
-    }    /// Generate serde derive attributes
+    }
+    /// Generate serde derive attributes
     pub fn generate_serde_attrs(&self, _type_name: &str) -> String {
         r#"#[cfg(feature = "serde")]
 #[derive(serde::Serialize, serde::Deserialize)]
-"#.to_string()
+"#
+        .to_string()
     }
 }
 

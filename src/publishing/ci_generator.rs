@@ -51,7 +51,8 @@ pub fn generate_ci_workflow(_crate_name: &str, has_tests: bool) -> String {
       - name: Run tests
         timeout-minutes: 10
         run: cargo test --verbose --all-features
-"#.to_string()
+"#
+        .to_string()
     } else {
         String::new()
     };

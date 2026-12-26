@@ -93,12 +93,18 @@ pub fn run_tests(output_dir: &Path, all_features: bool) -> Result<bool> {
         let mut failed_tests: Vec<String> = Vec::new();
         for line in stdout.lines() {
             // match common pattern: "test <name> ... FAILED"
-            if line.starts_with("test ") && line.contains("...") && line.contains("FAILED")
-                && let Some(name) = line.split_whitespace().nth(1) {
-                    failed_tests.push(name.to_string());
-                }
+            if line.starts_with("test ")
+                && line.contains("...")
+                && line.contains("FAILED")
+                && let Some(name) = line.split_whitespace().nth(1)
+            {
+                failed_tests.push(name.to_string());
+            }
             // also match indented lines printed under "failures:" section
-            if line.trim_start().starts_with("test ") && line.contains(" ... ") && line.contains("FAILED") {
+            if line.trim_start().starts_with("test ")
+                && line.contains(" ... ")
+                && line.contains("FAILED")
+            {
                 let parts: Vec<&str> = line.split_whitespace().collect();
                 if parts.len() >= 2 {
                     failed_tests.push(parts[1].to_string());

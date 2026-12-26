@@ -44,7 +44,7 @@ pub mod writer;
 pub use formatter::format_code;
 pub use refinement::{BuildResult, validate_and_refine};
 pub use validator::validate_code;
-pub use writer::{write_generated_code, OutputContent};
+pub use writer::{OutputContent, write_generated_code};
 
 use anyhow::Result;
 use std::path::Path;
@@ -68,18 +68,24 @@ pub fn output_generated_code(
     // Step 2: Format code (optional, continues on failure)
     eprintln!("DEBUG: Before formatter - checking file size");
     if let Ok(content) = std::fs::read_to_string(output_dir.join("src").join("ffi_bindings.rs")) {
-        eprintln!("DEBUG: ffi_bindings.rs is {} bytes before format", content.len());
+        eprintln!(
+            "DEBUG: ffi_bindings.rs is {} bytes before format",
+            content.len()
+        );
     }
-    
+
     eprintln!("DEBUG: SKIPPING RUSTFMT for testing");
     // TEMPORARILY DISABLED FOR DEBUG
     // if formatter::is_rustfmt_available() {
     //     let _ = formatter::format_code(output_dir);
     // }
-    
+
     eprintln!("DEBUG: After formatter - checking file size");
     if let Ok(content) = std::fs::read_to_string(output_dir.join("src").join("ffi_bindings.rs")) {
-        eprintln!("DEBUG: ffi_bindings.rs is {} bytes after format", content.len());
+        eprintln!(
+            "DEBUG: ffi_bindings.rs is {} bytes after format",
+            content.len()
+        );
     }
 
     // Step 3: Validate code (optional, continues on failure)
@@ -88,12 +94,14 @@ pub fn output_generated_code(
     // if validator::is_cargo_available() {
     //     let _ = validator::validate_code(output_dir);
     // }
-    
+
     eprintln!("DEBUG: After validator - checking file size");
     if let Ok(content) = std::fs::read_to_string(output_dir.join("src").join("ffi_bindings.rs")) {
-        eprintln!("DEBUG: ffi_bindings.rs is {} bytes after validate", content.len());
+        eprintln!(
+            "DEBUG: ffi_bindings.rs is {} bytes after validate",
+            content.len()
+        );
     }
 
     Ok(())
 }
-

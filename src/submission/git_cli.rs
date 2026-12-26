@@ -138,13 +138,15 @@ fn parse_version_output(output: &Output) -> Result<String> {
 fn extract_username(auth_text: &str) -> Option<String> {
     // Parse "Logged in to github.com as USERNAME (oauth_token)"
     for line in auth_text.lines() {
-        if line.contains("Logged in") && line.contains(" as ")
-            && let Some(start) = line.find(" as ") {
-                let after_as = &line[start + 4..];
-                if let Some(end) = after_as.find(' ') {
-                    return Some(after_as[..end].to_string());
-                }
+        if line.contains("Logged in")
+            && line.contains(" as ")
+            && let Some(start) = line.find(" as ")
+        {
+            let after_as = &line[start + 4..];
+            if let Some(end) = after_as.find(' ') {
+                return Some(after_as[..end].to_string());
             }
+        }
     }
     None
 }

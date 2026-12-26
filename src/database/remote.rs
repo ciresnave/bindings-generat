@@ -116,10 +116,7 @@ impl RemoteDatabaseFetcher {
     fn get_cache_dir() -> Result<PathBuf> {
         let home_dir = dirs::home_dir().context("Failed to determine home directory")?;
 
-        Ok(home_dir
-            .join(".cache")
-            .join("bindings-generat")
-            .join("db"))
+        Ok(home_dir.join(".cache").join("bindings-generat").join("db"))
     }
 
     /// Create HTTP client with reasonable timeouts
@@ -178,9 +175,10 @@ impl RemoteDatabaseFetcher {
 
             if path.extension().and_then(|s| s.to_str()) == Some("toml")
                 && let Ok(metadata) = self.load_toml_file(&path)
-                    && self.matches_symbols(&metadata, symbols) {
-                        matches.push(metadata);
-                    }
+                && self.matches_symbols(&metadata, symbols)
+            {
+                matches.push(metadata);
+            }
         }
 
         Ok(matches)
@@ -234,9 +232,7 @@ impl RemoteDatabaseFetcher {
                         continue;
                     }
 
-                    let toml_content = response
-                        .text()
-                        .context("Failed to read response body")?;
+                    let toml_content = response.text().context("Failed to read response body")?;
                     let metadata: RemoteLibraryMetadata = toml::from_str(&toml_content)
                         .context("Failed to parse TOML from GitHub")?;
                     info!(
@@ -274,11 +270,7 @@ impl RemoteDatabaseFetcher {
     }
 
     /// Save library metadata to cache
-    fn save_to_cache(
-        &self,
-        library_name: &str,
-        metadata: &RemoteLibraryMetadata,
-    ) -> Result<()> {
+    fn save_to_cache(&self, library_name: &str, metadata: &RemoteLibraryMetadata) -> Result<()> {
         let cache_path = self.cache_dir.join(format!("{}.toml", library_name));
         let toml_content =
             toml::to_string_pretty(metadata).context("Failed to serialize metadata")?;
@@ -294,8 +286,7 @@ impl RemoteDatabaseFetcher {
     fn is_cache_fresh(&self, library_name: &str) -> Result<bool> {
         let cache_path = self.cache_dir.join(format!("{}.toml", library_name));
 
-        let metadata =
-            fs::metadata(&cache_path).context("Failed to read cache file metadata")?;
+        let metadata = fs::metadata(&cache_path).context("Failed to read cache file metadata")?;
 
         let modified = metadata
             .modified()
@@ -340,12 +331,7 @@ impl From<RemoteLibraryMetadata> for LibraryEntry {
                 let platform_info = PlatformInfo {
                     symbols: info.symbols,
                     filenames: info.filenames,
-                    sources: Some(
-                        info.sources
-                            .into_iter()
-                            .map(Source::from)
-                            .collect(),
-                    ),
+                    sources: Some(info.sources.into_iter().map(Source::from).collect()),
                     dependencies: None,
                     minimum_version: None,
                     install_path_hints: None,

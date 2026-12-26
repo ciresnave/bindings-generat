@@ -19,7 +19,7 @@ pub use doc_fetcher::{DocumentationContent, DocumentationFetcher, LlmDocumentati
 pub use google_search::{
     LibraryInfo, SearchResult, analyze_results, search_library, search_library_enhanced,
 };
-pub use runtime_loading::{RuntimeLoadingConfig, RuntimeLoaderGenerator};
+pub use runtime_loading::{RuntimeLoaderGenerator, RuntimeLoadingConfig};
 
 /// Information about discovered C/C++ library
 #[derive(Debug, Clone)]

@@ -7,7 +7,7 @@ use tracing_subscriber::{EnvFilter, fmt, prelude::*};
 fn main() -> Result<()> {
     // Immediate output to verify process started
     eprintln!("[STARTUP] Process started");
-    
+
     // Parse CLI arguments
     let cli = Cli::parse();
     eprintln!("[STARTUP] CLI parsed");
@@ -28,7 +28,7 @@ fn main() -> Result<()> {
         .with(fmt::layer().with_target(false).without_time())
         .with(indicatif_layer)
         .init();
-    
+
     eprintln!("[STARTUP] Tracing initialized");
 
     // Validate arguments
