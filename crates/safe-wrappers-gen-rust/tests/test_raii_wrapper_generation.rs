@@ -11,11 +11,7 @@ use safe_wrappers_gen_rust::generator;
 use std::collections::HashMap;
 
 /// Helper to add a typedef'd pointer handle type to the map
-fn add_typedef_handle(
-    type_aliases: &mut HashMap<String, TypeSpec>,
-    name: &str,
-    target: &str,
-) {
+fn add_typedef_handle(type_aliases: &mut HashMap<String, TypeSpec>, name: &str, target: &str) {
     type_aliases.insert(
         name.to_string(),
         TypeSpec {
@@ -96,7 +92,7 @@ fn test_generates_drop_implementation() {
 
     // Run the analysis
     let raii_patterns = detect_raii_patterns(&ffi_info);
-    
+
     // Verify patterns were detected
     assert_eq!(
         raii_patterns.lifecycle_pairs.len(),
@@ -206,10 +202,12 @@ fn test_generates_constructor_not_fallback() {
     );
 
     assert!(
-        !generated.lib_rs.contains("TODO: Implement proper constructor"),
+        !generated
+            .lib_rs
+            .contains("TODO: Implement proper constructor"),
         "Should not use TODO fallback constructor"
     );
-    
+
     // Should call the create function
     assert!(
         generated.lib_rs.contains("cudnnCreate"),
@@ -270,7 +268,9 @@ fn test_generates_raii_not_basic_wrapper() {
 
     // Should NOT contain the basic wrapper comment
     assert!(
-        !generated.lib_rs.contains("Note: No automatic resource management - handle cleanup manually"),
+        !generated
+            .lib_rs
+            .contains("Note: No automatic resource management - handle cleanup manually"),
         "Should not generate basic wrapper comment for RAII wrapper"
     );
 

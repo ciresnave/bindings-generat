@@ -12,7 +12,7 @@ fn test_cudnn_parsing() {
     let content = FFI_BINDINGS;
 
     let ffi_info = c_header_analyzer::parse_ffi_bindings(content).expect("Failed to parse");
-    
+
     // Find cudaGetErrorName function
     for func in &ffi_info.functions {
         if func.name == "cudaGetErrorName" {

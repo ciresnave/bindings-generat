@@ -10,35 +10,38 @@ pub fn generate_readme_with_wrapper_info(
     wrapper_info: &crate::wrapper_info::WrapperInfo,
 ) -> String {
     let mut readme = generate_readme(crate_name, library_name, analysis);
-    
+
     // Add enhanced sections based on pattern detection
     add_async_candidates_section(&mut readme, wrapper_info);
     add_memory_pool_opportunities(&mut readme, wrapper_info);
     add_transformation_overhead_section(&mut readme, wrapper_info);
     add_confidence_metrics(&mut readme, wrapper_info);
-    
+
     readme
 }
 
 /// Add async support section for detected callback patterns
-fn add_async_candidates_section(readme: &mut String, wrapper_info: &crate::wrapper_info::WrapperInfo) {
+fn add_async_candidates_section(
+    readme: &mut String,
+    wrapper_info: &crate::wrapper_info::WrapperInfo,
+) {
     use crate::wrapper_info::DetectedPattern;
-    
+
     // Find all methods with callback patterns
     let async_candidates: Vec<_> = wrapper_info
         .methods
         .values()
         .filter(|m| {
-            m.detected_patterns.iter().any(|p| {
-                matches!(p, DetectedPattern::CallbackAsync { .. })
-            })
+            m.detected_patterns
+                .iter()
+                .any(|p| matches!(p, DetectedPattern::CallbackAsync { .. }))
         })
         .collect();
-    
+
     if async_candidates.is_empty() {
         return;
     }
-    
+
     writeln!(readme, "## Async Support Opportunities").unwrap();
     writeln!(readme).unwrap();
     writeln!(
@@ -48,7 +51,7 @@ fn add_async_candidates_section(readme: &mut String, wrapper_info: &crate::wrapp
     )
     .unwrap();
     writeln!(readme).unwrap();
-    
+
     for method in async_candidates.iter().take(10) {
         writeln!(
             readme,
@@ -57,31 +60,30 @@ fn add_async_candidates_section(readme: &mut String, wrapper_info: &crate::wrapp
             method.confidence * 100.0
         )
         .unwrap();
-        
+
         if let Some(ref doc) = method.doc_summary {
             writeln!(readme, "  - {}", doc).unwrap();
         }
-        
+
         // Show pattern details
         for pattern in &method.detected_patterns {
-            if let DetectedPattern::CallbackAsync { callback_param, user_data_param } = pattern {
-                writeln!(
-                    readme,
-                    "  - Callback parameter: `{}`",
-                    callback_param
-                )
-                .unwrap();
+            if let DetectedPattern::CallbackAsync {
+                callback_param,
+                user_data_param,
+            } = pattern
+            {
+                writeln!(readme, "  - Callback parameter: `{}`", callback_param).unwrap();
                 if let Some(user_data) = user_data_param {
                     writeln!(readme, "  - User data parameter: `{}`", user_data).unwrap();
                 }
             }
         }
     }
-    
+
     if async_candidates.len() > 10 {
         writeln!(readme, "- ...and {} more", async_candidates.len() - 10).unwrap();
     }
-    
+
     writeln!(readme).unwrap();
     writeln!(
         readme,
@@ -92,23 +94,26 @@ fn add_async_candidates_section(readme: &mut String, wrapper_info: &crate::wrapp
 }
 
 /// Add memory pool opportunities section
-fn add_memory_pool_opportunities(readme: &mut String, wrapper_info: &crate::wrapper_info::WrapperInfo) {
+fn add_memory_pool_opportunities(
+    readme: &mut String,
+    wrapper_info: &crate::wrapper_info::WrapperInfo,
+) {
     use crate::wrapper_info::DetectedPattern;
-    
+
     let alloc_candidates: Vec<_> = wrapper_info
         .methods
         .values()
         .filter(|m| {
-            m.detected_patterns.iter().any(|p| {
-                matches!(p, DetectedPattern::MemoryAllocation { .. })
-            })
+            m.detected_patterns
+                .iter()
+                .any(|p| matches!(p, DetectedPattern::MemoryAllocation { .. }))
         })
         .collect();
-    
+
     if alloc_candidates.is_empty() {
         return;
     }
-    
+
     writeln!(readme, "## Performance Optimizations").unwrap();
     writeln!(readme).unwrap();
     writeln!(
@@ -118,15 +123,15 @@ fn add_memory_pool_opportunities(readme: &mut String, wrapper_info: &crate::wrap
     )
     .unwrap();
     writeln!(readme).unwrap();
-    
+
     for method in alloc_candidates.iter().take(5) {
         writeln!(readme, "- `{}`", method.wrapper_name).unwrap();
     }
-    
+
     if alloc_candidates.len() > 5 {
         writeln!(readme, "- ...and {} more", alloc_candidates.len() - 5).unwrap();
     }
-    
+
     writeln!(readme).unwrap();
     writeln!(
         readme,
@@ -137,20 +142,23 @@ fn add_memory_pool_opportunities(readme: &mut String, wrapper_info: &crate::wrap
 }
 
 /// Add transformation overhead section
-fn add_transformation_overhead_section(readme: &mut String, wrapper_info: &crate::wrapper_info::WrapperInfo) {
+fn add_transformation_overhead_section(
+    readme: &mut String,
+    wrapper_info: &crate::wrapper_info::WrapperInfo,
+) {
     let total_methods = wrapper_info.methods.len();
     if total_methods == 0 {
         return;
     }
-    
+
     let total_transformations: usize = wrapper_info
         .methods
         .values()
         .map(|m| m.transformations.len())
         .sum();
-    
+
     let avg_transformations = total_transformations as f64 / total_methods as f64;
-    
+
     writeln!(readme, "## Transformation Overhead").unwrap();
     writeln!(readme).unwrap();
     writeln!(
@@ -185,26 +193,26 @@ fn add_confidence_metrics(readme: &mut String, wrapper_info: &crate::wrapper_inf
     if total_methods == 0 {
         return;
     }
-    
+
     let avg_confidence: f64 = wrapper_info
         .methods
         .values()
         .map(|m| m.confidence as f64)
         .sum::<f64>()
         / total_methods as f64;
-    
+
     let high_confidence = wrapper_info
         .methods
         .values()
         .filter(|m| m.confidence >= 0.8)
         .count();
-    
+
     let low_confidence = wrapper_info
         .methods
         .values()
         .filter(|m| m.confidence < 0.6)
         .count();
-    
+
     writeln!(readme, "## Generation Confidence Metrics").unwrap();
     writeln!(readme).unwrap();
     writeln!(
@@ -226,7 +234,7 @@ fn add_confidence_metrics(readme: &mut String, wrapper_info: &crate::wrapper_inf
     )
     .unwrap();
     writeln!(readme).unwrap();
-    
+
     if low_confidence > 0 {
         writeln!(
             readme,

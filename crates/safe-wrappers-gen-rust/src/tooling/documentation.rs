@@ -553,7 +553,8 @@ fn group_functions_by_prefix(functions: &[FfiFunction]) -> Vec<(String, Vec<&Ffi
     let mut groups: HashMap<String, Vec<&FfiFunction>> = HashMap::new();
 
     for func in functions {
-        let library = func.source_library
+        let library = func
+            .source_library
             .as_ref()
             .cloned()
             .unwrap_or_else(|| "unknown".to_string());
@@ -676,4 +677,3 @@ mod tests {
         assert_eq!(cudnn_group.1.len(), 2);
     }
 }
-

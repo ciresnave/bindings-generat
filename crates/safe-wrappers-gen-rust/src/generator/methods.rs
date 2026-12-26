@@ -199,7 +199,9 @@ fn find_count_param_idx(func: &FfiFunction, array_param_idx: usize) -> Option<us
 
 /// True if the parameter is named like an output parameter (`out`, `out_handle`, `pOut`).
 fn is_output_named(name: &str) -> bool {
-    name_tokens(name).iter().any(|t| t == "out" || t == "output")
+    name_tokens(name)
+        .iter()
+        .any(|t| t == "out" || t == "output")
 }
 
 /// Generate safe array method wrapper for functions that take array + count parameters

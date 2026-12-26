@@ -8,8 +8,8 @@
 //! - Copy-on-write builders for efficiency
 //! - Type-state pattern for required fields
 
-use c_header_analyzer::FfiInfo;
 use crate::tooling::cargo_features::SafetyMode;
+use c_header_analyzer::FfiInfo;
 use quote::quote;
 use std::collections::HashSet;
 use syn::Ident;
@@ -118,7 +118,11 @@ impl FieldValidation {
     }
 
     /// Generate the validation code
-    pub fn generate_code(&self, field_name: &Ident, _field_value: &str) -> proc_macro2::TokenStream {
+    pub fn generate_code(
+        &self,
+        field_name: &Ident,
+        _field_value: &str,
+    ) -> proc_macro2::TokenStream {
         let field_str = field_name.to_string();
         let error_msg = self.error_message(&field_str);
 
@@ -364,7 +368,7 @@ pub struct {} {{
         Self::default()
     }
 
-"#
+"#,
         );
 
         // Setter methods

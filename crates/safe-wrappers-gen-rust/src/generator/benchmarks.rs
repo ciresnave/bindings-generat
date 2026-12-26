@@ -120,7 +120,8 @@ mod tests {
         let good_func = FfiFunction {
             name: "processData".to_string(),
             params: vec![],
-            return_type: "int".to_string(), return_spec: None,
+            return_type: "int".to_string(),
+            return_spec: None,
             parsed_from: String::new(),
             docs: None,
             source_file: None,
@@ -131,7 +132,8 @@ mod tests {
         let create_func = FfiFunction {
             name: "cudaCreate".to_string(),
             params: vec![],
-            return_type: "int".to_string(), return_spec: None,
+            return_type: "int".to_string(),
+            return_spec: None,
             parsed_from: String::new(),
             docs: None,
             source_file: None,

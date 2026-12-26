@@ -5,7 +5,12 @@
 use c_header_analyzer::TypeSpec;
 
 // Helper to create a test TypeSpec
-fn make_typespec(base: &str, full_path: Option<&str>, pointer_depth: usize, pointer_mut: Vec<bool>) -> TypeSpec {
+fn make_typespec(
+    base: &str,
+    full_path: Option<&str>,
+    pointer_depth: usize,
+    pointer_mut: Vec<bool>,
+) -> TypeSpec {
     TypeSpec {
         parsed_from: full_path.unwrap_or(base).to_string(),
         base: Some(base.to_string()),
@@ -27,10 +32,10 @@ fn test_pointer_const_mut_preservation() {
         2,
         vec![false, true], // *const *mut
     );
-    
+
     let result = spec.to_rust_string(true);
     assert_eq!(result, "*const *mut std::os::raw::c_void");
-    
+
     // Verify the order
     let parts: Vec<&str> = result.split_whitespace().collect();
     assert_eq!(parts[0], "*const");
@@ -40,16 +45,11 @@ fn test_pointer_const_mut_preservation() {
 #[test]
 fn test_triple_pointer_mutability_order() {
     // Test: *mut *const *mut ordering
-    let spec = make_typespec(
-        "CUgraphNode_st",
-        None,
-        3,
-        vec![true, false, true],
-    );
-    
+    let spec = make_typespec("CUgraphNode_st", None, 3, vec![true, false, true]);
+
     let result = spec.to_rust_string(true);
     assert_eq!(result, "*mut *const *mut CUgraphNode_st");
-    
+
     // Common bug: getting order reversed
     assert_ne!(result, "*const *mut *mut CUgraphNode_st");
 }
@@ -58,7 +58,7 @@ fn test_triple_pointer_mutability_order() {
 fn test_error_enum_from_i32() {
     // Test: From<i32> should panic on success code (0)
     // This would be tested via error.rs generation
-    
+
     // Document expected behavior:
     // impl From<i32> for Error {
     //     fn from(code: i32) -> Self {
@@ -73,13 +73,8 @@ fn test_error_enum_from_i32() {
 #[test]
 fn test_null_pointer_check() {
     // Test: Functions returning pointers should check for null
-    let _spec = make_typespec(
-        "c_char",
-        Some("std::os::raw::c_char"),
-        1,
-        vec![false],
-    );
-    
+    let _spec = make_typespec("c_char", Some("std::os::raw::c_char"), 1, vec![false]);
+
     // Safe wrapper should include null check:
     // let ptr = unsafe { ffi::function() };
     // if ptr.is_null() {
@@ -91,7 +86,7 @@ fn test_null_pointer_check() {
 fn test_builder_pattern_methods_implemented() {
     // Test: Builder methods shouldn't have todo!()
     // Each builder method should have actual implementation
-    
+
     // Expected pattern:
     // impl MyBuilder {
     //     pub fn field_name(mut self, value: Type) -> Self {
@@ -118,17 +113,17 @@ fn test_meaningful_test_assertions() {
 fn test_safe_wrapper_type_qualification() {
     // Test: Safe wrappers should use ffi::Type for FFI types
     // Example: ffi::usize, ffi::c_ulonglong
-    
+
     let primitives = vec!["usize", "isize", "u32", "i32", "u64", "i64"];
     let c_types = vec!["c_char", "c_int", "c_uint", "c_ulonglong", "c_void"];
-    
+
     // In generated wrapper code, these should be accessible as ffi::Type
     for typ in primitives {
         let qualified = format!("ffi::{}", typ);
         // Should be valid in generated code
         assert!(qualified.contains("ffi::"));
     }
-    
+
     for typ in c_types {
         let qualified = format!("ffi::{}", typ);
         // Should be valid in generated code
@@ -139,13 +134,8 @@ fn test_safe_wrapper_type_qualification() {
 #[test]
 fn test_const_pointer_parameter_handling() {
     // Test: *const T parameters should be handled correctly
-    let _spec = make_typespec(
-        "c_char",
-        Some("std::os::raw::c_char"),
-        1,
-        vec![false],
-    );
-    
+    let _spec = make_typespec("c_char", Some("std::os::raw::c_char"), 1, vec![false]);
+
     // Safe wrapper should accept &T or similar safe reference
     // and convert to *const T for FFI call
 }
@@ -153,13 +143,8 @@ fn test_const_pointer_parameter_handling() {
 #[test]
 fn test_mut_pointer_parameter_handling() {
     // Test: *mut T parameters should be handled correctly
-    let _spec = make_typespec(
-        "c_void",
-        Some("std::os::raw::c_void"),
-        1,
-        vec![true],
-    );
-    
+    let _spec = make_typespec("c_void", Some("std::os::raw::c_void"), 1, vec![true]);
+
     // Safe wrapper should accept &mut T
     // and convert to *mut T for FFI call
 }
@@ -167,16 +152,11 @@ fn test_mut_pointer_parameter_handling() {
 #[test]
 fn test_double_pointer_output_parameter() {
     // Test: **T output parameters (e.g., *mut *mut T)
-    let spec = make_typespec(
-        "MyStruct",
-        None,
-        2,
-        vec![true, true],
-    );
-    
+    let spec = make_typespec("MyStruct", None, 2, vec![true, true]);
+
     let result = spec.to_rust_string(true);
     assert_eq!(result, "*mut *mut MyStruct");
-    
+
     // Safe wrapper should allocate storage and pass pointer to it
 }
 
@@ -184,7 +164,7 @@ fn test_double_pointer_output_parameter() {
 fn test_error_code_return_handling() {
     // Test: Functions returning error codes should become Result<(), Error>
     let _spec = make_typespec("c_int", Some("std::os::raw::c_int"), 0, vec![]);
-    
+
     // Safe wrapper pattern:
     // pub fn function() -> Result<(), Error> {
     //     let code = unsafe { ffi::function() };
@@ -195,13 +175,8 @@ fn test_error_code_return_handling() {
 #[test]
 fn test_string_return_handling() {
     // Test: *const c_char returns should become &str or String
-    let _spec = make_typespec(
-        "c_char",
-        Some("std::os::raw::c_char"),
-        1,
-        vec![false],
-    );
-    
+    let _spec = make_typespec("c_char", Some("std::os::raw::c_char"), 1, vec![false]);
+
     // Safe wrapper should use CStr::from_ptr
     // pub fn get_string() -> Result<&'static str, Error> {
     //     let ptr = unsafe { ffi::get_string() };
@@ -213,13 +188,8 @@ fn test_string_return_handling() {
 #[test]
 fn test_void_pointer_handling() {
     // Test: *mut c_void should allow any pointer type
-    let spec = make_typespec(
-        "c_void",
-        Some("std::os::raw::c_void"),
-        1,
-        vec![true],
-    );
-    
+    let spec = make_typespec("c_void", Some("std::os::raw::c_void"), 1, vec![true]);
+
     let result = spec.to_rust_string(true);
     assert_eq!(result, "*mut std::os::raw::c_void");
 }
@@ -235,7 +205,7 @@ fn test_opaque_handle_wrapping() {
 fn test_size_parameter_usize_conversion() {
     // Test: size_t / usize parameters
     let spec = make_typespec("usize", None, 0, vec![]);
-    
+
     // Should be passed through directly to FFI
     assert_eq!(spec.to_rust_string(true), "usize");
 }
@@ -357,7 +327,7 @@ fn test_error_from_conversion() {
 fn test_template_selection() {
     // This test documents that templates.rs should re-export templates_minimal
     // and NOT contain duplicate implementations
-    
+
     // If templates.rs contains duplicate function definitions,
     // the wrong implementation may be used, causing:
     // - Missing type qualifications
@@ -372,7 +342,7 @@ fn test_ffi_module_exports_required_types() {
     // 1. All types from ffi_bindings
     // 2. Rust primitive types (usize, isize, u8, etc.)
     // 3. C FFI types (c_char, c_ulonglong, etc.)
-    
+
     // Without these exports, safe wrappers can't reference ffi::usize etc.
 }
 
@@ -380,7 +350,7 @@ fn test_ffi_module_exports_required_types() {
 #[test]
 fn test_pointer_mutability_not_swapped() {
     // Regression test: Verify pointer const/mut doesn't get swapped
-    
+
     let test_cases = vec![
         // (input mutability vec, expected string)
         (vec![false, true], "*const *mut"),
@@ -390,7 +360,7 @@ fn test_pointer_mutability_not_swapped() {
         (vec![true, false, true], "*mut *const *mut"),
         (vec![false, true, false], "*const *mut *const"),
     ];
-    
+
     for (mut_vec, expected_prefix) in test_cases {
         let spec = make_typespec(
             "c_void",
@@ -398,12 +368,14 @@ fn test_pointer_mutability_not_swapped() {
             mut_vec.len(),
             mut_vec.clone(),
         );
-        
+
         let result = spec.to_rust_string(true);
         assert!(
             result.starts_with(expected_prefix),
             "Expected '{}' to start with '{}' for mutability {:?}",
-            result, expected_prefix, mut_vec
+            result,
+            expected_prefix,
+            mut_vec
         );
     }
 }

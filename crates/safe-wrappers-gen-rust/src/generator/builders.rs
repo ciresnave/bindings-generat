@@ -6,8 +6,8 @@
 
 #![allow(clippy::collapsible_if, clippy::too_many_arguments)]
 
-use ffi_analysis::enrichment::context::FunctionContext;
 use c_header_analyzer::FfiFunction;
+use ffi_analysis::enrichment::context::FunctionContext;
 use std::fmt::Write;
 use tracing::debug;
 
@@ -41,20 +41,21 @@ pub fn generate_builder(
         );
         return None;
     }
-    
+
     // Validate this is actually a constructor/creator function for a handle type
     // Check if it returns the handle type or has an output parameter of the handle type
-    let creates_handle = create_func.return_type.contains(handle_type) ||
-        create_func.params.first().is_some_and(|p| {
-            (p.ty.contains("*mut") && p.ty.contains(handle_type)) ||
-            (p.pointer_depth > 0 && p.pointer_mut.iter().any(|&m| m) && p.ty.contains(handle_type))
+    let creates_handle = create_func.return_type.contains(handle_type)
+        || create_func.params.first().is_some_and(|p| {
+            (p.ty.contains("*mut") && p.ty.contains(handle_type))
+                || (p.pointer_depth > 0
+                    && p.pointer_mut.iter().any(|&m| m)
+                    && p.ty.contains(handle_type))
         });
-    
+
     if !creates_handle {
         debug!(
             "Skipping builder for {}: does not create/return handle type '{}'",
-            create_func.name,
-            handle_type
+            create_func.name, handle_type
         );
         return None;
     }

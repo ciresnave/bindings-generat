@@ -38,8 +38,8 @@
 //! This ensures `window.width(100).build()` fails to compile, while
 //! `window.width(100).height(200).build()` succeeds.
 
-use ffi_analysis::enrichment::context::FunctionContext;
 use c_header_analyzer::FfiFunction;
+use ffi_analysis::enrichment::context::FunctionContext;
 use std::fmt::Write;
 use tracing::debug;
 
@@ -70,7 +70,9 @@ pub fn generate_typestate_builder(
     let creates_handle = create_func.return_type.contains(handle_type)
         || create_func.params.first().is_some_and(|p| {
             (p.ty.contains("*mut") && p.ty.contains(handle_type))
-                || (p.pointer_depth > 0 && p.pointer_mut.iter().any(|&m| m) && p.ty.contains(handle_type))
+                || (p.pointer_depth > 0
+                    && p.pointer_mut.iter().any(|&m| m)
+                    && p.ty.contains(handle_type))
         });
 
     if !creates_handle {
@@ -213,7 +215,10 @@ pub fn generate_typestate_builder(
 }
 
 /// Determine if a parameter is required based on context
-fn is_required_param(param: &c_header_analyzer::FfiParam, context: Option<&FunctionContext>) -> bool {
+fn is_required_param(
+    param: &c_header_analyzer::FfiParam,
+    context: Option<&FunctionContext>,
+) -> bool {
     // Check if parameter has preconditions that make it required
     if let Some(ctx) = context {
         if let Some(precond) = &ctx.preconditions {
@@ -517,23 +522,24 @@ fn add_constraint_docs(
         if let Some(constraints) = &ctx.numeric_constraints {
             for constraint in &constraints.constraints {
                 if let Some(param_name) = &constraint.parameter_name
-                    && param_name == &param.name {
-                        writeln!(output, "    ///")?;
-                        writeln!(output, "    /// # Constraints")?;
+                    && param_name == &param.name
+                {
+                    writeln!(output, "    ///")?;
+                    writeln!(output, "    /// # Constraints")?;
 
-                        if let Some(min) = constraint.min_value {
-                            writeln!(output, "    /// - Minimum value: {}", min)?;
-                        }
-                        if let Some(max) = constraint.max_value {
-                            writeln!(output, "    /// - Maximum value: {}", max)?;
-                        }
-                        if constraint.must_be_power_of_two {
-                            writeln!(output, "    /// - Must be a power of two")?;
-                        }
-                        if let Some(align) = constraint.alignment_bytes {
-                            writeln!(output, "    /// - Must be aligned to {} bytes", align)?;
-                        }
+                    if let Some(min) = constraint.min_value {
+                        writeln!(output, "    /// - Minimum value: {}", min)?;
                     }
+                    if let Some(max) = constraint.max_value {
+                        writeln!(output, "    /// - Maximum value: {}", max)?;
+                    }
+                    if constraint.must_be_power_of_two {
+                        writeln!(output, "    /// - Must be a power of two")?;
+                    }
+                    if let Some(align) = constraint.alignment_bytes {
+                        writeln!(output, "    /// - Must be aligned to {} bytes", align)?;
+                    }
+                }
             }
         }
     }
@@ -550,36 +556,36 @@ fn add_validation_code(
         if let Some(constraints) = &ctx.numeric_constraints {
             for constraint in &constraints.constraints {
                 if let Some(param_name) = &constraint.parameter_name
-                    && param_name == &param.name {
-                        if let (Some(min), Some(max)) = (constraint.min_value, constraint.max_value)
-                        {
-                            writeln!(
-                                output,
-                                "        assert!(value as i64 >= {} && value as i64 <= {}, \"{} must be between {} and {}\");",
-                                min, max, param.name, min, max
-                            )?;
-                        } else if let Some(min) = constraint.min_value {
-                            writeln!(
-                                output,
-                                "        assert!(value as i64 >= {}, \"{} must be >= {}\");",
-                                min, param.name, min
-                            )?;
-                        } else if let Some(max) = constraint.max_value {
-                            writeln!(
-                                output,
-                                "        assert!(value as i64 <= {}, \"{} must be <= {}\");",
-                                max, param.name, max
-                            )?;
-                        }
-
-                        if constraint.must_be_power_of_two {
-                            writeln!(
-                                output,
-                                "        assert!(value.is_power_of_two(), \"{} must be a power of two\");",
-                                param.name
-                            )?;
-                        }
+                    && param_name == &param.name
+                {
+                    if let (Some(min), Some(max)) = (constraint.min_value, constraint.max_value) {
+                        writeln!(
+                            output,
+                            "        assert!(value as i64 >= {} && value as i64 <= {}, \"{} must be between {} and {}\");",
+                            min, max, param.name, min, max
+                        )?;
+                    } else if let Some(min) = constraint.min_value {
+                        writeln!(
+                            output,
+                            "        assert!(value as i64 >= {}, \"{} must be >= {}\");",
+                            min, param.name, min
+                        )?;
+                    } else if let Some(max) = constraint.max_value {
+                        writeln!(
+                            output,
+                            "        assert!(value as i64 <= {}, \"{} must be <= {}\");",
+                            max, param.name, max
+                        )?;
                     }
+
+                    if constraint.must_be_power_of_two {
+                        writeln!(
+                            output,
+                            "        assert!(value.is_power_of_two(), \"{} must be a power of two\");",
+                            param.name
+                        )?;
+                    }
+                }
             }
         }
     }
@@ -612,16 +618,17 @@ fn generate_typestate_build_method(
 
     // Add thread safety warnings
     if let Some(ctx) = context
-        && let Some(thread_safety) = &ctx.thread_safety {
-            if !thread_safety.trait_bounds.sync {
-                writeln!(output, "    ///")?;
-                writeln!(output, "    /// # Thread Safety")?;
-                writeln!(
-                    output,
-                    "    /// ⚠️ Not thread-safe - requires external synchronization"
-                )?;
-            }
+        && let Some(thread_safety) = &ctx.thread_safety
+    {
+        if !thread_safety.trait_bounds.sync {
+            writeln!(output, "    ///")?;
+            writeln!(output, "    /// # Thread Safety")?;
+            writeln!(
+                output,
+                "    /// ⚠️ Not thread-safe - requires external synchronization"
+            )?;
         }
+    }
 
     writeln!(output, "    use super::Error;")?;
     writeln!(
@@ -722,8 +729,13 @@ fn generate_typestate_build_method(
 fn get_default_value(ty: &str) -> &'static str {
     if ty.contains("*") {
         "std::ptr::null_mut()"
-    } else if ty.contains("u32") || ty.contains("u64") || ty.contains("usize")
-        || ty.contains("i32") || ty.contains("i64") || ty.contains("isize") {
+    } else if ty.contains("u32")
+        || ty.contains("u64")
+        || ty.contains("usize")
+        || ty.contains("i32")
+        || ty.contains("i64")
+        || ty.contains("isize")
+    {
         "0"
     } else if ty.contains("f32") || ty.contains("f64") {
         "0.0"
@@ -781,11 +793,11 @@ mod tests {
     fn test_is_required_param() {
         let param = c_header_analyzer::FfiParam {
             parsed_from: String::new(),
-                name: "size".to_string(),
+            name: "size".to_string(),
             ty: "usize".to_string(),
             pointer_depth: 0,
             pointer_mut: vec![],
-                    ty_spec: crate::test_helpers::make_simple_typespec("test_type")
+            ty_spec: crate::test_helpers::make_simple_typespec("test_type"),
         };
 
         // Without context, parameters are considered required by default

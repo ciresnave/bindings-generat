@@ -69,18 +69,18 @@ pub fn build_wrapper_info(analysis: &AnalysisResult, ffi_functions: &[FfiFunctio
             // Detect output parameter that becomes the return value
             if let Some(first_param) = create_func.params.first()
                 && first_param.pointer_depth >= 1
-                    && first_param.pointer_mut.first().copied().unwrap_or(false)
-                {
-                    transformations.push(Transformation::OutputToReturn {
-                        param_name: first_param.name.clone(),
-                        moved_to_position: 0,
-                    });
+                && first_param.pointer_mut.first().copied().unwrap_or(false)
+            {
+                transformations.push(Transformation::OutputToReturn {
+                    param_name: first_param.name.clone(),
+                    moved_to_position: 0,
+                });
 
-                    transformations.push(Transformation::PointerToReference {
-                        param_name: first_param.name.clone(),
-                        is_mutable: true,
-                    });
-                }
+                transformations.push(Transformation::PointerToReference {
+                    param_name: first_param.name.clone(),
+                    is_mutable: true,
+                });
+            }
 
             let method = WrapperMethod {
                 ffi_function: create_func.name.clone(),
@@ -203,21 +203,22 @@ fn find_receiver_and_reason(
 ) -> (Option<String>, CategorizationReason) {
     // Check if first parameter is a handle type
     if let Some(first_param) = func.params.first()
-        && first_param.pointer_depth >= 1 {
-            let first_is_mut = first_param.pointer_mut.first().copied().unwrap_or(false);
+        && first_param.pointer_depth >= 1
+    {
+        let first_is_mut = first_param.pointer_mut.first().copied().unwrap_or(false);
 
-            // Non-mutable first pointer might be receiver
-            for pair in &analysis.raii_patterns.lifecycle_pairs {
-                if first_param.ty.contains(&pair.handle_type) {
-                    let reason = CategorizationReason::ReceiverParameter {
-                        handle_type: pair.handle_type.clone(),
-                        parameter_name: first_param.name.clone(),
-                        is_mutable: first_is_mut,
-                    };
-                    return (Some(pair.handle_type.clone()), reason);
-                }
+        // Non-mutable first pointer might be receiver
+        for pair in &analysis.raii_patterns.lifecycle_pairs {
+            if first_param.ty.contains(&pair.handle_type) {
+                let reason = CategorizationReason::ReceiverParameter {
+                    handle_type: pair.handle_type.clone(),
+                    parameter_name: first_param.name.clone(),
+                    is_mutable: first_is_mut,
+                };
+                return (Some(pair.handle_type.clone()), reason);
             }
         }
+    }
 
     // No receiver found - standalone function
     let reason = CategorizationReason::Standalone {
@@ -284,12 +285,12 @@ fn detect_function_patterns(func: &FfiFunction, analysis: &AnalysisResult) -> Ve
             .params
             .iter()
             .find(|p| p.name.contains("size") || p.name.contains("Size") || p.ty.contains("size_t"))
-        {
-            patterns.push(DetectedPattern::WorkspaceQuery {
-                size_param: size_param.name.clone(),
-                follows_by: vec![], // TODO: Track which functions use this size
-            });
-        }
+    {
+        patterns.push(DetectedPattern::WorkspaceQuery {
+            size_param: size_param.name.clone(),
+            follows_by: vec![], // TODO: Track which functions use this size
+        });
+    }
 
     // Callback pattern
     if func
@@ -330,21 +331,23 @@ fn detect_function_patterns(func: &FfiFunction, analysis: &AnalysisResult) -> Ve
                 || p.name.contains("Count")
                 || p.name.contains("num")
                 || p.name.contains("Num")
-        }) {
-            patterns.push(DetectedPattern::BatchOperation {
-                batch_size_param: batch_param.name.clone(),
-                array_params,
-            });
-        }
+        })
+    {
+        patterns.push(DetectedPattern::BatchOperation {
+            batch_size_param: batch_param.name.clone(),
+            array_params,
+        });
+    }
 
     // Configuration setter pattern (Set* functions)
     if (func.name.starts_with("cudnnSet") || func.name.starts_with("cudaSet"))
-        && let Some(first_param) = func.params.first() {
-            patterns.push(DetectedPattern::ConfigSetter {
-                configures_type: first_param.ty.clone(),
-                parameter_name: first_param.name.clone(),
-            });
-        }
+        && let Some(first_param) = func.params.first()
+    {
+        patterns.push(DetectedPattern::ConfigSetter {
+            configures_type: first_param.ty.clone(),
+            parameter_name: first_param.name.clone(),
+        });
+    }
 
     // Query/getter pattern (Get* functions)
     if func.name.starts_with("cudnnGet") || func.name.starts_with("cudaGet") {
@@ -356,12 +359,13 @@ fn detect_function_patterns(func: &FfiFunction, analysis: &AnalysisResult) -> Ve
             .collect();
 
         if !output_params.is_empty()
-            && let Some(first_param) = func.params.first() {
-                patterns.push(DetectedPattern::QueryGetter {
-                    queries_type: first_param.ty.clone(),
-                    output_params,
-                });
-            }
+            && let Some(first_param) = func.params.first()
+        {
+            patterns.push(DetectedPattern::QueryGetter {
+                queries_type: first_param.ty.clone(),
+                output_params,
+            });
+        }
     }
 
     patterns
@@ -611,15 +615,16 @@ fn requires_unsafe(func: &FfiFunction, transformations: &[Transformation]) -> bo
 // Re-use helper functions from original builder
 fn is_output_parameter_function(func: &FfiFunction) -> bool {
     if let Some(first_param) = func.params.first()
-        && first_param.pointer_depth >= 1 {
-            let first_is_mut = first_param.pointer_mut.first().copied().unwrap_or(false);
-            if first_is_mut {
-                return first_param.ty.contains("Handle")
-                    || first_param.ty.ends_with("_t")
-                    || first_param.ty.contains("Stream")
-                    || first_param.ty.contains("Event");
-            }
+        && first_param.pointer_depth >= 1
+    {
+        let first_is_mut = first_param.pointer_mut.first().copied().unwrap_or(false);
+        if first_is_mut {
+            return first_param.ty.contains("Handle")
+                || first_param.ty.ends_with("_t")
+                || first_param.ty.contains("Stream")
+                || first_param.ty.contains("Event");
         }
+    }
     false
 }
 

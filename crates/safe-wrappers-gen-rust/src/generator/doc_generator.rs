@@ -86,42 +86,44 @@ pub fn generate_enhanced_docs(
 
     // Add error documentation from error_semantics
     if let Some(error_info) = &context.error_semantics
-        && !error_info.errors.is_empty() {
-            writeln!(doc, "{}///", indent).unwrap();
-            writeln!(doc, "{}/// # Errors", indent).unwrap();
-            writeln!(doc, "{}///", indent).unwrap();
-            for (code, error_detail) in &error_info.errors {
-                writeln!(
-                    doc,
-                    "{}/// - `{}`: {}",
-                    indent, code, error_detail.description
-                )
-                .unwrap();
-                if error_detail.is_fatal {
-                    writeln!(doc, "{}///   (FATAL - cannot recover)", indent).unwrap();
-                }
+        && !error_info.errors.is_empty()
+    {
+        writeln!(doc, "{}///", indent).unwrap();
+        writeln!(doc, "{}/// # Errors", indent).unwrap();
+        writeln!(doc, "{}///", indent).unwrap();
+        for (code, error_detail) in &error_info.errors {
+            writeln!(
+                doc,
+                "{}/// - `{}`: {}",
+                indent, code, error_detail.description
+            )
+            .unwrap();
+            if error_detail.is_fatal {
+                writeln!(doc, "{}///   (FATAL - cannot recover)", indent).unwrap();
             }
-            writeln!(doc, "{}///", indent).unwrap();
         }
+        writeln!(doc, "{}///", indent).unwrap();
+    }
 
     // Add usage examples from test_cases
     if let Some(test_info) = &context.test_cases
-        && !test_info.examples.is_empty() {
-            writeln!(doc, "{}///", indent).unwrap();
-            writeln!(doc, "{}/// # Examples", indent).unwrap();
-            writeln!(doc, "{}///", indent).unwrap();
-            for example in &test_info.examples {
-                writeln!(doc, "{}/// ```rust", indent).unwrap();
-                for line in example.code_snippet.lines() {
-                    writeln!(doc, "{}/// {}", indent, line).unwrap();
-                }
-                writeln!(doc, "{}/// ```", indent).unwrap();
-                if let Some(desc) = &example.description {
-                    writeln!(doc, "{}/// {}", indent, desc).unwrap();
-                }
-                writeln!(doc, "{}///", indent).unwrap();
+        && !test_info.examples.is_empty()
+    {
+        writeln!(doc, "{}///", indent).unwrap();
+        writeln!(doc, "{}/// # Examples", indent).unwrap();
+        writeln!(doc, "{}///", indent).unwrap();
+        for example in &test_info.examples {
+            writeln!(doc, "{}/// ```rust", indent).unwrap();
+            for line in example.code_snippet.lines() {
+                writeln!(doc, "{}/// {}", indent, line).unwrap();
             }
+            writeln!(doc, "{}/// ```", indent).unwrap();
+            if let Some(desc) = &example.description {
+                writeln!(doc, "{}/// {}", indent, desc).unwrap();
+            }
+            writeln!(doc, "{}///", indent).unwrap();
         }
+    }
 
     // Add LLM-enhanced documentation if available
     if let Some(enhanced) = enhanced_docs {
@@ -170,72 +172,75 @@ pub fn generate_enhanced_docs(
 
     // Add platform-specific information
     if let Some(platform_info) = &context.platform
-        && !platform_info.available_on.is_empty() {
-            writeln!(doc, "{}///", indent).unwrap();
-            writeln!(doc, "{}/// # Platform Support", indent).unwrap();
-            writeln!(doc, "{}///", indent).unwrap();
-            for platform in &platform_info.available_on {
-                writeln!(doc, "{}/// - {:?}", indent, platform).unwrap();
-            }
-            if !platform_info.version_requirements.is_empty() {
-                writeln!(
-                    doc,
-                    "{}/// Version requirements: {:?}",
-                    indent, platform_info.version_requirements[0]
-                )
-                .unwrap();
-            }
-            writeln!(doc, "{}///", indent).unwrap();
+        && !platform_info.available_on.is_empty()
+    {
+        writeln!(doc, "{}///", indent).unwrap();
+        writeln!(doc, "{}/// # Platform Support", indent).unwrap();
+        writeln!(doc, "{}///", indent).unwrap();
+        for platform in &platform_info.available_on {
+            writeln!(doc, "{}/// - {:?}", indent, platform).unwrap();
         }
+        if !platform_info.version_requirements.is_empty() {
+            writeln!(
+                doc,
+                "{}/// Version requirements: {:?}",
+                indent, platform_info.version_requirements[0]
+            )
+            .unwrap();
+        }
+        writeln!(doc, "{}///", indent).unwrap();
+    }
 
     // Add callback safety documentation
     if let Some(callback_semantics) = &context.callback_info
-        && !callback_semantics.callbacks.is_empty() {
-            writeln!(doc, "{}///", indent).unwrap();
-            writeln!(doc, "{}/// # Callback Safety", indent).unwrap();
-            writeln!(doc, "{}///", indent).unwrap();
-            for (param_name, callback) in &callback_semantics.callbacks {
-                writeln!(doc, "{}/// Callback parameter `{}`:", indent, param_name).unwrap();
-                writeln!(doc, "{}/// - Lifetime: {:?}", indent, callback.lifetime).unwrap();
-                writeln!(
-                    doc,
-                    "{}/// - Invocation: {:?}",
-                    indent, callback.invocation_count
-                )
-                .unwrap();
-                writeln!(
-                    doc,
-                    "{}/// - Thread safety: {:?}",
-                    indent, callback.thread_safety
-                )
-                .unwrap();
-                if !callback.notes.is_empty() {
-                    for note in &callback.notes {
-                        writeln!(doc, "{}/// - {}", indent, note).unwrap();
-                    }
+        && !callback_semantics.callbacks.is_empty()
+    {
+        writeln!(doc, "{}///", indent).unwrap();
+        writeln!(doc, "{}/// # Callback Safety", indent).unwrap();
+        writeln!(doc, "{}///", indent).unwrap();
+        for (param_name, callback) in &callback_semantics.callbacks {
+            writeln!(doc, "{}/// Callback parameter `{}`:", indent, param_name).unwrap();
+            writeln!(doc, "{}/// - Lifetime: {:?}", indent, callback.lifetime).unwrap();
+            writeln!(
+                doc,
+                "{}/// - Invocation: {:?}",
+                indent, callback.invocation_count
+            )
+            .unwrap();
+            writeln!(
+                doc,
+                "{}/// - Thread safety: {:?}",
+                indent, callback.thread_safety
+            )
+            .unwrap();
+            if !callback.notes.is_empty() {
+                for note in &callback.notes {
+                    writeln!(doc, "{}/// - {}", indent, note).unwrap();
                 }
             }
-            writeln!(doc, "{}///", indent).unwrap();
         }
+        writeln!(doc, "{}///", indent).unwrap();
+    }
 
     // Add resource limits
     if let Some(limits) = &context.resource_limits
-        && !limits.limits.is_empty() {
-            writeln!(doc, "{}///", indent).unwrap();
-            writeln!(doc, "{}/// # Resource Limits", indent).unwrap();
-            writeln!(doc, "{}///", indent).unwrap();
-            for limit_infos in limits.limits.values() {
-                for limit_info in limit_infos {
-                    write!(doc, "{}/// - {}", indent, limit_info.description).unwrap();
-                    if let Some(val) = limit_info.value {
-                        writeln!(doc, " ({} {:?})", val, limit_info.unit).unwrap();
-                    } else {
-                        writeln!(doc).unwrap();
-                    }
+        && !limits.limits.is_empty()
+    {
+        writeln!(doc, "{}///", indent).unwrap();
+        writeln!(doc, "{}/// # Resource Limits", indent).unwrap();
+        writeln!(doc, "{}///", indent).unwrap();
+        for limit_infos in limits.limits.values() {
+            for limit_info in limit_infos {
+                write!(doc, "{}/// - {}", indent, limit_info.description).unwrap();
+                if let Some(val) = limit_info.value {
+                    writeln!(doc, " ({} {:?})", val, limit_info.unit).unwrap();
+                } else {
+                    writeln!(doc).unwrap();
                 }
             }
-            writeln!(doc, "{}///", indent).unwrap();
         }
+        writeln!(doc, "{}///", indent).unwrap();
+    }
 
     // Add deprecation warnings from version_history
     if !context.version_history.is_empty() {

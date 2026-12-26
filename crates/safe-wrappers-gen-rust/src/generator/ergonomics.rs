@@ -113,10 +113,7 @@ impl ExtensionTraitGenerator {
 
     /// Add a trait type with associated function
     fn add_trait(&mut self, trait_type: ExtensionTraitType, function: String) {
-        self.traits
-            .entry(trait_type)
-            .or_default()
-            .push(function);
+        self.traits.entry(trait_type).or_default().push(function);
     }
 
     /// Generate extension trait code
@@ -340,7 +337,10 @@ impl OperatorOverloadAnalyzer {
             let type1 = &func.params[0].ty;
             let type2 = &func.params[1].ty;
 
-            if type1 == type2 && !func.params[0].pointer_depth > 0 && !func.params[1].pointer_depth > 0 {
+            if type1 == type2
+                && !func.params[0].pointer_depth > 0
+                && !func.params[1].pointer_depth > 0
+            {
                 let implementation = format!(
                     r#"impl {} for {} {{
     type Output = {};
@@ -372,7 +372,10 @@ impl OperatorOverloadAnalyzer {
             let type1 = &func.params[0].ty;
             let type2 = &func.params[1].ty;
 
-            if type1 == type2 && !func.params[0].pointer_depth > 0 && !func.params[1].pointer_depth > 0 {
+            if type1 == type2
+                && !func.params[0].pointer_depth > 0
+                && !func.params[1].pointer_depth > 0
+            {
                 let implementation = format!(
                     r#"impl PartialEq for {} {{
     fn eq(&self, other: &Self) -> bool {{
@@ -445,10 +448,7 @@ impl IteratorAdapterGenerator {
                 continue;
             };
 
-            iterator_sets
-                .entry(base_name)
-                .or_default()
-                .push(func);
+            iterator_sets.entry(base_name).or_default().push(func);
         }
 
         // Generate adapters for complete sets
@@ -711,7 +711,8 @@ mod tests {
         let func = FfiFunction {
             name: "test_func".to_string(),
             params: vec![],
-            return_type: "i32".to_string(), return_spec: None,
+            return_type: "i32".to_string(),
+            return_spec: None,
             parsed_from: String::new(),
             docs: None,
             source_file: None,

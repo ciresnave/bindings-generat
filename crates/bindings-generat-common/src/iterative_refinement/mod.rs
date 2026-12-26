@@ -4,15 +4,15 @@
 //! identifies issues, generates alternatives, and iteratively improves
 //! the bindings until they meet quality criteria.
 
-pub mod validator;
-pub mod improver;
 pub mod alternative_generator;
+pub mod improver;
+pub mod validator;
 
 use tracing::{debug, info};
 
-pub use validator::RefinementValidator;
-pub use improver::BindingsImprover;
 pub use alternative_generator::AlternativeGenerator;
+pub use improver::BindingsImprover;
+pub use validator::RefinementValidator;
 
 /// Configuration for iterative refinement
 #[derive(Debug, Clone)]
@@ -79,10 +79,16 @@ impl IterativeRefiner {
 
         loop {
             iteration += 1;
-            debug!("Refinement iteration {}/{}", iteration, self.config.max_iterations);
+            debug!(
+                "Refinement iteration {}/{}",
+                iteration, self.config.max_iterations
+            );
 
             if iteration > self.config.max_iterations {
-                info!("Reached maximum iterations ({})", self.config.max_iterations);
+                info!(
+                    "Reached maximum iterations ({})",
+                    self.config.max_iterations
+                );
                 break;
             }
 
@@ -103,17 +109,22 @@ impl IterativeRefiner {
                 // Generate improvements
                 if self.config.auto_improve {
                     improvements = self.improver.improve_code(&code, &issues).await?;
-                    code = self.improver.apply_improvements(&code, &improvements).await?;
+                    code = self
+                        .improver
+                        .apply_improvements(&code, &improvements)
+                        .await?;
                 }
 
                 // Generate alternatives if needed
-                if self.config.generate_alternatives && quality_score < 0.5
+                if self.config.generate_alternatives
+                    && quality_score < 0.5
                     && let Ok(alternative) = self.alternative_gen.generate_alternative(&code).await
-                        && let Ok((alt_score, _)) = self.validator.validate_code(&alternative).await
-                            && alt_score > quality_score {
-                                debug!("Using alternative with better score: {:.2}", alt_score);
-                                code = alternative;
-                            }
+                    && let Ok((alt_score, _)) = self.validator.validate_code(&alternative).await
+                    && alt_score > quality_score
+                {
+                    debug!("Using alternative with better score: {:.2}", alt_score);
+                    code = alternative;
+                }
             }
 
             let result = RefinementResult {

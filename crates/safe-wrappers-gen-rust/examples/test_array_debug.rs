@@ -40,9 +40,9 @@ fn main() {
         return_type: "cudaError_t".to_string(),
         return_spec: Some(make_typespec("cudaError_t", 0, vec![])),
         docs: None,
-            source_file: None,
-            source_library: Some("test".to_string()),
-        };
+        source_file: None,
+        source_library: Some("test".to_string()),
+    };
 
     println!("Testing basic array function:");
     println!("First param type: {}", func.params[0].ty);
