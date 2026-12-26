@@ -6,7 +6,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::path::PathBuf;
 
 pub struct ScanRepositoryTool;
@@ -66,8 +66,7 @@ impl ScanRepositoryTool {
 
         let has_cmake = path.join("CMakeLists.txt").exists();
 
-        let has_autoconf =
-            path.join("configure.ac").exists() || path.join("configure.in").exists();
+        let has_autoconf = path.join("configure.ac").exists() || path.join("configure.in").exists();
 
         Some(RepositoryMetadata {
             vcs_type,
@@ -133,8 +132,7 @@ impl Tool for ScanRepositoryTool {
             metadata,
         };
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {

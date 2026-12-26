@@ -1,6 +1,6 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// Generate raw FFI bindings from parsed C headers
 pub struct GenerateBindingsTool;
@@ -74,12 +74,8 @@ impl Tool for GenerateBindingsTool {
         bindings.push_str("extern \"C\" {\n");
 
         for func in functions {
-            let name = func["name"]
-                .as_str()
-                .unwrap_or("unknown_function");
-            let return_type = func["return_type"]
-                .as_str()
-                .unwrap_or("c_int");
+            let name = func["name"].as_str().unwrap_or("unknown_function");
+            let return_type = func["return_type"].as_str().unwrap_or("c_int");
             let params = func["parameters"]
                 .as_array()
                 .map(|p| {

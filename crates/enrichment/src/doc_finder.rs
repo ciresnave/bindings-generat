@@ -237,14 +237,15 @@ fn walk_directory(
     // Safety check: Never walk outside the library root
     // This prevents scanning parent directories like C:\Users
     if let (Ok(canonical_path), Ok(canonical_root)) = (path.canonicalize(), root.canonicalize())
-        && !canonical_path.starts_with(&canonical_root) {
-            debug!(
-                "Skipping path outside library root: {} (root: {})",
-                path.display(),
-                root.display()
-            );
-            return;
-        }
+        && !canonical_path.starts_with(&canonical_root)
+    {
+        debug!(
+            "Skipping path outside library root: {} (root: {})",
+            path.display(),
+            root.display()
+        );
+        return;
+    }
 
     // Symlink loop protection
     if let Ok(canonical) = path.canonicalize() {

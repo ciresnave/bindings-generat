@@ -1,7 +1,7 @@
 //! Type definitions for code search results.
 
-use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
 
 /// Source platform for code search results
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -125,22 +125,15 @@ impl UsagePattern {
             total_stars / self.examples.len()
         };
 
-        let is_recent = self
-            .examples
-            .iter()
-            .any(|e| e.last_updated.is_some());
+        let is_recent = self.examples.iter().any(|e| e.last_updated.is_some());
 
         let is_official = self
             .examples
             .iter()
             .any(|e| e.repository.contains("official") || e.stars > 1000);
 
-        self.confidence = ConfidenceScore::calculate(
-            self.occurrence_count,
-            avg_stars,
-            is_recent,
-            is_official,
-        );
+        self.confidence =
+            ConfidenceScore::calculate(self.occurrence_count, avg_stars, is_recent, is_official);
     }
 }
 
@@ -162,7 +155,7 @@ mod tests {
             ConfidenceScore::VeryHigh
         );
 
-        // Medium occurrence + stars + recent = High  
+        // Medium occurrence + stars + recent = High
         assert_eq!(
             ConfidenceScore::calculate(10, 500, true, false),
             ConfidenceScore::High
@@ -189,7 +182,8 @@ mod tests {
             line_number: 42,
             code_snippet: "cudaMalloc(&ptr, size);".to_string(),
             context: "// Allocate memory\ncudaMalloc(&ptr, size);".to_string(),
-            url: "https://github.com/nvidia/cuda-samples/blob/main/samples/memory.cu#L42".to_string(),
+            url: "https://github.com/nvidia/cuda-samples/blob/main/samples/memory.cu#L42"
+                .to_string(),
             last_updated: Some("2025-11-20".to_string()),
         };
 

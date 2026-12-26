@@ -7,4 +7,4 @@ pub mod doxygen;
 pub mod restructured_text;
 pub mod types;
 
-pub use types::{ParsedDoc, ParamDoc, FunctionDoc, DocParser};
+pub use types::{DocParser, FunctionDoc, ParamDoc, ParsedDoc};

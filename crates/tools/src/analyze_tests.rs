@@ -5,7 +5,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::path::PathBuf;
 
 pub struct AnalyzeTestsTool;
@@ -51,10 +51,9 @@ impl AnalyzeTestsTool {
                     if !test_types.contains(&"unit".to_string()) {
                         test_types.push("unit".to_string());
                     }
-                } else if test_count > 0
-                    && !test_types.contains(&"unit".to_string()) {
-                        test_types.push("unit".to_string());
-                    }
+                } else if test_count > 0 && !test_types.contains(&"unit".to_string()) {
+                    test_types.push("unit".to_string());
+                }
             }
         }
 
@@ -149,10 +148,12 @@ impl Tool for AnalyzeTestsTool {
             self.analyze_directory(&path)
         };
 
-        let result = AnalyzeTestsResult { info, analyzed_files };
+        let result = AnalyzeTestsResult {
+            info,
+            analyzed_files,
+        };
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {

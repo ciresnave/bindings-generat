@@ -118,7 +118,11 @@ impl GitHubSearcher {
     }
 
     /// Extract code snippet and context around a function call
-    fn extract_snippet(&self, content: &str, function_name: &str) -> Option<(usize, String, String)> {
+    fn extract_snippet(
+        &self,
+        content: &str,
+        function_name: &str,
+    ) -> Option<(usize, String, String)> {
         for (line_num, line) in content.lines().enumerate() {
             if line.contains(function_name) && line.contains('(') {
                 // Found the function call
@@ -137,7 +141,11 @@ impl GitHubSearcher {
 }
 
 impl PlatformSearcher for GitHubSearcher {
-    fn search_function(&self, function_name: &str, _library_name: &str) -> Result<Vec<CodeSearchResult>> {
+    fn search_function(
+        &self,
+        function_name: &str,
+        _library_name: &str,
+    ) -> Result<Vec<CodeSearchResult>> {
         // Construct search query: function name + library context
         let query = format!("{} language:C language:C++", function_name);
 
@@ -228,7 +236,7 @@ int main() {
     fn test_github_search() {
         let searcher = GitHubSearcher::new().unwrap();
         let results = searcher.search_function("cudaMalloc", "cuda");
-        
+
         // Should succeed even if rate limited
         assert!(results.is_ok() || results.is_err());
     }

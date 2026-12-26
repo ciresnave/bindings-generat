@@ -1,6 +1,6 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 /// Check that C symbols link correctly
 pub struct CheckSymbolLinkingTool;

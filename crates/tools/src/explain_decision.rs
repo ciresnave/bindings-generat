@@ -6,7 +6,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub struct ExplainDecisionTool;
 
@@ -35,7 +35,9 @@ impl ExplainDecisionTool {
         match topic {
             "wrapping" => ExplainDecisionResult {
                 topic: "wrapping".to_string(),
-                explanation: "Wrapper types provide safe, idiomatic Rust interfaces around unsafe FFI".to_string(),
+                explanation:
+                    "Wrapper types provide safe, idiomatic Rust interfaces around unsafe FFI"
+                        .to_string(),
                 rationale: vec![
                     "Encapsulates unsafe operations within trait implementations".to_string(),
                     "Enables automatic resource cleanup via Drop trait".to_string(),
@@ -49,7 +51,8 @@ impl ExplainDecisionTool {
             },
             "naming" => ExplainDecisionResult {
                 topic: "naming".to_string(),
-                explanation: "Rust idioms prefer snake_case for functions and CamelCase for types".to_string(),
+                explanation: "Rust idioms prefer snake_case for functions and CamelCase for types"
+                    .to_string(),
                 rationale: vec![
                     "Converts C's UPPER_CASE constants to Rust UPPER_CASE".to_string(),
                     "Transforms C's snake_case functions to Rust snake_case or methods".to_string(),
@@ -63,7 +66,9 @@ impl ExplainDecisionTool {
             },
             "error_handling" => ExplainDecisionResult {
                 topic: "error_handling".to_string(),
-                explanation: "Converts C status codes to Rust Result types for idiomatic error handling".to_string(),
+                explanation:
+                    "Converts C status codes to Rust Result types for idiomatic error handling"
+                        .to_string(),
                 rationale: vec![
                     "Result<T, E> enables composition with ? operator".to_string(),
                     "Avoids silent failures from unchecked status codes".to_string(),
@@ -78,7 +83,8 @@ impl ExplainDecisionTool {
             },
             "ownership" => ExplainDecisionResult {
                 topic: "ownership".to_string(),
-                explanation: "Ownership rules prevent use-after-free and double-free bugs".to_string(),
+                explanation: "Ownership rules prevent use-after-free and double-free bugs"
+                    .to_string(),
                 rationale: vec![
                     "Move semantics ensure resources aren't used after cleanup".to_string(),
                     "Borrowing enables safe shared access without lifetime issues".to_string(),
@@ -141,8 +147,7 @@ impl Tool for ExplainDecisionTool {
 
         let result = Self::explain_decision(&params.decision_topic);
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {

@@ -6,7 +6,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::path::PathBuf;
 
 pub struct AnalyzeErrorsTool;
@@ -55,12 +55,7 @@ impl AnalyzeErrorsTool {
                 in_enum = true;
                 // Extract enum name
                 if let Some(name_part) = line.split("enum").nth(1) {
-                    current_enum = name_part
-                        .split('{')
-                        .next()
-                        .unwrap_or("")
-                        .trim()
-                        .to_string();
+                    current_enum = name_part.split('{').next().unwrap_or("").trim().to_string();
                 }
                 continue;
             }
@@ -200,8 +195,7 @@ impl Tool for AnalyzeErrorsTool {
             total_patterns,
         };
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {

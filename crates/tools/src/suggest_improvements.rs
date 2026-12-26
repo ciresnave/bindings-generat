@@ -68,19 +68,20 @@ impl SuggestImprovementsTool {
 
                 // Check for inconsistent naming
                 if line.contains("ffi::")
-                    && let Some(fn_start) = line.find("ffi::") {
-                        let after_ffi = &line[fn_start + 5..];
-                        if after_ffi.starts_with(char::is_lowercase)
-                            && after_ffi.contains('_') {
-                                suggestions.push(Suggestion {
-                                    category: "api".to_string(),
-                                    suggestion: "Consider snake_case to camelCase conversion for C functions"
-                                        .to_string(),
-                                    priority: "low".to_string(),
-                                    example: None,
-                                });
-                            }
+                    && let Some(fn_start) = line.find("ffi::")
+                {
+                    let after_ffi = &line[fn_start + 5..];
+                    if after_ffi.starts_with(char::is_lowercase) && after_ffi.contains('_') {
+                        suggestions.push(Suggestion {
+                            category: "api".to_string(),
+                            suggestion:
+                                "Consider snake_case to camelCase conversion for C functions"
+                                    .to_string(),
+                            priority: "low".to_string(),
+                            example: None,
+                        });
                     }
+                }
             }
 
             // Check for unwrap patterns

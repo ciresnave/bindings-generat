@@ -7,8 +7,12 @@ use std::collections::HashMap;
 /// Trait for platform-specific code searchers
 pub trait PlatformSearcher: Send + Sync {
     /// Search for usage of a function on this platform
-    fn search_function(&self, function_name: &str, library_name: &str) -> Result<Vec<CodeSearchResult>>;
-    
+    fn search_function(
+        &self,
+        function_name: &str,
+        library_name: &str,
+    ) -> Result<Vec<CodeSearchResult>>;
+
     /// Get the platform name
     fn platform_name(&self) -> &str;
 }
@@ -57,7 +61,10 @@ impl UsageSearcher {
         for result in results {
             match result {
                 Ok(search_results) => {
-                    for search_result in search_results.into_iter().take(self.max_results_per_platform) {
+                    for search_result in search_results
+                        .into_iter()
+                        .take(self.max_results_per_platform)
+                    {
                         pattern.add_result(search_result);
                     }
                 }
@@ -110,7 +117,11 @@ mod tests {
     }
 
     impl PlatformSearcher for MockSearcher {
-        fn search_function(&self, function_name: &str, _library_name: &str) -> Result<Vec<CodeSearchResult>> {
+        fn search_function(
+            &self,
+            function_name: &str,
+            _library_name: &str,
+        ) -> Result<Vec<CodeSearchResult>> {
             Ok(vec![CodeSearchResult {
                 platform: PlatformSource::Other(self.name.clone()),
                 repository: "test/repo".to_string(),
@@ -139,7 +150,9 @@ mod tests {
             name: "Mock2".to_string(),
         }));
 
-        let pattern = searcher.search_usage_patterns("test_func", "test_lib").unwrap();
+        let pattern = searcher
+            .search_usage_patterns("test_func", "test_lib")
+            .unwrap();
         assert_eq!(pattern.function_name, "test_func");
         assert_eq!(pattern.occurrence_count, 2); // One from each mock searcher
     }

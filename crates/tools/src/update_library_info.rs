@@ -6,7 +6,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub struct UpdateLibraryInfoTool;
 
@@ -75,7 +75,7 @@ impl Tool for UpdateLibraryInfoTool {
 
         // Mock implementation - in production would update actual database
         let mut updated_fields = vec!["version".to_string()];
-        
+
         if params.has_bindings {
             updated_fields.push("has_bindings".to_string());
         }
@@ -91,8 +91,7 @@ impl Tool for UpdateLibraryInfoTool {
             updated_fields,
         };
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {

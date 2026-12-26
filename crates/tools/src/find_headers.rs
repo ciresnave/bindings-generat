@@ -6,7 +6,7 @@
 use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::path::PathBuf;
 
 pub struct FindHeadersTool;
@@ -44,13 +44,19 @@ impl FindHeadersTool {
 
     fn is_header_file(path: &std::path::Path) -> bool {
         if let Some(ext) = path.extension()
-            && let Some(ext_str) = ext.to_str() {
-                return matches!(ext_str, "h" | "hpp" | "hxx" | "h++");
-            }
+            && let Some(ext_str) = ext.to_str()
+        {
+            return matches!(ext_str, "h" | "hpp" | "hxx" | "h++");
+        }
         false
     }
 
-    fn find_headers_recursive(&self, dir: &PathBuf, depth: usize, found: &mut Vec<HeaderInfo>) -> bool {
+    fn find_headers_recursive(
+        &self,
+        dir: &PathBuf,
+        depth: usize,
+        found: &mut Vec<HeaderInfo>,
+    ) -> bool {
         // Stop if we've hit max depth
         if depth > Self::MAX_DEPTH {
             return true; // Signal that we've stopped searching
@@ -71,22 +77,25 @@ impl FindHeadersTool {
 
                 if path.is_dir() {
                     // Recurse into subdirectories
-                    if self.find_headers_recursive(&path, depth + 1, found) && found.len() >= Self::MAX_HEADERS {
+                    if self.find_headers_recursive(&path, depth + 1, found)
+                        && found.len() >= Self::MAX_HEADERS
+                    {
                         return true;
                     }
                 } else if Self::is_header_file(&path) {
                     // Found a header file
                     if let Ok(metadata) = std::fs::metadata(&path)
-                        && let Some(filename) = path.file_name().and_then(|n| n.to_str()) {
-                            found.push(HeaderInfo {
-                                path: path.to_string_lossy().to_string(),
-                                filename: filename.to_string(),
-                                size_bytes: metadata.len(),
-                            });
-                            if found.len() >= Self::MAX_HEADERS {
-                                return true;
-                            }
+                        && let Some(filename) = path.file_name().and_then(|n| n.to_str())
+                    {
+                        found.push(HeaderInfo {
+                            path: path.to_string_lossy().to_string(),
+                            filename: filename.to_string(),
+                            size_bytes: metadata.len(),
+                        });
+                        if found.len() >= Self::MAX_HEADERS {
+                            return true;
                         }
+                    }
                 }
             }
         }
@@ -109,9 +118,7 @@ impl FindHeadersTool {
             })
             .collect();
 
-        candidates
-            .first()
-            .map(|h| h.filename.clone())
+        candidates.first().map(|h| h.filename.clone())
     }
 }
 
@@ -173,15 +180,17 @@ impl Tool for FindHeadersTool {
                         break;
                     }
                     let entry_path = entry.path();
-                    if entry_path.is_file() && Self::is_header_file(&entry_path)
+                    if entry_path.is_file()
+                        && Self::is_header_file(&entry_path)
                         && let Ok(metadata) = std::fs::metadata(&entry_path)
-                            && let Some(filename) = entry_path.file_name().and_then(|n| n.to_str()) {
-                                result.push(HeaderInfo {
-                                    path: entry_path.to_string_lossy().to_string(),
-                                    filename: filename.to_string(),
-                                    size_bytes: metadata.len(),
-                                });
-                            }
+                        && let Some(filename) = entry_path.file_name().and_then(|n| n.to_str())
+                    {
+                        result.push(HeaderInfo {
+                            path: entry_path.to_string_lossy().to_string(),
+                            filename: filename.to_string(),
+                            size_bytes: metadata.len(),
+                        });
+                    }
                 }
             }
             result
@@ -199,8 +208,7 @@ impl Tool for FindHeadersTool {
             main_header,
         };
 
-        Ok(serde_json::to_value(result)
-            .map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
+        Ok(serde_json::to_value(result).map_err(|e| ToolError::ExecutionFailed(e.to_string()))?)
     }
 
     fn examples(&self) -> Vec<crate::trait_def::ToolExample> {

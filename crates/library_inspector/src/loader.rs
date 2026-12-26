@@ -43,9 +43,10 @@ impl Loader {
         let checksum = hex::encode(hasher.finalize());
 
         if let Some(expected) = verify_checksum
-            && expected != checksum {
-                anyhow::bail!("checksum mismatch: expected {} got {}", expected, checksum);
-            }
+            && expected != checksum
+        {
+            anyhow::bail!("checksum mismatch: expected {} got {}", expected, checksum);
+        }
 
         // Safety: calling Library::new on a known path
         let lib = unsafe { Library::new(&path)? };
@@ -80,9 +81,9 @@ impl Loader {
     }
 
     /// Convenience wrapper: get raw address (unsafe)
-    /// 
+    ///
     /// # Safety
-    /// 
+    ///
     /// The caller must ensure that:
     /// - The symbol name is valid and exists in the loaded library
     /// - The returned pointer is used correctly according to the symbol's type

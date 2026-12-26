@@ -25,19 +25,21 @@ impl RstParser {
 
             // Check for function documentation (.. c:function:: or .. function::)
             if (line.starts_with(".. c:function::") || line.starts_with(".. function::"))
-                && let Some((func_doc, next_i)) = self.parse_function_directive(&lines, i) {
-                    doc.add_function(func_doc);
-                    i = next_i;
-                    continue;
-                }
+                && let Some((func_doc, next_i)) = self.parse_function_directive(&lines, i)
+            {
+                doc.add_function(func_doc);
+                i = next_i;
+                continue;
+            }
 
             // Check for code blocks (.. code-block::)
             if line.starts_with(".. code-block::")
-                && let Some((example, next_i)) = self.parse_code_block(&lines, i) {
-                    doc.add_example(example);
-                    i = next_i;
-                    continue;
-                }
+                && let Some((example, next_i)) = self.parse_code_block(&lines, i)
+            {
+                doc.add_example(example);
+                i = next_i;
+                continue;
+            }
 
             // Check for section headers
             if i + 1 < lines.len() {
@@ -58,16 +60,23 @@ impl RstParser {
         Ok(doc)
     }
 
-    fn parse_function_directive(&self, lines: &[&str], start: usize) -> Option<(FunctionDoc, usize)> {
+    fn parse_function_directive(
+        &self,
+        lines: &[&str],
+        start: usize,
+    ) -> Option<(FunctionDoc, usize)> {
         let directive_line = lines[start];
-        
+
         // Extract function signature
         let sig_start = directive_line.find("::")? + 2;
         let signature = directive_line[sig_start..].trim();
-        
+
         // Extract function name (simple approach - find first identifier before '(')
         let func_name = if let Some(paren_pos) = signature.find('(') {
-            signature[..paren_pos].split_whitespace().last()?.to_string()
+            signature[..paren_pos]
+                .split_whitespace()
+                .last()?
+                .to_string()
         } else {
             signature.split_whitespace().last()?.to_string()
         };
@@ -80,7 +89,7 @@ impl RstParser {
         // Parse the indented content block
         while i < lines.len() {
             let line = lines[i];
-            
+
             // Check if we've exited the indented block
             if !line.is_empty() && !line.starts_with(' ') && !line.starts_with('\t') {
                 break;
@@ -179,7 +188,7 @@ impl RstParser {
 
     fn parse_code_block(&self, lines: &[&str], start: usize) -> Option<(CodeExample, usize)> {
         let directive_line = lines[start];
-        
+
         // Extract language
         let language = if let Some(lang_start) = directive_line.find("::") {
             let lang = directive_line[lang_start + 2..].trim();
@@ -256,7 +265,7 @@ impl DocParser for RstParser {
     fn parse(&self, path: &Path) -> Result<ParsedDoc> {
         let content = std::fs::read_to_string(path)
             .context(format!("Failed to read RST file: {}", path.display()))?;
-        
+
         self.parse_rst(&content, path.to_path_buf())
     }
 
@@ -309,7 +318,7 @@ mod tests {
     #[test]
     fn test_parse_param_field() {
         let parser = RstParser::new();
-        
+
         let param = parser.parse_param_field(":param name: The parameter description");
         assert!(param.is_some());
         let param = param.unwrap();
@@ -331,7 +340,7 @@ mod tests {
 
         let result = parser.parse_function_directive(&content, 0);
         assert!(result.is_some());
-        
+
         let (func, _) = result.unwrap();
         assert_eq!(func.name, "test_func");
         assert!(func.brief.is_some());

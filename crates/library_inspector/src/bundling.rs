@@ -23,7 +23,10 @@ pub fn bundle_library<P: AsRef<Path>, Q: AsRef<Path>>(
     license_identifier: &str,
 ) -> Result<()> {
     if !license_allows_bundling(license_identifier) {
-        anyhow::bail!("license '{}' does not permit bundling by default", license_identifier);
+        anyhow::bail!(
+            "license '{}' does not permit bundling by default",
+            license_identifier
+        );
     }
     let src = src.as_ref();
     let dest_dir = dest_dir.as_ref();

@@ -7,7 +7,7 @@ use crate::{Tool, ToolError, ToolResult};
 use async_trait::async_trait;
 use bindings_generat_common::iterative_refinement::AlternativeGenerator;
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub struct GenerateAlternativesTool;
 
@@ -148,10 +148,12 @@ mod tests {
         let schema = tool.parameters_schema();
         assert_eq!(schema["type"], "object");
         assert!(schema["properties"]["current_code"].is_object());
-        assert!(schema["required"]
-            .as_array()
-            .unwrap()
-            .contains(&json!("current_code")));
+        assert!(
+            schema["required"]
+                .as_array()
+                .unwrap()
+                .contains(&json!("current_code"))
+        );
     }
 
     #[test]
