@@ -73,18 +73,12 @@ impl ErrorSemantics {
 
     /// Gets all fatal errors
     pub fn fatal_errors(&self) -> Vec<&ErrorInfo> {
-        self.errors
-            .values()
-            .filter(|e| e.is_fatal)
-            .collect()
+        self.errors.values().filter(|e| e.is_fatal).collect()
     }
 
     /// Gets all retryable errors
     pub fn retryable_errors(&self) -> Vec<&ErrorInfo> {
-        self.errors
-            .values()
-            .filter(|e| e.is_retryable)
-            .collect()
+        self.errors.values().filter(|e| e.is_retryable).collect()
     }
 
     /// Generates documentation for error handling
@@ -99,10 +93,7 @@ impl ErrorSemantics {
         // Group by category
         let mut by_category: HashMap<ErrorCategory, Vec<&ErrorInfo>> = HashMap::new();
         for error in self.errors.values() {
-            by_category
-                .entry(error.category)
-                .or_default()
-                .push(error);
+            by_category.entry(error.category).or_default().push(error);
         }
 
         // Fatal errors first
@@ -120,7 +111,11 @@ impl ErrorSemantics {
         }
 
         // Retryable errors
-        let retryable: Vec<_> = self.errors.values().filter(|e| e.is_retryable && !e.is_fatal).collect();
+        let retryable: Vec<_> = self
+            .errors
+            .values()
+            .filter(|e| e.is_retryable && !e.is_fatal)
+            .collect();
         if !retryable.is_empty() {
             docs.push_str("/// ## Retryable Errors (May Succeed on Retry)\n");
             docs.push_str("///\n");
@@ -134,7 +129,9 @@ impl ErrorSemantics {
         }
 
         // Other errors by category
-        let other: Vec<_> = self.errors.values()
+        let other: Vec<_> = self
+            .errors
+            .values()
             .filter(|e| !e.is_fatal && !e.is_retryable)
             .collect();
         if !other.is_empty() {
@@ -213,7 +210,8 @@ impl ErrorSemanticsAnalyzer {
         let semantics = ErrorSemantics { errors, confidence };
 
         // Cache the result
-        self.cache.insert(function_name.to_string(), semantics.clone());
+        self.cache
+            .insert(function_name.to_string(), semantics.clone());
         semantics
     }
 
@@ -232,28 +230,34 @@ impl ErrorSemanticsAnalyzer {
             let lower = line.to_lowercase();
 
             // Pattern 1: "Returns ERROR_CODE on failure"
-            if lower.contains("returns") && (lower.contains("error") || lower.contains("on failure"))
-                && let Some(info) = self.parse_return_error(line) {
-                    errors.insert(info.code.clone(), info);
-                }
+            if lower.contains("returns")
+                && (lower.contains("error") || lower.contains("on failure"))
+                && let Some(info) = self.parse_return_error(line)
+            {
+                errors.insert(info.code.clone(), info);
+            }
 
             // Pattern 2: "ERROR_CODE: description"
-            if line.contains(':') && self.looks_like_error_code(line)
-                && let Some(info) = self.parse_error_line(line) {
-                    errors.insert(info.code.clone(), info);
-                }
+            if line.contains(':')
+                && self.looks_like_error_code(line)
+                && let Some(info) = self.parse_error_line(line)
+            {
+                errors.insert(info.code.clone(), info);
+            }
 
             // Pattern 3: "@retval ERROR_CODE description" (Doxygen)
             if (lower.contains("@retval") || lower.contains("\\retval"))
-                && let Some(info) = self.parse_retval(line) {
-                    errors.insert(info.code.clone(), info);
-                }
+                && let Some(info) = self.parse_retval(line)
+            {
+                errors.insert(info.code.clone(), info);
+            }
 
             // Pattern 4: "Fails with ERROR_CODE if..."
             if (lower.contains("fails with") || lower.contains("returns"))
-                && let Some(info) = self.parse_fails_with(line) {
-                    errors.insert(info.code.clone(), info);
-                }
+                && let Some(info) = self.parse_fails_with(line)
+            {
+                errors.insert(info.code.clone(), info);
+            }
         }
 
         errors
@@ -265,8 +269,10 @@ impl ErrorSemanticsAnalyzer {
         let words: Vec<&str> = line.split_whitespace().collect();
         for (i, word) in words.iter().enumerate() {
             if self.is_error_code_name(word) {
-                let code = word.trim_matches(|c: char| !c.is_alphanumeric() && c != '_').to_string();
-                
+                let code = word
+                    .trim_matches(|c: char| !c.is_alphanumeric() && c != '_')
+                    .to_string();
+
                 // Get description (rest of line after code)
                 let desc_start = i + 1;
                 let description = if desc_start < words.len() {
@@ -358,11 +364,13 @@ impl ErrorSemanticsAnalyzer {
 
         let after = &line[start_pos..];
         let words: Vec<&str> = after.split_whitespace().collect();
-        
+
         for (i, word) in words.iter().enumerate() {
             if self.is_error_code_name(word) {
-                let code = word.trim_matches(|c: char| !c.is_alphanumeric() && c != '_').to_string();
-                
+                let code = word
+                    .trim_matches(|c: char| !c.is_alphanumeric() && c != '_')
+                    .to_string();
+
                 let desc_start = i + 1;
                 let description = if desc_start < words.len() {
                     words[desc_start..].join(" ")
@@ -387,7 +395,7 @@ impl ErrorSemanticsAnalyzer {
     /// Checks if a word looks like an error code
     fn is_error_code_name(&self, word: &str) -> bool {
         let clean = word.trim_matches(|c: char| !c.is_alphanumeric() && c != '_');
-        
+
         // Must be at least 3 characters
         if clean.len() < 3 {
             return false;
@@ -395,11 +403,14 @@ impl ErrorSemanticsAnalyzer {
 
         // Common error code patterns
         let lower = clean.to_lowercase();
-        
+
         // Explicit error prefixes
-        if lower.starts_with("err_") || lower.starts_with("error_") || 
-           lower.starts_with("e_") || lower.ends_with("_error") ||
-           lower.ends_with("_err") {
+        if lower.starts_with("err_")
+            || lower.starts_with("error_")
+            || lower.starts_with("e_")
+            || lower.ends_with("_error")
+            || lower.ends_with("_err")
+        {
             return true;
         }
 
@@ -409,14 +420,20 @@ impl ErrorSemanticsAnalyzer {
         }
 
         // Common negative patterns
-        if lower.starts_with("invalid_") || lower.starts_with("not_") ||
-           lower.contains("_failed") || lower.contains("_failure") {
+        if lower.starts_with("invalid_")
+            || lower.starts_with("not_")
+            || lower.contains("_failed")
+            || lower.contains("_failure")
+        {
             return true;
         }
 
         // ALL_CAPS with underscores (common C error code style)
-        if clean.chars().all(|c| c.is_uppercase() || c == '_' || c.is_numeric()) &&
-           clean.contains('_') {
+        if clean
+            .chars()
+            .all(|c| c.is_uppercase() || c == '_' || c.is_numeric())
+            && clean.contains('_')
+        {
             return true;
         }
 
@@ -435,13 +452,13 @@ impl ErrorSemanticsAnalyzer {
         let lower_desc = description.to_lowercase();
 
         // Fatal keywords
-        lower_desc.contains("fatal") ||
-        lower_desc.contains("cannot continue") ||
-        lower_desc.contains("unrecoverable") ||
-        lower_desc.contains("must restart") ||
-        lower_desc.contains("must recreate") ||
-        lower_code.contains("fatal") ||
-        lower_code.contains("unrecoverable")
+        lower_desc.contains("fatal")
+            || lower_desc.contains("cannot continue")
+            || lower_desc.contains("unrecoverable")
+            || lower_desc.contains("must restart")
+            || lower_desc.contains("must recreate")
+            || lower_code.contains("fatal")
+            || lower_code.contains("unrecoverable")
     }
 
     /// Determines if an error is retryable
@@ -450,14 +467,14 @@ impl ErrorSemanticsAnalyzer {
         let lower_desc = description.to_lowercase();
 
         // Retryable keywords
-        lower_desc.contains("retry") ||
-        lower_desc.contains("try again") ||
-        lower_desc.contains("temporary") ||
-        lower_desc.contains("transient") ||
-        lower_code.contains("again") ||
-        lower_code.contains("retry") ||
-        lower_code.contains("timeout") ||
-        lower_code.contains("would_block")
+        lower_desc.contains("retry")
+            || lower_desc.contains("try again")
+            || lower_desc.contains("temporary")
+            || lower_desc.contains("transient")
+            || lower_code.contains("again")
+            || lower_code.contains("retry")
+            || lower_code.contains("timeout")
+            || lower_code.contains("would_block")
     }
 
     /// Categorizes an error based on code and description
@@ -465,48 +482,71 @@ impl ErrorSemanticsAnalyzer {
         let lower_code = code.to_lowercase();
         let lower_desc = description.to_lowercase();
 
-        if lower_code.contains("invalid") || lower_desc.contains("invalid") ||
-           lower_code.contains("argument") || lower_desc.contains("invalid input") {
+        if lower_code.contains("invalid")
+            || lower_desc.contains("invalid")
+            || lower_code.contains("argument")
+            || lower_desc.contains("invalid input")
+        {
             return ErrorCategory::InvalidInput;
         }
 
-        if lower_code.contains("not_found") || lower_desc.contains("not found") ||
-           lower_code.contains("notfound") || lower_code.contains("noent") {
+        if lower_code.contains("not_found")
+            || lower_desc.contains("not found")
+            || lower_code.contains("notfound")
+            || lower_code.contains("noent")
+        {
             return ErrorCategory::NotFound;
         }
 
-        if lower_code.contains("nomem") || lower_desc.contains("out of memory") ||
-           lower_code.contains("exhausted") || lower_desc.contains("resource exhausted") {
+        if lower_code.contains("nomem")
+            || lower_desc.contains("out of memory")
+            || lower_code.contains("exhausted")
+            || lower_desc.contains("resource exhausted")
+        {
             return ErrorCategory::ResourceExhausted;
         }
 
-        if lower_code.contains("permission") || lower_desc.contains("permission denied") ||
-           lower_code.contains("access") || lower_code.contains("forbidden") {
+        if lower_code.contains("permission")
+            || lower_desc.contains("permission denied")
+            || lower_code.contains("access")
+            || lower_code.contains("forbidden")
+        {
             return ErrorCategory::PermissionDenied;
         }
 
-        if lower_code.contains("would_block") || lower_code.contains("wouldblock") ||
-           lower_desc.contains("would block") {
+        if lower_code.contains("would_block")
+            || lower_code.contains("wouldblock")
+            || lower_desc.contains("would block")
+        {
             return ErrorCategory::WouldBlock;
         }
 
-        if lower_code.contains("timeout") || lower_desc.contains("timed out") ||
-           lower_desc.contains("timeout") {
+        if lower_code.contains("timeout")
+            || lower_desc.contains("timed out")
+            || lower_desc.contains("timeout")
+        {
             return ErrorCategory::Timeout;
         }
 
-        if lower_code.contains("io") || lower_desc.contains("i/o error") ||
-           lower_code.contains("network") || lower_desc.contains("network") {
+        if lower_code.contains("io")
+            || lower_desc.contains("i/o error")
+            || lower_code.contains("network")
+            || lower_desc.contains("network")
+        {
             return ErrorCategory::IoError;
         }
 
-        if lower_code.contains("internal") || lower_desc.contains("internal error") ||
-           lower_code.contains("bug") {
+        if lower_code.contains("internal")
+            || lower_desc.contains("internal error")
+            || lower_code.contains("bug")
+        {
             return ErrorCategory::InternalError;
         }
 
-        if lower_code.contains("not_supported") || lower_desc.contains("not supported") ||
-           lower_code.contains("unsupported") {
+        if lower_code.contains("not_supported")
+            || lower_desc.contains("not supported")
+            || lower_code.contains("unsupported")
+        {
             return ErrorCategory::NotSupported;
         }
 
@@ -567,11 +607,11 @@ impl ErrorSemanticsAnalyzer {
     /// Checks if return type indicates error handling
     fn is_error_return_type(&self, return_type: &str) -> bool {
         let lower = return_type.to_lowercase();
-        lower.contains("status") ||
-        lower.contains("error") ||
-        lower.contains("result") ||
-        return_type == "int" ||
-        return_type == "i32"
+        lower.contains("status")
+            || lower.contains("error")
+            || lower.contains("result")
+            || return_type == "int"
+            || return_type == "i32"
     }
 }
 
@@ -589,11 +629,11 @@ mod tests {
     fn test_parse_return_error() {
         let mut analyzer = ErrorSemanticsAnalyzer::new();
         let docs = "Returns ERROR_INVALID_ARGUMENT if the parameter is null.";
-        
+
         let semantics = analyzer.analyze("test_func", docs, "int");
         assert!(semantics.has_errors());
         assert!(semantics.errors.contains_key("ERROR_INVALID_ARGUMENT"));
-        
+
         let error = &semantics.errors["ERROR_INVALID_ARGUMENT"];
         assert_eq!(error.category, ErrorCategory::InvalidInput);
     }
@@ -602,11 +642,11 @@ mod tests {
     fn test_parse_error_line() {
         let mut analyzer = ErrorSemanticsAnalyzer::new();
         let docs = "ERROR_TIMEOUT: Operation timed out and should be retried.";
-        
+
         let semantics = analyzer.analyze("test_func", docs, "int");
         assert!(semantics.has_errors());
         assert!(semantics.errors.contains_key("ERROR_TIMEOUT"));
-        
+
         let error = &semantics.errors["ERROR_TIMEOUT"];
         assert_eq!(error.category, ErrorCategory::Timeout);
         assert!(error.is_retryable);
@@ -616,7 +656,7 @@ mod tests {
     fn test_fatal_error_detection() {
         let mut analyzer = ErrorSemanticsAnalyzer::new();
         let docs = "ERROR_FATAL: Fatal error, operation cannot continue.";
-        
+
         let semantics = analyzer.analyze("test_func", docs, "int");
         let error = &semantics.errors["ERROR_FATAL"];
         assert!(error.is_fatal);
@@ -626,7 +666,7 @@ mod tests {
     fn test_retryable_error_detection() {
         let mut analyzer = ErrorSemanticsAnalyzer::new();
         let docs = "WOULD_BLOCK: Operation would block, try again later.";
-        
+
         let semantics = analyzer.analyze("test_func", docs, "int");
         let error = &semantics.errors["WOULD_BLOCK"];
         assert!(error.is_retryable);
@@ -637,10 +677,10 @@ mod tests {
     fn test_retval_parsing() {
         let mut analyzer = ErrorSemanticsAnalyzer::new();
         let docs = "@retval ERROR_NOT_FOUND The requested resource was not found.";
-        
+
         let semantics = analyzer.analyze("test_func", docs, "int");
         assert!(semantics.errors.contains_key("ERROR_NOT_FOUND"));
-        
+
         let error = &semantics.errors["ERROR_NOT_FOUND"];
         assert_eq!(error.category, ErrorCategory::NotFound);
     }
@@ -649,10 +689,10 @@ mod tests {
     fn test_documentation_generation() {
         let mut analyzer = ErrorSemanticsAnalyzer::new();
         let docs = "ERROR_FATAL: Fatal error. ERROR_RETRY: Retry the operation.";
-        
+
         let semantics = analyzer.analyze("test_func", docs, "int");
         let doc = semantics.generate_documentation();
-        
+
         assert!(doc.contains("# Error Handling"));
         assert!(doc.contains("Fatal Errors"));
         assert!(doc.contains("ERROR_FATAL"));
@@ -661,18 +701,24 @@ mod tests {
     #[test]
     fn test_error_categorization() {
         let mut analyzer = ErrorSemanticsAnalyzer::new();
-        
+
         let semantics = analyzer.analyze(
             "test",
             "ERROR_NOMEM: Out of memory. ERROR_IO: I/O error occurred.",
-            "int"
+            "int",
         );
-        
+
         // Check that errors were found
         assert!(semantics.has_errors(), "Should have found errors");
-        assert!(semantics.errors.contains_key("ERROR_NOMEM"), "Should have ERROR_NOMEM");
-        assert!(semantics.errors.contains_key("ERROR_IO"), "Should have ERROR_IO");
-        
+        assert!(
+            semantics.errors.contains_key("ERROR_NOMEM"),
+            "Should have ERROR_NOMEM"
+        );
+        assert!(
+            semantics.errors.contains_key("ERROR_IO"),
+            "Should have ERROR_IO"
+        );
+
         assert_eq!(
             semantics.errors["ERROR_NOMEM"].category,
             ErrorCategory::ResourceExhausted
@@ -687,10 +733,10 @@ mod tests {
     fn test_cache() {
         let mut analyzer = ErrorSemanticsAnalyzer::new();
         let docs = "ERROR_TEST: Test error.";
-        
+
         let semantics1 = analyzer.analyze("test_func", docs, "int");
         let semantics2 = analyzer.analyze("test_func", docs, "int");
-        
+
         assert_eq!(semantics1, semantics2);
     }
 
@@ -698,7 +744,7 @@ mod tests {
     fn test_no_errors() {
         let mut analyzer = ErrorSemanticsAnalyzer::new();
         let docs = "This function always succeeds.";
-        
+
         let semantics = analyzer.analyze("test_func", docs, "void");
         assert!(!semantics.has_errors());
     }
@@ -707,9 +753,9 @@ mod tests {
     fn test_fatal_and_retryable_getters() {
         let mut analyzer = ErrorSemanticsAnalyzer::new();
         let docs = "ERROR_FATAL: Fatal. ERROR_TIMEOUT: Timeout, retry.";
-        
+
         let semantics = analyzer.analyze("test", docs, "int");
-        
+
         assert_eq!(semantics.fatal_errors().len(), 1);
         assert_eq!(semantics.retryable_errors().len(), 1);
     }

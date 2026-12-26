@@ -544,7 +544,8 @@ mod tests {
     fn test_recovery_suggestions() {
         let analyzer = SmartErrorAnalyzer::new();
 
-        let recovery = analyzer.suggest_recovery("INVALID_PARAM", &SmartErrorCategory::InvalidInput);
+        let recovery =
+            analyzer.suggest_recovery("INVALID_PARAM", &SmartErrorCategory::InvalidInput);
         assert!(!recovery.is_empty());
         assert!(recovery.iter().any(|r| r.contains("Validate")));
     }

@@ -262,7 +262,7 @@ mod tests {
                 ty: "*mut TestType".to_string(),
                 pointer_depth: 1,
                 pointer_mut: vec![true],
-                    ty_spec: crate::test_helpers::make_simple_typespec("test_type")
+                ty_spec: crate::test_helpers::make_simple_typespec("test_type"),
             }],
             return_type: "int".to_string(),
             return_spec: None,
@@ -307,7 +307,7 @@ mod tests {
                 ty: "*mut Handle_t".to_string(),
                 pointer_depth: 1,
                 pointer_mut: vec![true],
-                    ty_spec: crate::test_helpers::make_simple_typespec("test_type")
+                ty_spec: crate::test_helpers::make_simple_typespec("test_type"),
             }],
             return_type: "int".to_string(),
             return_spec: None,
@@ -325,7 +325,7 @@ mod tests {
                 ty: "Handle_t".to_string(),
                 pointer_depth: 0,
                 pointer_mut: vec![],
-                    ty_spec: crate::test_helpers::make_simple_typespec("test_type")
+                ty_spec: crate::test_helpers::make_simple_typespec("test_type"),
             }],
             return_type: "int".to_string(),
             return_spec: None,

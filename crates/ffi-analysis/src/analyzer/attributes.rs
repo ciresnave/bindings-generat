@@ -9,7 +9,10 @@ use std::collections::HashMap;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AttributeType {
     /// Function is deprecated
-    Deprecated { since: Option<String>, note: Option<String> },
+    Deprecated {
+        since: Option<String>,
+        note: Option<String>,
+    },
     /// Return value must be used
     MustUse { reason: Option<String> },
     /// Function is const (no side effects, deterministic)
@@ -104,9 +107,9 @@ impl AttributeInfo {
 
     /// Check if function is const or pure
     pub fn is_const_or_pure(&self) -> bool {
-        self.attributes.iter().any(|a| {
-            matches!(a.attr_type, AttributeType::Const | AttributeType::Pure)
-        })
+        self.attributes
+            .iter()
+            .any(|a| matches!(a.attr_type, AttributeType::Const | AttributeType::Pure))
     }
 
     /// Get non-null parameter indices
@@ -127,11 +130,11 @@ impl AttributeInfo {
     /// Generate documentation string for attributes
     pub fn generate_documentation(&self) -> String {
         let mut doc = String::new();
-        
+
         for line in &self.documentation {
             doc.push_str(&format!("/// {}\n", line));
         }
-        
+
         doc
     }
 }
@@ -212,11 +215,11 @@ impl AttributeAnalyzer {
             let rest = &declaration[start + 15..];
             if let Some(end) = rest.find("))") {
                 let attrs_text = &rest[..end];
-                
+
                 // Parse individual attributes
                 for attr in attrs_text.split(',') {
                     let attr = attr.trim();
-                    
+
                     if attr.starts_with("deprecated") {
                         let (since, note) = self.parse_deprecated_params(attr);
                         info.attributes.push(Attribute {
@@ -256,7 +259,9 @@ impl AttributeAnalyzer {
                     } else if attr.starts_with("nonnull") {
                         let indices = self.parse_nonnull_params(attr);
                         info.attributes.push(Attribute {
-                            attr_type: AttributeType::NonNull { param_indices: indices },
+                            attr_type: AttributeType::NonNull {
+                                param_indices: indices,
+                            },
                             source: AttributeSource::GccAttribute,
                             raw_text: format!("__attribute__(({})))", attr),
                             confidence: 0.9,
@@ -281,7 +286,7 @@ impl AttributeAnalyzer {
             let rest = &declaration[start + 11..];
             if let Some(end) = rest.find(')') {
                 let attr = rest[..end].trim();
-                
+
                 if attr.starts_with("deprecated") {
                     let (since, note) = self.parse_deprecated_params(attr);
                     info.attributes.push(Attribute {
@@ -316,10 +321,10 @@ impl AttributeAnalyzer {
         while let Some(start) = declaration[pos..].find("[[") {
             let abs_start = pos + start;
             let rest = &declaration[abs_start + 2..];
-            
+
             if let Some(end) = rest.find("]]") {
                 let attr = rest[..end].trim();
-                
+
                 if attr.starts_with("deprecated") {
                     let (since, note) = self.parse_deprecated_params(attr);
                     info.attributes.push(Attribute {
@@ -343,7 +348,7 @@ impl AttributeAnalyzer {
                         confidence: 0.95,
                     });
                 }
-                
+
                 pos = abs_start + end + 2;
             } else {
                 break;
@@ -360,7 +365,8 @@ impl AttributeAnalyzer {
             let note = if let Some(idx) = doc_lower.find("use") {
                 // Try to extract what to use instead
                 let rest = &doc[idx..];
-                rest.find(['.', '\n'].as_ref()).map(|end| rest[..end].trim().to_string())
+                rest.find(['.', '\n'].as_ref())
+                    .map(|end| rest[..end].trim().to_string())
             } else {
                 None
             };
@@ -374,10 +380,14 @@ impl AttributeAnalyzer {
         }
 
         // Check for must-use hints
-        if doc_lower.contains("must use") || doc_lower.contains("must check") 
-            || doc_lower.contains("ignoring") && doc_lower.contains("may cause") {
+        if doc_lower.contains("must use")
+            || doc_lower.contains("must check")
+            || doc_lower.contains("ignoring") && doc_lower.contains("may cause")
+        {
             info.attributes.push(Attribute {
-                attr_type: AttributeType::MustUse { reason: Some("return value must be checked".to_string()) },
+                attr_type: AttributeType::MustUse {
+                    reason: Some("return value must be checked".to_string()),
+                },
                 source: AttributeSource::Documentation,
                 raw_text: "must_use (from docs)".to_string(),
                 confidence: 0.6,
@@ -402,10 +412,11 @@ impl AttributeAnalyzer {
 
         // Look for quoted strings (GCC/Clang style)
         if let Some(quote_start) = attr.find('"')
-            && let Some(quote_end) = attr[quote_start + 1..].find('"') {
-                let message = &attr[quote_start + 1..quote_start + 1 + quote_end];
-                note = Some(message.to_string());
-            }
+            && let Some(quote_end) = attr[quote_start + 1..].find('"')
+        {
+            let message = &attr[quote_start + 1..quote_start + 1 + quote_end];
+            note = Some(message.to_string());
+        }
 
         (since, note)
     }
@@ -416,14 +427,15 @@ impl AttributeAnalyzer {
 
         // Look for nonnull(1, 2, 3) pattern
         if let Some(paren_start) = attr.find('(')
-            && let Some(paren_end) = attr[paren_start..].find(')') {
-                let params = &attr[paren_start + 1..paren_start + paren_end];
-                for param in params.split(',') {
-                    if let Ok(idx) = param.trim().parse::<usize>() {
-                        indices.push(idx);
-                    }
+            && let Some(paren_end) = attr[paren_start..].find(')')
+        {
+            let params = &attr[paren_start + 1..paren_start + paren_end];
+            for param in params.split(',') {
+                if let Ok(idx) = param.trim().parse::<usize>() {
+                    indices.push(idx);
                 }
             }
+        }
 
         // If no specific indices, it applies to all pointer parameters
         if indices.is_empty() {
@@ -454,7 +466,8 @@ impl AttributeAnalyzer {
                 }
                 AttributeType::MustUse { reason } => {
                     if let Some(r) = reason {
-                        info.rust_attributes.push(format!("#[must_use = \"{}\"]", r));
+                        info.rust_attributes
+                            .push(format!("#[must_use = \"{}\"]", r));
                     } else {
                         info.rust_attributes.push("#[must_use]".to_string());
                     }
@@ -475,7 +488,9 @@ impl AttributeAnalyzer {
                     if let Some(n) = note {
                         doc.push_str(n);
                     } else {
-                        doc.push_str("This function is deprecated and should not be used in new code.");
+                        doc.push_str(
+                            "This function is deprecated and should not be used in new code.",
+                        );
                     }
                     info.documentation.push(doc);
                 }
@@ -484,7 +499,9 @@ impl AttributeAnalyzer {
                     if let Some(r) = reason {
                         doc.push_str(r);
                     } else {
-                        doc.push_str("The return value must be used; ignoring it may cause errors.");
+                        doc.push_str(
+                            "The return value must be used; ignoring it may cause errors.",
+                        );
                     }
                     info.documentation.push(doc);
                 }
@@ -598,9 +615,9 @@ mod tests {
     fn test_gcc_deprecated() {
         let mut analyzer = AttributeAnalyzer::new();
         let decl = r#"void old_func() __attribute__((deprecated));"#;
-        
+
         let info = analyzer.analyze("old_func", decl, None);
-        
+
         assert!(info.is_deprecated());
         assert!(!info.rust_attributes.is_empty());
         assert!(info.rust_attributes[0].contains("#[deprecated"));
@@ -610,9 +627,9 @@ mod tests {
     fn test_gcc_warn_unused_result() {
         let mut analyzer = AttributeAnalyzer::new();
         let decl = r#"int important() __attribute__((warn_unused_result));"#;
-        
+
         let info = analyzer.analyze("important", decl, None);
-        
+
         assert!(info.is_must_use());
         assert!(info.rust_attributes.contains(&"#[must_use]".to_string()));
     }
@@ -621,9 +638,9 @@ mod tests {
     fn test_gcc_const() {
         let mut analyzer = AttributeAnalyzer::new();
         let decl = r#"int compute(int x) __attribute__((const));"#;
-        
+
         let info = analyzer.analyze("compute", decl, None);
-        
+
         assert!(info.is_const_or_pure());
         assert!(!info.documentation.is_empty());
         assert!(info.documentation[0].contains("Const Function"));
@@ -633,9 +650,9 @@ mod tests {
     fn test_gcc_pure() {
         let mut analyzer = AttributeAnalyzer::new();
         let decl = r#"int calculate(int x) __attribute__((pure));"#;
-        
+
         let info = analyzer.analyze("calculate", decl, None);
-        
+
         assert!(info.is_const_or_pure());
         assert!(info.documentation[0].contains("Pure Function"));
     }
@@ -644,11 +661,14 @@ mod tests {
     fn test_gcc_malloc() {
         let mut analyzer = AttributeAnalyzer::new();
         let decl = r#"void* allocate(size_t n) __attribute__((malloc));"#;
-        
+
         let info = analyzer.analyze("allocate", decl, None);
-        
+
         assert!(info.has_attributes());
-        let malloc_attr = info.attributes.iter().find(|a| matches!(a.attr_type, AttributeType::Malloc));
+        let malloc_attr = info
+            .attributes
+            .iter()
+            .find(|a| matches!(a.attr_type, AttributeType::Malloc));
         assert!(malloc_attr.is_some());
     }
 
@@ -656,9 +676,9 @@ mod tests {
     fn test_gcc_nonnull() {
         let mut analyzer = AttributeAnalyzer::new();
         let decl = r#"void process(void* data) __attribute__((nonnull));"#;
-        
+
         let info = analyzer.analyze("process", decl, None);
-        
+
         let nonnull_params = info.non_null_params();
         assert!(!nonnull_params.is_empty());
     }
@@ -667,9 +687,9 @@ mod tests {
     fn test_msvc_deprecated() {
         let mut analyzer = AttributeAnalyzer::new();
         let decl = r#"__declspec(deprecated) void old_func();"#;
-        
+
         let info = analyzer.analyze("old_func", decl, None);
-        
+
         assert!(info.is_deprecated());
     }
 
@@ -677,11 +697,14 @@ mod tests {
     fn test_msvc_noreturn() {
         let mut analyzer = AttributeAnalyzer::new();
         let decl = r#"__declspec(noreturn) void exit_program();"#;
-        
+
         let info = analyzer.analyze("exit_program", decl, None);
-        
+
         assert!(info.has_attributes());
-        let noreturn = info.attributes.iter().find(|a| matches!(a.attr_type, AttributeType::NoReturn));
+        let noreturn = info
+            .attributes
+            .iter()
+            .find(|a| matches!(a.attr_type, AttributeType::NoReturn));
         assert!(noreturn.is_some());
     }
 
@@ -689,9 +712,9 @@ mod tests {
     fn test_c23_deprecated() {
         let mut analyzer = AttributeAnalyzer::new();
         let decl = r#"[[deprecated]] void old_func();"#;
-        
+
         let info = analyzer.analyze("old_func", decl, None);
-        
+
         assert!(info.is_deprecated());
     }
 
@@ -699,9 +722,9 @@ mod tests {
     fn test_c23_nodiscard() {
         let mut analyzer = AttributeAnalyzer::new();
         let decl = r#"[[nodiscard]] int critical();"#;
-        
+
         let info = analyzer.analyze("critical", decl, None);
-        
+
         assert!(info.is_must_use());
     }
 
@@ -710,9 +733,9 @@ mod tests {
         let mut analyzer = AttributeAnalyzer::new();
         let decl = "void func();";
         let doc = "This function is deprecated. Use new_func() instead.";
-        
+
         let info = analyzer.analyze("func", decl, Some(doc));
-        
+
         assert!(info.is_deprecated());
         assert!(!info.documentation.is_empty());
     }
@@ -722,9 +745,9 @@ mod tests {
         let mut analyzer = AttributeAnalyzer::new();
         let decl = "int func();";
         let doc = "Return value must be checked as ignoring may cause errors.";
-        
+
         let info = analyzer.analyze("func", decl, Some(doc));
-        
+
         assert!(info.is_must_use());
     }
 
@@ -732,9 +755,9 @@ mod tests {
     fn test_multiple_attributes() {
         let mut analyzer = AttributeAnalyzer::new();
         let decl = r#"void* alloc(size_t n) __attribute__((malloc, warn_unused_result));"#;
-        
+
         let info = analyzer.analyze("alloc", decl, None);
-        
+
         assert!(info.is_must_use());
         assert!(info.attributes.len() >= 2);
     }
@@ -742,11 +765,11 @@ mod tests {
     #[test]
     fn test_confidence_calculation() {
         let mut analyzer = AttributeAnalyzer::new();
-        
+
         // No attributes = 0 confidence
         let empty_info = AttributeInfo::new("test".to_string());
         assert_eq!(analyzer.calculate_confidence(&empty_info), 0.0);
-        
+
         // With attributes = average confidence
         let decl = r#"void func() __attribute__((deprecated));"#;
         let info = analyzer.analyze("func", decl, None);
@@ -757,12 +780,12 @@ mod tests {
     fn test_cache() {
         let mut analyzer = AttributeAnalyzer::new();
         let decl = r#"void func() __attribute__((const));"#;
-        
+
         let info1 = analyzer.analyze("func", decl, None);
         let info2 = analyzer.analyze("func", decl, None);
-        
+
         assert_eq!(info1, info2);
-        
+
         analyzer.clear_cache();
         let info3 = analyzer.analyze("func", decl, None);
         assert_eq!(info1, info3);

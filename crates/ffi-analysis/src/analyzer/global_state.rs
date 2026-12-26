@@ -153,10 +153,9 @@ impl GlobalStateAnalyzer {
         let patterns = ["cleanup", "finalize", "shutdown", "destroy", "deinit"];
 
         for pattern in &patterns {
-            if docs.contains(pattern)
-                && docs.contains(&format!("{}()", pattern)) {
-                    return Some(pattern.to_string());
-                }
+            if docs.contains(pattern) && docs.contains(&format!("{}()", pattern)) {
+                return Some(pattern.to_string());
+            }
         }
 
         None
@@ -170,35 +169,38 @@ impl GlobalStateAnalyzer {
         {
             // Try to extract variable name from documentation
             let mut tls_name = None;
-            
+
             // Pattern 1: Look for ` backtick-quoted names  `
             for line in docs.lines() {
                 if let Some(start) = line.find('`')
-                    && let Some(end) = line[start + 1..].find('`') {
-                        let candidate = &line[start + 1..start + 1 + end];
-                        // Check if it looks like a variable name (alphanumeric + underscore)
-                        if candidate.chars().all(|c| c.is_alphanumeric() || c == '_')
-                            && (candidate.to_uppercase().starts_with("TLS_")
-                                || candidate.to_lowercase().starts_with("tls_")
-                                || line[..start].to_lowercase().contains("variable"))
-                            {
-                                tls_name = Some(candidate.to_string());
-                                break;
-                            }
+                    && let Some(end) = line[start + 1..].find('`')
+                {
+                    let candidate = &line[start + 1..start + 1 + end];
+                    // Check if it looks like a variable name (alphanumeric + underscore)
+                    if candidate.chars().all(|c| c.is_alphanumeric() || c == '_')
+                        && (candidate.to_uppercase().starts_with("TLS_")
+                            || candidate.to_lowercase().starts_with("tls_")
+                            || line[..start].to_lowercase().contains("variable"))
+                    {
+                        tls_name = Some(candidate.to_string());
+                        break;
                     }
+                }
             }
-            
+
             // Pattern 2: Look for TLS_ or tls_ prefixed identifiers
             if tls_name.is_none() {
                 for word in docs.split_whitespace() {
                     let clean = word.trim_matches(|c: char| !c.is_alphanumeric() && c != '_');
-                    if clean.to_uppercase().starts_with("TLS_") || clean.to_lowercase().starts_with("tls_") {
+                    if clean.to_uppercase().starts_with("TLS_")
+                        || clean.to_lowercase().starts_with("tls_")
+                    {
                         tls_name = Some(clean.to_string());
                         break;
                     }
                 }
             }
-            
+
             state.add_state(GlobalStateInfo {
                 state_type: GlobalStateType::ThreadLocalStorage,
                 name: tls_name,
@@ -328,9 +330,10 @@ impl GlobalStateAnalyzer {
             let before = &text[..paren_pos];
             let words: Vec<&str> = before.split_whitespace().collect();
             if let Some(last_word) = words.last()
-                && self.looks_like_function_name(last_word) {
-                    return Some(last_word.to_string());
-                }
+                && self.looks_like_function_name(last_word)
+            {
+                return Some(last_word.to_string());
+            }
         }
         None
     }

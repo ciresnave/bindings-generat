@@ -3,8 +3,8 @@
 //! This module uses LLM to analyze parameter relationships, constraints,
 //! and semantic meaning beyond what can be extracted from documentation alone.
 
-use c_header_analyzer::{FfiFunction, FfiInfo};
 use anyhow::Result;
+use c_header_analyzer::{FfiFunction, FfiInfo};
 
 // Placeholder for LLM client
 pub struct LlmClient;

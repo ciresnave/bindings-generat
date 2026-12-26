@@ -390,10 +390,12 @@ impl CallbackAnalyzer {
                 // Try to extract number
                 let words: Vec<&str> = line_lower.split_whitespace().collect();
                 for (i, word) in words.iter().enumerate() {
-                    if *word == "called" && i > 0
-                        && let Ok(n) = words[i - 1].parse::<usize>() {
-                            return InvocationCount::Multiple(Some(n));
-                        }
+                    if *word == "called"
+                        && i > 0
+                        && let Ok(n) = words[i - 1].parse::<usize>()
+                    {
+                        return InvocationCount::Multiple(Some(n));
+                    }
                 }
                 return InvocationCount::Multiple(None);
             }

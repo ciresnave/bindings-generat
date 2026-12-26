@@ -295,10 +295,9 @@ impl SemanticGroupingAnalyzer {
         if let Some(pos) = function_name.find('_') {
             let prefix = &function_name[..pos];
             for func in &self.all_functions {
-                if func != function_name && func.starts_with(prefix)
-                    && !related.contains(func) {
-                        related.push(func.clone());
-                    }
+                if func != function_name && func.starts_with(prefix) && !related.contains(func) {
+                    related.push(func.clone());
+                }
             }
         }
 

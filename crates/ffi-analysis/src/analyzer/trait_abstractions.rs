@@ -408,7 +408,7 @@ mod tests {
                 ty: "*mut Tensor_t".to_string(),
                 pointer_depth: 1,
                 pointer_mut: vec![],
-                    ty_spec: crate::test_helpers::make_simple_typespec("test_type")
+                ty_spec: crate::test_helpers::make_simple_typespec("test_type"),
             }],
             return_type: "int".to_string(),
             return_spec: None,

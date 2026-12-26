@@ -215,25 +215,29 @@ impl ApiSequenceAnalyzer {
             if lower.contains("must") && lower.contains("before") {
                 // For "before", function name comes BEFORE the keyword
                 if let Some(func) = self.extract_function_before_keyword(line, "before")
-                    && !prereqs.contains(&func) {
-                        prereqs.push(func);
-                    }
+                    && !prereqs.contains(&func)
+                {
+                    prereqs.push(func);
+                }
             }
 
             // Pattern: "after calling X"
-            if (lower.contains("after calling") || lower.contains("after") && lower.contains("call"))
+            if (lower.contains("after calling")
+                || lower.contains("after") && lower.contains("call"))
                 && let Some(func) = self.extract_function_name(line, "after")
-                    && !prereqs.contains(&func) {
-                        prereqs.push(func);
-                    }
+                && !prereqs.contains(&func)
+            {
+                prereqs.push(func);
+            }
 
             // Pattern: "requires X to be called first"
             if lower.contains("requires")
                 && (lower.contains("first") || lower.contains("initialized"))
                 && let Some(func) = self.extract_function_name(line, "requires")
-                    && !prereqs.contains(&func) {
-                        prereqs.push(func);
-                    }
+                && !prereqs.contains(&func)
+            {
+                prereqs.push(func);
+            }
         }
 
         prereqs
@@ -249,23 +253,27 @@ impl ApiSequenceAnalyzer {
             // Pattern: "invalidates X"
             if lower.contains("invalidate")
                 && let Some(func) = self.extract_function_name(line, "invalidate")
-                    && !invalidates.contains(&func) {
-                        invalidates.push(func);
-                    }
+                && !invalidates.contains(&func)
+            {
+                invalidates.push(func);
+            }
 
             // Pattern: "makes X unusable"
-            if lower.contains("makes") && lower.contains("unusable")
+            if lower.contains("makes")
+                && lower.contains("unusable")
                 && let Some(func) = self.extract_function_name(line, "makes")
-                    && !invalidates.contains(&func) {
-                        invalidates.push(func);
-                    }
+                && !invalidates.contains(&func)
+            {
+                invalidates.push(func);
+            }
 
             // Pattern: "X can no longer be used"
             if (lower.contains("no longer") || lower.contains("cannot be used"))
                 && let Some(func) = self.extract_function_name(line, "no longer")
-                    && !invalidates.contains(&func) {
-                        invalidates.push(func);
-                    }
+                && !invalidates.contains(&func)
+            {
+                invalidates.push(func);
+            }
         }
 
         invalidates
@@ -282,24 +290,27 @@ impl ApiSequenceAnalyzer {
             if lower.contains("after") && lower.contains("call") && !lower.contains("before") {
                 // Look for function after "call"
                 if let Some(func) = self.extract_function_name(line, "call")
-                    && !followup.contains(&func) {
-                        followup.push(func);
-                    }
+                    && !followup.contains(&func)
+                {
+                    followup.push(func);
+                }
             }
 
             // Pattern: "requires cleanup with X"
             if (lower.contains("cleanup") || lower.contains("clean up"))
                 && let Some(func) = self.extract_function_name(line, "cleanup")
-                    && !followup.contains(&func) {
-                        followup.push(func);
-                    }
+                && !followup.contains(&func)
+            {
+                followup.push(func);
+            }
 
             // Pattern: "followed by X"
             if lower.contains("followed by")
                 && let Some(func) = self.extract_function_name(line, "followed by")
-                    && !followup.contains(&func) {
-                        followup.push(func);
-                    }
+                && !followup.contains(&func)
+            {
+                followup.push(func);
+            }
         }
 
         followup
@@ -313,18 +324,21 @@ impl ApiSequenceAnalyzer {
             let lower = line.to_lowercase();
 
             // Pattern: "cannot be used with X" or "incompatible with X"
-            if (lower.contains("cannot") && lower.contains("with") || lower.contains("incompatible"))
+            if (lower.contains("cannot") && lower.contains("with")
+                || lower.contains("incompatible"))
                 && let Some(func) = self.extract_function_name(line, "with")
-                    && !exclusive.contains(&func) {
-                        exclusive.push(func);
-                    }
+                && !exclusive.contains(&func)
+            {
+                exclusive.push(func);
+            }
 
             // Pattern: "mutually exclusive with X"
             if lower.contains("mutually exclusive")
                 && let Some(func) = self.extract_function_name(line, "exclusive")
-                    && !exclusive.contains(&func) {
-                        exclusive.push(func);
-                    }
+                && !exclusive.contains(&func)
+            {
+                exclusive.push(func);
+            }
 
             // Pattern: "either X or Y"
             if lower.contains("either") && lower.contains("or") {
@@ -346,23 +360,26 @@ impl ApiSequenceAnalyzer {
             // Pattern: "use X instead"
             if lower.contains("instead")
                 && let Some(func) = self.extract_function_name(line, "use")
-                    && !alternatives.contains(&func) {
-                        alternatives.push(func);
-                    }
+                && !alternatives.contains(&func)
+            {
+                alternatives.push(func);
+            }
 
             // Pattern: "see also X"
             if lower.contains("see also")
                 && let Some(func) = self.extract_function_name(line, "also")
-                    && !alternatives.contains(&func) {
-                        alternatives.push(func);
-                    }
+                && !alternatives.contains(&func)
+            {
+                alternatives.push(func);
+            }
 
             // Pattern: "similar to X"
             if lower.contains("similar to")
                 && let Some(func) = self.extract_function_name(line, "similar to")
-                    && !alternatives.contains(&func) {
-                        alternatives.push(func);
-                    }
+                && !alternatives.contains(&func)
+            {
+                alternatives.push(func);
+            }
         }
 
         alternatives
@@ -379,24 +396,26 @@ impl ApiSequenceAnalyzer {
             if lower.contains("transition") && lower.contains("from") && lower.contains("to") {
                 // Try to extract states
                 if let Some(from) = self.extract_state_name(line, "from")
-                    && let Some(to) = self.extract_state_name(line, "to") {
-                        transitions.push(StateTransition {
-                            from_state: from,
-                            to_state: to,
-                            conditions: Vec::new(),
-                        });
-                    }
-            }
-
-            // Pattern: "moves to X state"
-            if (lower.contains("moves to") || lower.contains("enters"))
-                && let Some(to) = self.extract_state_name(line, "to") {
+                    && let Some(to) = self.extract_state_name(line, "to")
+                {
                     transitions.push(StateTransition {
-                        from_state: "any".to_string(),
+                        from_state: from,
                         to_state: to,
                         conditions: Vec::new(),
                     });
                 }
+            }
+
+            // Pattern: "moves to X state"
+            if (lower.contains("moves to") || lower.contains("enters"))
+                && let Some(to) = self.extract_state_name(line, "to")
+            {
+                transitions.push(StateTransition {
+                    from_state: "any".to_string(),
+                    to_state: to,
+                    conditions: Vec::new(),
+                });
+            }
         }
 
         transitions
@@ -442,9 +461,10 @@ impl ApiSequenceAnalyzer {
                 .trim_matches(|c: char| !c.is_alphanumeric() && c != '_' && c != '(' && c != ')');
 
             if let Some(func_name) = cleaned.strip_suffix("()")
-                && func_name.len() >= 3 {
-                    return Some(func_name.to_string());
-                }
+                && func_name.len() >= 3
+            {
+                return Some(func_name.to_string());
+            }
         }
 
         // Second pass: Look for identifier-like words
@@ -481,9 +501,10 @@ impl ApiSequenceAnalyzer {
                 .trim_matches(|c: char| !c.is_alphanumeric() && c != '_' && c != '(' && c != ')');
 
             if let Some(func_name) = cleaned.strip_suffix("()")
-                && func_name.len() >= 3 {
-                    return Some(func_name.to_string());
-                }
+                && func_name.len() >= 3
+            {
+                return Some(func_name.to_string());
+            }
         }
 
         // Second pass: Look for identifier-like words (search from end)
