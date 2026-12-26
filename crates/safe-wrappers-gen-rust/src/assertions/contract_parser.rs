@@ -4,8 +4,8 @@
 
 #![allow(clippy::collapsible_if)]
 
-use c_header_analyzer::FfiFunction;
 use anyhow::Result;
+use c_header_analyzer::FfiFunction;
 use regex::Regex;
 
 /// Analyzes function documentation to extract contracts

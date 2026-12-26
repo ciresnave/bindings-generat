@@ -3,16 +3,16 @@
 //! Extracts patterns from successful bindings, tracks quality metrics,
 //! and provides feedback loops for improving future generations.
 
-pub mod pattern_extractor;
-pub mod metrics;
 pub mod feedback_loop;
+pub mod metrics;
+pub mod pattern_extractor;
 
 use std::collections::HashMap;
 use tracing::{debug, info};
 
-pub use pattern_extractor::PatternExtractor;
-pub use metrics::{BindingMetrics, MetricsTracker};
 pub use feedback_loop::FeedbackLoop;
+pub use metrics::{BindingMetrics, MetricsTracker};
+pub use pattern_extractor::PatternExtractor;
 
 /// Generation context for tracking scores and enabling feedback loops
 #[derive(Debug, Clone)]
@@ -64,29 +64,21 @@ impl GenerationContext {
 
     /// Get formatted context for LLM prompt
     pub fn to_llm_context(&self) -> String {
-        let mut context = format!(
-            "Generation Context - Iteration {}:\n",
-            self.iteration
-        );
+        let mut context = format!("Generation Context - Iteration {}:\n", self.iteration);
 
         if let Some(prev) = self.previous_score {
-            context.push_str(&format!(
-                "Previous Score: {:.2}\n",
-                prev
-            ));
+            context.push_str(&format!("Previous Score: {:.2}\n", prev));
         }
 
-        context.push_str(&format!(
-            "Current Score: {:.2}\n",
-            self.current_score
-        ));
+        context.push_str(&format!("Current Score: {:.2}\n", self.current_score));
 
         if let Some(delta) = self.score_delta {
-            let direction = if delta > 0.0 { "↑ improvement" } else { "↓ regression" };
-            context.push_str(&format!(
-                "Delta: {:.2} {}\n",
-                delta.abs(), direction
-            ));
+            let direction = if delta > 0.0 {
+                "↑ improvement"
+            } else {
+                "↓ regression"
+            };
+            context.push_str(&format!("Delta: {:.2} {}\n", delta.abs(), direction));
         }
 
         if !self.trigger_events.is_empty() {
@@ -182,7 +174,11 @@ impl LearningSystem {
 
         // Extract patterns
         let patterns = self.extractor.extract_patterns(code).await?;
-        debug!("Extracted {} patterns from {}", patterns.len(), library_name);
+        debug!(
+            "Extracted {} patterns from {}",
+            patterns.len(),
+            library_name
+        );
 
         // Store patterns with quality feedback
         let mut learned = Vec::new();
@@ -273,10 +269,8 @@ impl LearningSystem {
     /// Get statistics about learned patterns
     pub async fn get_statistics(&self) -> Result<LearningStatistics, String> {
         let total_patterns = self.patterns.len();
-        let pattern_types: HashMap<PatternType, usize> = self
-            .patterns
-            .values()
-            .fold(HashMap::new(), |mut acc, p| {
+        let pattern_types: HashMap<PatternType, usize> =
+            self.patterns.values().fold(HashMap::new(), |mut acc, p| {
                 *acc.entry(p.pattern_type.clone()).or_insert(0) += 1;
                 acc
             });
@@ -312,7 +306,11 @@ impl LearningSystem {
             let min_key = self
                 .patterns
                 .iter()
-                .min_by(|a, b| a.1.confidence.partial_cmp(&b.1.confidence).unwrap_or(std::cmp::Ordering::Equal))
+                .min_by(|a, b| {
+                    a.1.confidence
+                        .partial_cmp(&b.1.confidence)
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
                 .map(|(k, _)| k.clone());
 
             if let Some(key) = min_key {

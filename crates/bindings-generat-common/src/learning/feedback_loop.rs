@@ -11,7 +11,7 @@ use tracing::debug;
 #[derive(Debug, Clone)]
 pub struct BindingFeedback {
     pub library_name: String,
-    pub quality_rating: f32, // 0.0-5.0
+    pub quality_rating: f32,    // 0.0-5.0
     pub usefulness_rating: f32, // 0.0-5.0
     pub issues_found: Vec<String>,
     pub improvements_suggested: Vec<String>,
@@ -59,7 +59,8 @@ impl FeedbackLoop {
     ) -> Result<LearnedPattern, String> {
         // Update effectiveness based on quality score
         let feedback_impact = quality_score * 0.2; // 20% impact from quality
-        pattern.effectiveness_score = (pattern.effectiveness_score * 0.8 + feedback_impact).min(1.0);
+        pattern.effectiveness_score =
+            (pattern.effectiveness_score * 0.8 + feedback_impact).min(1.0);
 
         // Increase frequency/confidence for high-quality patterns
         if quality_score > 0.8 {
@@ -169,9 +170,14 @@ impl FeedbackLoop {
         pattern_name: &str,
         feedback_score: f32,
     ) -> Result<(), String> {
-        let current = self.pattern_effectiveness.get(pattern_name).cloned().unwrap_or(0.5);
+        let current = self
+            .pattern_effectiveness
+            .get(pattern_name)
+            .cloned()
+            .unwrap_or(0.5);
         let updated = (current * 0.8 + feedback_score * 0.2).min(1.0);
-        self.pattern_effectiveness.insert(pattern_name.to_string(), updated);
+        self.pattern_effectiveness
+            .insert(pattern_name.to_string(), updated);
         debug!(
             "Updated effectiveness for {}: {:.2} -> {:.2}",
             pattern_name, current, updated
@@ -230,8 +236,12 @@ mod tests {
     #[test]
     fn test_get_feedback_stats_with_data() {
         let mut loop_sys = FeedbackLoop::new();
-        loop_sys.collect_feedback(create_sample_feedback("lib1", 4.0, 4.5)).ok();
-        loop_sys.collect_feedback(create_sample_feedback("lib2", 3.0, 3.5)).ok();
+        loop_sys
+            .collect_feedback(create_sample_feedback("lib1", 4.0, 4.5))
+            .ok();
+        loop_sys
+            .collect_feedback(create_sample_feedback("lib2", 3.0, 3.5))
+            .ok();
 
         let stats = loop_sys.get_feedback_stats();
         assert_eq!(stats.total_feedback, 2);
@@ -248,7 +258,9 @@ mod tests {
     #[test]
     fn test_process_suggestions() {
         let mut loop_sys = FeedbackLoop::new();
-        loop_sys.collect_feedback(create_sample_feedback("lib1", 4.0, 4.0)).ok();
+        loop_sys
+            .collect_feedback(create_sample_feedback("lib1", 4.0, 4.0))
+            .ok();
         let suggestions = loop_sys.process_suggestions();
         assert!(!suggestions.is_empty());
     }

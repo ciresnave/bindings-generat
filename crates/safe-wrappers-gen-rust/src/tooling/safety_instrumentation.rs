@@ -40,8 +40,7 @@ impl SafetyInstrumentation {
         for param in &func.params {
             if param.pointer_depth > 0 {
                 // Add null check
-                self.checks
-                    .push(SafetyCheck::NullCheck(param.name.clone()));
+                self.checks.push(SafetyCheck::NullCheck(param.name.clone()));
 
                 // Add bounds check if there's a size parameter
                 if let Some(size_param) = Self::find_size_param(&func.params, &param.name) {
@@ -126,9 +125,7 @@ impl SafetyInstrumentation {
                     param, param
                 )
             }
-            SafetyCheck::LifetimeCheck(_) => {
-                "    // Lifetime check placeholder\n".to_string()
-            }
+            SafetyCheck::LifetimeCheck(_) => "    // Lifetime check placeholder\n".to_string(),
             SafetyCheck::ThreadSafetyCheck => {
                 "    // Thread safety check placeholder\n".to_string()
             }
@@ -307,20 +304,23 @@ mod tests {
             params: vec![
                 FfiParam {
                     parsed_from: String::new(),
-                name: "data".to_string(),
+                    name: "data".to_string(),
                     ty: "u8".to_string(),
                     pointer_depth: 1,
-                    pointer_mut: vec![], ty_spec: crate::test_helpers::make_simple_typespec("test_type")
+                    pointer_mut: vec![],
+                    ty_spec: crate::test_helpers::make_simple_typespec("test_type"),
                 },
                 FfiParam {
                     parsed_from: String::new(),
-                name: "size".to_string(),
+                    name: "size".to_string(),
                     ty: "size_t".to_string(),
                     pointer_depth: 0,
-                    pointer_mut: vec![], ty_spec: crate::test_helpers::make_simple_typespec("test_type")
+                    pointer_mut: vec![],
+                    ty_spec: crate::test_helpers::make_simple_typespec("test_type"),
                 },
             ],
-            return_type: "void".to_string(), return_spec: None,
+            return_type: "void".to_string(),
+            return_spec: None,
             parsed_from: String::new(),
             docs: None,
             source_file: None,
@@ -331,10 +331,12 @@ mod tests {
         instr.analyze_function(&func);
 
         assert!(!instr.checks.is_empty());
-        assert!(instr
-            .checks
-            .iter()
-            .any(|c| matches!(c, SafetyCheck::NullCheck(_))));
+        assert!(
+            instr
+                .checks
+                .iter()
+                .any(|c| matches!(c, SafetyCheck::NullCheck(_)))
+        );
     }
 
     #[test]
@@ -345,14 +347,16 @@ mod tests {
                 name: "data".to_string(),
                 ty: "u8".to_string(),
                 pointer_depth: 1,
-                pointer_mut: vec![], ty_spec: crate::test_helpers::make_simple_typespec("test_type")
+                pointer_mut: vec![],
+                ty_spec: crate::test_helpers::make_simple_typespec("test_type"),
             },
             FfiParam {
                 parsed_from: String::new(),
                 name: "data_size".to_string(),
                 ty: "size_t".to_string(),
                 pointer_depth: 0,
-                pointer_mut: vec![], ty_spec: crate::test_helpers::make_simple_typespec("test_type")
+                pointer_mut: vec![],
+                ty_spec: crate::test_helpers::make_simple_typespec("test_type"),
             },
         ];
 

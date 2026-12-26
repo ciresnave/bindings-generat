@@ -4,8 +4,8 @@
 
 use super::contract_parser::{BufferConstraint, FunctionContract, RangeConstraint};
 use super::{Assertion, AssertionCategory, FunctionAssertions};
-use c_header_analyzer::FfiFunction;
 use anyhow::Result;
+use c_header_analyzer::FfiFunction;
 
 /// Generates assertion code for functions
 pub struct AssertionGenerator {
@@ -348,7 +348,7 @@ mod tests {
     #[test]
     fn test_assertion_confidence() {
         let generator = AssertionGenerator::new();
-        
+
         // High confidence assertion
         let high_confidence = Assertion {
             condition: "x > 0".to_string(),
@@ -357,7 +357,7 @@ mod tests {
             confidence: 1.0,
         };
 
-        // Low confidence assertion  
+        // Low confidence assertion
         let low_confidence = Assertion {
             condition: "y > 0".to_string(),
             message: "y might need to be positive".to_string(),

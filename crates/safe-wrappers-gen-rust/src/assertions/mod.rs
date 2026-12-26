@@ -12,8 +12,8 @@ pub mod generator;
 pub use contract_parser::ContractAnalyzer;
 pub use generator::AssertionGenerator;
 
-use c_header_analyzer::FfiInfo;
 use anyhow::Result;
+use c_header_analyzer::FfiInfo;
 
 /// Generates debug assertions for all functions in the FFI info
 pub fn generate_assertions(ffi_info: &FfiInfo) -> Result<Vec<FunctionAssertions>> {

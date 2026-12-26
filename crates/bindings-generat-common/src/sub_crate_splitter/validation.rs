@@ -27,7 +27,11 @@ impl LlmValidator {
         info!("Validating {} sub-crate proposals", proposals.len());
 
         // Sort by score descending
-        proposals.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
+        proposals.sort_by(|a, b| {
+            b.score
+                .partial_cmp(&a.score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
 
         // In production, would call LLM to validate and improve proposals
         // For now, just enhance descriptions
@@ -62,12 +66,19 @@ impl LlmValidator {
     }
 
     /// Request LLM to suggest improvements to a proposal
-    pub async fn suggest_improvements(&self, proposal: &SubcrateProposal) -> Result<Vec<String>, String> {
+    pub async fn suggest_improvements(
+        &self,
+        proposal: &SubcrateProposal,
+    ) -> Result<Vec<String>, String> {
         debug!("Requesting improvements for: {}", proposal.name);
 
         let suggestions = vec![
             format!("Consider adding utility/types module to {}", proposal.name),
-            format!("Review external dependencies for {}: {}", proposal.name, proposal.dependencies.len()),
+            format!(
+                "Review external dependencies for {}: {}",
+                proposal.name,
+                proposal.dependencies.len()
+            ),
             format!(
                 "Evaluate module coupling for {}: {} internal modules",
                 proposal.name,

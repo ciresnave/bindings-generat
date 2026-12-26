@@ -838,13 +838,14 @@ fn generate_property_test(code: &mut String, func: &FfiFunction) {
 fn is_output_parameter_function(func: &FfiFunction) -> bool {
     // Functions with first parameter as mutable pointer to handle type are constructors
     if let Some(first_param) = func.params.first()
-        && first_param.pointer_depth >= 1 {
-            let first_is_mut = first_param.pointer_mut.first().copied().unwrap_or(false);
-            // Mutable pointers as first param typically indicate output parameters
-            if first_is_mut && first_param.ty.contains("Handle") {
-                return true;
-            }
+        && first_param.pointer_depth >= 1
+    {
+        let first_is_mut = first_param.pointer_mut.first().copied().unwrap_or(false);
+        // Mutable pointers as first param typically indicate output parameters
+        if first_is_mut && first_param.ty.contains("Handle") {
+            return true;
         }
+    }
     false
 }
 
@@ -1039,7 +1040,8 @@ fn generate_static_function_tests_fragments(
             }
             writeln!(
                 code,
-                "        // TODO: Call crate_name::{}() with test parameters", func.wrapper_name
+                "        // TODO: Call crate_name::{}() with test parameters",
+                func.wrapper_name
             )
             .unwrap();
             writeln!(code, "    }}\n").unwrap();

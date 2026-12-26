@@ -261,28 +261,28 @@ impl FfiInfo {
 pub struct LibraryInfo {
     /// Library name (e.g., "cuda", "cudnn")
     pub name: String,
-    
+
     /// Header files associated with this library
     pub headers: Vec<PathBuf>,
-    
+
     /// Library version if detected
     pub version: Option<String>,
-    
+
     /// Homepage/repository URL (populated during discovery)
     pub homepage: Option<String>,
-    
+
     /// Documentation URL or summary (populated during discovery)
     pub documentation: Option<String>,
-    
+
     /// License information (populated during discovery)
     pub license: Option<String>,
-    
+
     /// Crates.io information if this is a known crate (populated during discovery)
     pub crate_info: Option<CrateInfo>,
-    
+
     /// Functions belonging to this library (populated during parsing)
     pub functions: Vec<String>,
-    
+
     /// Types belonging to this library (populated during parsing)
     pub types: Vec<String>,
 }
@@ -311,21 +311,21 @@ impl LibraryInfo {
             types: Vec::new(),
         }
     }
-    
+
     /// Add a header file to this library
     pub fn add_header(&mut self, header: PathBuf) {
         if !self.headers.contains(&header) {
             self.headers.push(header);
         }
     }
-    
+
     /// Record that a function belongs to this library
     pub fn add_function(&mut self, function_name: String) {
         if !self.functions.contains(&function_name) {
             self.functions.push(function_name);
         }
     }
-    
+
     /// Record that a type belongs to this library
     pub fn add_type(&mut self, type_name: String) {
         if !self.types.contains(&type_name) {
@@ -338,7 +338,7 @@ impl LibraryInfo {
 /// This creates initial LibraryInfo entries that will be enriched during analysis.
 pub fn discover_libraries_from_headers(headers: &[PathBuf]) -> Vec<LibraryInfo> {
     let mut libraries: HashMap<String, LibraryInfo> = HashMap::new();
-    
+
     for header in headers {
         if let Some(lib_name) = extract_library_from_path(header) {
             libraries
@@ -347,7 +347,7 @@ pub fn discover_libraries_from_headers(headers: &[PathBuf]) -> Vec<LibraryInfo> 
                 .add_header(header.clone());
         }
     }
-    
+
     let mut result: Vec<LibraryInfo> = libraries.into_values().collect();
     result.sort_by(|a, b| a.name.cmp(&b.name));
     result
@@ -558,7 +558,7 @@ fn populate_library_tracking(
     for func in &mut ffi_info.functions {
         // Try to get source file from source_map
         let source_file = source_map.get(&func.name).cloned();
-        
+
         let library_name = if let Some(ref file_path) = source_file {
             func.source_file = Some(file_path.clone());
             extract_library_from_path(file_path)
@@ -566,10 +566,10 @@ fn populate_library_tracking(
             // Fallback: try prefix-based detection for backwards compatibility
             extract_library_from_function_name(&func.name)
         };
-        
+
         if let Some(ref lib_name) = library_name {
             func.source_library = Some(lib_name.clone());
-            
+
             // Update LibraryInfo or create new one
             if let Some(lib_info) = lib_map.get_mut(lib_name) {
                 lib_info.add_function(func.name.clone());
@@ -586,7 +586,7 @@ fn populate_library_tracking(
     // Process types similarly
     for ty in &mut ffi_info.types {
         let source_file = source_map.get(&ty.name).cloned();
-        
+
         let library_name = if let Some(ref file_path) = source_file {
             ty.source_file = Some(file_path.clone());
             extract_library_from_path(file_path)
@@ -594,10 +594,10 @@ fn populate_library_tracking(
             // Fallback: try prefix-based detection
             extract_library_from_type_name(&ty.name)
         };
-        
+
         if let Some(ref lib_name) = library_name {
             ty.source_library = Some(lib_name.clone());
-            
+
             // Update LibraryInfo or create new one
             if let Some(lib_info) = lib_map.get_mut(lib_name) {
                 lib_info.add_type(ty.name.clone());
@@ -610,12 +610,12 @@ fn populate_library_tracking(
             }
         }
     }
-    
+
     // Add any newly discovered libraries to the main list
     for (_, lib) in discovered_libs {
         libraries.push(lib);
     }
-    
+
     // Store LibraryInfo directly in FfiInfo - single source of truth
     ffi_info.libraries = libraries.clone();
 }
@@ -624,18 +624,19 @@ fn populate_library_tracking(
 /// e.g., "cudnn.h" -> Some("cudnn"), "/path/to/cuda_runtime.h" -> Some("cuda")
 fn extract_library_from_path(path: &std::path::Path) -> Option<String> {
     let file_name = path.file_name()?.to_str()?;
-    
+
     // Remove extension
-    let name_without_ext = file_name.strip_suffix(".h")
+    let name_without_ext = file_name
+        .strip_suffix(".h")
         .or_else(|| file_name.strip_suffix(".hpp"))
         .unwrap_or(file_name);
-    
+
     // Common patterns:
     // cudnn.h -> cudnn
     // cuda_runtime.h -> cuda
     // cublas_v2.h -> cublas
     // nccl.h -> nccl
-    
+
     // Extract base library name (first component before underscore or version)
     let base_name = name_without_ext
         .split('_')
@@ -644,11 +645,11 @@ fn extract_library_from_path(path: &std::path::Path) -> Option<String> {
         .split('.')
         .next()
         .unwrap_or(name_without_ext);
-    
+
     // Handle version suffixes (e.g., "v2")
     let clean_name = base_name.trim_end_matches(|c: char| c.is_ascii_digit());
     let clean_name = clean_name.trim_end_matches('v');
-    
+
     if clean_name.is_empty() {
         None
     } else {
@@ -660,10 +661,10 @@ fn extract_library_from_path(path: &std::path::Path) -> Option<String> {
 fn extract_library_from_function_name(func_name: &str) -> Option<String> {
     let lower_name = func_name.to_lowercase();
     let known_prefixes = [
-        "cudnn", "cuda", "cublas", "cufft", "curand",
-        "cusparse", "cusolver", "nccl", "nvrtc", "npp"
+        "cudnn", "cuda", "cublas", "cufft", "curand", "cusparse", "cusolver", "nccl", "nvrtc",
+        "npp",
     ];
-    
+
     for prefix in &known_prefixes {
         if lower_name.starts_with(prefix) {
             return Some(prefix.to_string());
@@ -1047,7 +1048,7 @@ pub fn analyze_headers_with_raw<P: AsRef<std::path::Path>>(
     // Note: bindgen's ParseCallbacks don't provide source location info directly
     // We'll build a source map by analyzing which header files are being processed
     let callbacks = SourceTrackingCallbacks::new();
-    
+
     let mut builder = bindgen::Builder::default()
         .generate_comments(true)
         .derive_default(true)
@@ -1058,9 +1059,10 @@ pub fn analyze_headers_with_raw<P: AsRef<std::path::Path>>(
     for header in headers {
         let path: &std::path::Path = header.as_ref();
         if let Some(file_name) = path.file_name()
-            && let Some(name_str) = file_name.to_str() {
-                header_map.insert(name_str.to_string(), path.to_path_buf());
-            }
+            && let Some(name_str) = file_name.to_str()
+        {
+            header_map.insert(name_str.to_string(), path.to_path_buf());
+        }
         builder = builder.header(path.to_string_lossy().to_string());
     }
 
@@ -1073,11 +1075,11 @@ pub fn analyze_headers_with_raw<P: AsRef<std::path::Path>>(
         .context("bindgen failed to generate bindings (is libclang available?)")?;
 
     let code = bindings.to_string();
-    
+
     // For now, use header_map as our source map since bindgen doesn't expose locations
     // This will match functions to headers based on naming patterns
     let source_map = build_source_map_from_headers(&code, headers);
-    
+
     // Step 2: Parse with library tracking - this will populate libraries with functions/types
     let info = parse_ffi_bindings_with_libraries(&code, &source_map, &mut libraries)?;
     Ok((code, info))

@@ -103,7 +103,11 @@ pub fn generate_basic_error() -> String {
 
     // C enum return values are u32 on some platforms (Linux, macOS) and i32 on others (MSVC)
     writeln!(code, "impl From<u32> for Error {{").unwrap();
-    writeln!(code, "    /// Convert an unsigned status code to an Error (see `From<i32>`)").unwrap();
+    writeln!(
+        code,
+        "    /// Convert an unsigned status code to an Error (see `From<i32>`)"
+    )
+    .unwrap();
     writeln!(code, "    fn from(code: u32) -> Self {{").unwrap();
     writeln!(code, "        Error::from(code as i32)").unwrap();
     writeln!(code, "    }}").unwrap();

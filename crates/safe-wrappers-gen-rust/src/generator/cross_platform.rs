@@ -6,8 +6,8 @@
 //! - Platform-specific type aliases and constants
 //! - Cross-platform testing guidance
 
-use ffi_analysis::analyzer::platform::{Platform, PlatformInfo};
 use c_header_analyzer::FfiFunction;
+use ffi_analysis::analyzer::platform::{Platform, PlatformInfo};
 use std::collections::HashMap;
 use std::fmt::Write;
 
@@ -86,21 +86,29 @@ pub fn generate_platform_specific_wrapper(
         for platform in &platform_info.available_on {
             writeln!(&mut output, "    /// - {:?}", platform).unwrap();
         }
-        
+
         for note in &platform_info.platform_notes {
-            writeln!(&mut output, "    /// - {}: {}", 
-                     if note.is_limitation { "⚠️" } else { "ℹ️" },
-                     note.note).unwrap();
+            writeln!(
+                &mut output,
+                "    /// - {}: {}",
+                if note.is_limitation {
+                    "⚠️"
+                } else {
+                    "ℹ️"
+                },
+                note.note
+            )
+            .unwrap();
         }
         writeln!(&mut output).unwrap();
-        
+
         // Add cfg attribute
         writeln!(&mut output, "    {}", cfg_attr).unwrap();
     }
 
     // Add the actual implementation
     output.push_str(impl_code);
-    
+
     output
 }
 
@@ -148,7 +156,8 @@ mod platform_utils {
         }
     }
 }
-"#.to_string()
+"#
+    .to_string()
 }
 
 /// Generate cross-platform tests for a function
@@ -159,10 +168,10 @@ pub fn generate_cross_platform_tests(
     let mut code = String::new();
 
     let func_test_name = format!("test_{}_cross_platform", func.name.to_lowercase());
-    
+
     writeln!(&mut code, "    #[test]").unwrap();
     writeln!(&mut code, "    fn {}() {{", func_test_name).unwrap();
-    
+
     if let Some(info) = platform_info {
         if info.is_platform_specific() {
             writeln!(&mut code, "        // This function is platform-specific").unwrap();
@@ -178,7 +187,12 @@ pub fn generate_cross_platform_tests(
             writeln!(&mut code, "))]").unwrap();
             writeln!(&mut code, "        {{").unwrap();
             writeln!(&mut code, "            // Test on supported platform").unwrap();
-            writeln!(&mut code, "            let result = {}(/* params */);", func.name).unwrap();
+            writeln!(
+                &mut code,
+                "            let result = {}(/* params */);",
+                func.name
+            )
+            .unwrap();
             writeln!(&mut code, "            // Platform-specific assertions").unwrap();
             writeln!(&mut code, "        }}").unwrap();
             writeln!(&mut code).unwrap();
@@ -194,22 +208,40 @@ pub fn generate_cross_platform_tests(
             writeln!(&mut code, ")))]").unwrap();
             writeln!(&mut code, "        {{").unwrap();
             writeln!(&mut code, "            // Not available on this platform").unwrap();
-            writeln!(&mut code, "            // Verify compile error or provide stub").unwrap();
+            writeln!(
+                &mut code,
+                "            // Verify compile error or provide stub"
+            )
+            .unwrap();
             writeln!(&mut code, "        }}").unwrap();
         } else {
             // Available on all platforms
-            writeln!(&mut code, "        // This function is available on all platforms").unwrap();
-            writeln!(&mut code, "        let result = {}(/* params */);", func.name).unwrap();
+            writeln!(
+                &mut code,
+                "        // This function is available on all platforms"
+            )
+            .unwrap();
+            writeln!(
+                &mut code,
+                "        let result = {}(/* params */);",
+                func.name
+            )
+            .unwrap();
             writeln!(&mut code, "        // Cross-platform assertions").unwrap();
         }
     } else {
         // No platform info available, assume cross-platform
         writeln!(&mut code, "        // Assuming cross-platform availability").unwrap();
-        writeln!(&mut code, "        let result = {}(/* params */);", func.name).unwrap();
+        writeln!(
+            &mut code,
+            "        let result = {}(/* params */);",
+            func.name
+        )
+        .unwrap();
     }
-    
+
     writeln!(&mut code, "    }}").unwrap();
-    
+
     code
 }
 
@@ -221,7 +253,11 @@ pub fn generate_platform_docs(
     let mut doc = String::new();
 
     writeln!(&mut doc, "# Platform Compatibility\n").unwrap();
-    writeln!(&mut doc, "This document describes platform-specific behavior and requirements.\n").unwrap();
+    writeln!(
+        &mut doc,
+        "This document describes platform-specific behavior and requirements.\n"
+    )
+    .unwrap();
 
     // Group functions by platform availability
     let mut windows_only = Vec::new();
@@ -269,9 +305,21 @@ pub fn generate_platform_docs(
 
     writeln!(&mut doc, "## Testing Recommendations\n").unwrap();
     writeln!(&mut doc, "- Test on all target platforms before release").unwrap();
-    writeln!(&mut doc, "- Use conditional compilation for platform-specific code").unwrap();
-    writeln!(&mut doc, "- Provide clear error messages for unsupported platforms").unwrap();
-    writeln!(&mut doc, "- Consider CI/CD testing on Windows, Linux, and macOS").unwrap();
+    writeln!(
+        &mut doc,
+        "- Use conditional compilation for platform-specific code"
+    )
+    .unwrap();
+    writeln!(
+        &mut doc,
+        "- Provide clear error messages for unsupported platforms"
+    )
+    .unwrap();
+    writeln!(
+        &mut doc,
+        "- Consider CI/CD testing on Windows, Linux, and macOS"
+    )
+    .unwrap();
 
     doc
 }
@@ -284,7 +332,7 @@ mod tests {
     fn test_cfg_attribute_generation() {
         let mut info = PlatformInfo::new("test_func".to_string());
         info.available_on.insert(Platform::Windows);
-        
+
         let attr = generate_cfg_attribute(&info);
         assert!(attr.is_some());
         assert!(attr.unwrap().contains("target_os = \"windows\""));
@@ -295,7 +343,7 @@ mod tests {
         let mut info = PlatformInfo::new("test_func".to_string());
         info.available_on.insert(Platform::Windows);
         info.available_on.insert(Platform::Linux);
-        
+
         let attr = generate_cfg_attribute(&info);
         assert!(attr.is_some());
         let attr_str = attr.unwrap();

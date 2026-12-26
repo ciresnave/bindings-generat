@@ -258,8 +258,12 @@ mod tests {
     #[test]
     fn test_get_aggregate_metrics_with_data() {
         let mut tracker = MetricsTracker::new();
-        tracker.record_metrics(create_sample_metric("lib1", true)).ok();
-        tracker.record_metrics(create_sample_metric("lib2", false)).ok();
+        tracker
+            .record_metrics(create_sample_metric("lib1", true))
+            .ok();
+        tracker
+            .record_metrics(create_sample_metric("lib2", false))
+            .ok();
 
         let agg = tracker.get_aggregate_metrics();
         assert_eq!(agg.total_bindings, 2);
@@ -280,9 +284,15 @@ mod tests {
     #[test]
     fn test_get_successful_libraries() {
         let mut tracker = MetricsTracker::new();
-        tracker.record_metrics(create_sample_metric("lib1", true)).ok();
-        tracker.record_metrics(create_sample_metric("lib1", true)).ok();
-        tracker.record_metrics(create_sample_metric("lib2", false)).ok();
+        tracker
+            .record_metrics(create_sample_metric("lib1", true))
+            .ok();
+        tracker
+            .record_metrics(create_sample_metric("lib1", true))
+            .ok();
+        tracker
+            .record_metrics(create_sample_metric("lib2", false))
+            .ok();
 
         let successful = tracker.get_successful_libraries(0.5);
         assert!(successful.contains(&"lib1".to_string()));

@@ -568,15 +568,24 @@ fn generate_smart_placeholder(param: &c_header_analyzer::FfiParam) -> String {
         "std::ptr::null()".to_string()
     } else if is_mut_ptr {
         "std::ptr::null_mut()".to_string()
-    } else if type_lower.contains("i32") || type_lower.contains("c_int")
-        || type_lower.contains("u32") || type_lower.contains("c_uint")
-        || type_lower.contains("i64") || type_lower.contains("c_long")
-        || type_lower.contains("u64") || type_lower.contains("c_ulong")
-        || type_lower.contains("usize") || type_lower.contains("size_t")
-        || type_lower.contains("isize") {
+    } else if type_lower.contains("i32")
+        || type_lower.contains("c_int")
+        || type_lower.contains("u32")
+        || type_lower.contains("c_uint")
+        || type_lower.contains("i64")
+        || type_lower.contains("c_long")
+        || type_lower.contains("u64")
+        || type_lower.contains("c_ulong")
+        || type_lower.contains("usize")
+        || type_lower.contains("size_t")
+        || type_lower.contains("isize")
+    {
         "0".to_string()
-    } else if type_lower.contains("f32") || type_lower.contains("c_float")
-        || type_lower.contains("f64") || type_lower.contains("c_double") {
+    } else if type_lower.contains("f32")
+        || type_lower.contains("c_float")
+        || type_lower.contains("f64")
+        || type_lower.contains("c_double")
+    {
         "0.0".to_string()
     } else if type_lower.contains("bool") {
         "false".to_string()

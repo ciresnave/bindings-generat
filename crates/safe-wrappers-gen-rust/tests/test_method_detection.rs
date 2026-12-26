@@ -48,9 +48,9 @@ fn test_method_detection_handle_by_value() {
         return_type: "cudaError_t".to_string(),
         return_spec: Some(make_typespec("cudaError_t", 0, vec![])),
         docs: None,
-            source_file: None,
-            source_library: Some("test".to_string()),
-        };
+        source_file: None,
+        source_library: Some("test".to_string()),
+    };
 
     let result = generate_safe_method(&func, Some("cudaExternalSemaphore_t"), None, None);
     assert!(
@@ -88,9 +88,9 @@ fn test_constructor_detection_mut_pointer() {
         return_type: "cudaError_t".to_string(),
         return_spec: Some(make_typespec("cudaError_t", 0, vec![])),
         docs: None,
-            source_file: None,
-            source_library: Some("test".to_string()),
-        };
+        source_file: None,
+        source_library: Some("test".to_string()),
+    };
 
     let result = generate_safe_method(&func, Some("cudaExternalSemaphore_t"), None, None);
     assert!(
@@ -145,9 +145,9 @@ fn test_array_function_const_pointer() {
         return_type: "cudaError_t".to_string(),
         return_spec: Some(make_typespec("cudaError_t", 0, vec![])),
         docs: None,
-            source_file: None,
-            source_library: Some("test".to_string()),
-        };
+        source_file: None,
+        source_library: Some("test".to_string()),
+    };
 
     let result = generate_safe_method(&func, Some("cudaExternalSemaphore_t"), None, None);
     assert!(
