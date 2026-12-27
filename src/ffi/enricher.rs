@@ -83,10 +83,6 @@ pub fn enrich_ffi_bindings(
     eprintln!("DEBUG: Total enriched output length after appending: {}", enriched_output.len());
     eprintln!("DEBUG: Last 500 chars of enriched_output: {:?}", enriched_output.chars().rev().take(500).collect::<String>().chars().rev().collect::<String>());
 
-    // DEBUG: Write to file to inspect
-    std::fs::write("DEBUG_enriched_output.txt", &enriched_output).ok();
-    eprintln!("DEBUG: Wrote enriched output to DEBUG_enriched_output.txt");
-
     info!("✓ FFI bindings enriched with documentation");
     Ok(enriched_output)
 }
