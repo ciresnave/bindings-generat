@@ -46,7 +46,7 @@ impl Cache {
         let mut hasher = Sha256::new();
         hasher.update(prompt.as_bytes());
         hasher.update(model.as_bytes());
-        format!("{:x}", hasher.finalize())
+        hex::encode(hasher.finalize())
     }
 
     /// Get cache file path for a given key

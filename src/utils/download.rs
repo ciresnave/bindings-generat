@@ -260,7 +260,7 @@ impl DownloadManager {
             }
         }
 
-        Ok(format!("{:x}", hasher.finalize()))
+        Ok(hex::encode(hasher.finalize()))
     }
 
     /// Create temporary file path

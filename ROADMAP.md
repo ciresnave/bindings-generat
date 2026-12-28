@@ -45,7 +45,7 @@ Status key: DONE, NOW, NEXT, NEEDS-MODEL (requires a local LLM), BLOCKED (named 
 |---|---|---|
 | 1 | Trim the repo root into `docs/history/` (moves only) | DONE (#1) |
 | 2 | Baseline: workspace builds and tests green via `build-slot.py` | DONE (#1: workspace 1107 passed, 0 failed, 8 ignored; see row 17 for the 8) |
-| 3 | Dependencies on latest versions; raise MSRV if needed; CI with named checks. **First, before any other code row** | NEXT (needs a build slot) |
+| 3 | Dependencies on latest versions (see below); raise MSRV if needed; CI with named checks | DONE for dependencies |
 | 3b | CI facts (PR #1 run, 2026-12-25; main 6698463 failed the same jobs on 2026-06-12): `Format` red (`cargo fmt --all` touches 166 files, ~730 KB, needs its own PR); `Clippy` red (`c_header_analyzer`: `&PathBuf` instead of `&Path`, collapsible `if`; clippy stops at the first failing crate); `Test (windows)` red from a pwsh `ls -la` step (fixed in a352e07, `shell: bash`); ubuntu/macOS Test are cancelled by the matrix, not failed. **CI runs `cargo test`, `clippy` and `build` without `--workspace`, so it covers only the root crate.** Add `--workspace`. | NOW |
 | 3c | PR #1 CI rerun at 03b561c (2026-12-25): Test x3 ran ~10.5 min and hit the step's 10-minute timeout; on ubuntu the failing tests are the `test_cli_*` integration tests (`test_cli_headers_glob`, `test_cli_interactive_flag`, `test_cli_lib_name_override`, `test_cli_missing_output` ...), each hanging >60 s. **Inferred, not confirmed:** they run the real CLI, which needs Ollama (installed on the dev box, absent on runners). They need a stub OpenAI-compatible LLM server in CI (fits row 6) or a self-hosted runner; not `#[ignore]` (portfolio rule). `Build (macos-latest)` failed at 15 min with no step detail: re-run and read. Local `cargo clippy --workspace --all-targets --all-features -D warnings`: at least 64 errors in 4 crates (`bindings-generat-common` 23-31, `crate-splitter` 7, `enrichment` 1, `c_header_analyzer` 2); crates downstream of a failed crate are not reached, so the count is a lower bound. Clippy cleanup is its own branch (`lane/clippy`, stacked on PR #1). | NOW |
 | 13 | Deterministic stub LLM endpoint (OpenAI-compatible) so LLM-dependent tests run on GitHub CI | NEXT (after row 6) |
@@ -66,14 +66,13 @@ Status key: DONE, NOW, NEXT, NEEDS-MODEL (requires a local LLM), BLOCKED (named 
 | 20 | CI hygiene found on #1-#7: `Test (macos)` and `Build (macos)` are sometimes cancelled at 15 min with no steps run (runner, passes on rerun); `test_cli_dry_run_with_existing_output` failed once on Windows (exit 1 after ~120 s, undiagnosed); the tool clones `ciresnave/bindings-generat-db` during tests and fails because that repo is empty; add `--workspace` to the CI cargo commands (row 3b) | NEXT |
 | 11 | C++ support (DOCTRINE/ARCHITECTURE list it as future) | BLOCKED on CireSnave's scope words |
 
-## Dependencies behind latest (`cargo update --dry-run --verbose` at origin/main 6698463, 2026-12-25)
+## Dependencies (row 3)
 
-Within declared ranges nothing is stale and `Cargo.lock` is not tracked. Incompatible-major bumps available
-(row 3; each needs a build, so they follow a green baseline, one crate group at a time):
-base64 0.22 to 0.23, bindgen 0.72 to 0.73, cpp_demangle 0.5 to 0.6, dirs 6 to 7, object 0.38 to 0.41,
-prettyplease 0.2 to 0.3, scraper 0.25 to 0.29, sha1 0.10 to 0.11, sha2 0.10 to 0.11, syn 2 to 3,
-tokio-tungstenite 0.28 to 0.30, toml 0.9 to 1, walkdir 2 to 3, winreg 0.55 to 0.56, zip 7 to 9.
-Also: `cargo check` warns of unused workspace dependencies (`async-trait`, `ar` seen).
+The 15 direct major bumps are taken: base64, bindgen, cpp_demangle, dirs, object, prettyplease, scraper, sha1, sha2,
+syn, tokio-tungstenite, toml, walkdir, winreg, zip. Measured on Windows with rustc 1.100.1: `cargo check --workspace
+--all-targets --all-features` clean, `cargo test --workspace` 1116 passed, 0 failed, 0 ignored, clippy `-D warnings` clean.
+A `Cargo.lock` from before the bump can hold bindgen on prettyplease 0.2 with syn 3 and fail to compile; regenerate it.
+Also open: `cargo check` warns of unused dependencies in several member crates and of unused workspace dependencies.
 
 ## Which model, how called
 

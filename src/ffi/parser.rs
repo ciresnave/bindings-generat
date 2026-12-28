@@ -340,7 +340,7 @@ fn is_opaque_type(item_type: &ItemType) -> bool {
 fn analyze_pointer_type(ty: &syn::Type) -> (bool, bool) {
     match ty {
         syn::Type::Ptr(type_ptr) => {
-            let is_mut = type_ptr.mutability.is_some();
+            let is_mut = matches!(type_ptr.mutability, syn::PointerMutability::Mut(_));
             (true, is_mut)
         }
         _ => (false, false),
