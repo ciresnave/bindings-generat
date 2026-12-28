@@ -73,7 +73,7 @@ mod integration_tests {
 
     /// Test that publishing wizard can be invoked (dry run)
     #[test]
-    #[ignore] // Only run when explicitly requested
+
     fn test_publishing_wizard_dry_run() {
         let temp_dir = TempDir::new().unwrap();
         let crate_dir = temp_dir.path();

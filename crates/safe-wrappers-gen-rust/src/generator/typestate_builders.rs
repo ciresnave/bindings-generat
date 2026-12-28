@@ -8,7 +8,7 @@
 //!
 
 #![allow(clippy::collapsible_if, clippy::too_many_arguments)]
-//! ```rust,ignore
+//! ```text
 //! // States for each required field
 //! pub struct NeedWidth;
 //! pub struct NeedHeight;

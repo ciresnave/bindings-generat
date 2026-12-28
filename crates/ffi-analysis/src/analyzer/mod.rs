@@ -32,11 +32,14 @@
 //!
 //! ## Usage
 //!
-//! ```ignore
-//! use analyzer::{detect_raii_patterns, detect_error_patterns};
+//! ```
+//! use c_header_analyzer::FfiInfo;
+//! use ffi_analysis::analyzer::{detect_error_patterns, detect_raii_patterns};
 //!
+//! let ffi_info = FfiInfo::default();
 //! let raii = detect_raii_patterns(&ffi_info);
 //! let errors = detect_error_patterns(&ffi_info);
+//! # let _ = (raii, errors);
 //! ```
 
 pub mod ambiguity;

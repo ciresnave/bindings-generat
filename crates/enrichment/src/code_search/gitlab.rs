@@ -224,13 +224,82 @@ int main() {
         assert!(line_num > 0);
     }
 
-    #[test]
-    #[ignore] // Requires network access
-    fn test_gitlab_search() {
-        let searcher = GitLabSearcher::new().unwrap();
-        let results = searcher.search_function("cudaMalloc", "cuda");
+    /// Serve each canned response once, in order, on a local port; returns the base URL
+    /// and the request lines the server saw.
+    fn mock_server(responses: Vec<String>) -> (String, std::thread::JoinHandle<Vec<String>>) {
+        use std::io::{BufRead, BufReader, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let handle = std::thread::spawn(move || {
+            let mut seen = Vec::new();
+            for body in responses {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                seen.push(line.trim().to_string());
+                // Drain headers.
+                loop {
+                    let mut h = String::new();
+                    reader.read_line(&mut h).unwrap();
+                    if h == "\r\n" || h.is_empty() {
+                        break;
+                    }
+                }
+                write!(
+                    stream,
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    body.len(),
+                    body
+                )
+                .unwrap();
+            }
+            seen
+        });
+        (base, handle)
+    }
 
-        // Should succeed even if rate limited
-        assert!(results.is_ok() || results.is_err());
+    #[test]
+    fn test_gitlab_search() {
+        let search = r#"{"data":[{"basename":"alloc.c","path":"src/alloc.c","data":"int main() {\n  cudaMalloc(&p, 16);\n}","project_id":42,"ref":"main"}]}"#;
+        let project = r#"{"id":42,"name_with_namespace":"group/proj","web_url":"https://gitlab.example/group/proj","star_count":7,"last_activity_at":"2026-01-01T00:00:00Z"}"#;
+        let (base, server) = mock_server(vec![search.to_string(), project.to_string()]);
+
+        let searcher = GitLabSearcher::with_base_url(&base).unwrap();
+        let results = searcher.search_function("cudaMalloc", "cuda").unwrap();
+        let seen = server.join().unwrap();
+
+        assert!(seen[0].starts_with("GET /api/v4/search?scope=blobs&search="));
+        assert!(seen[0].contains("cudaMalloc"));
+        assert_eq!(seen[1], "GET /api/v4/projects/42 HTTP/1.1");
+        assert_eq!(results.len(), 1);
+        let r = &results[0];
+        assert_eq!(r.repository, "group/proj");
+        assert_eq!(r.stars, 7);
+        assert_eq!(r.line_number, 2);
+        assert!(r.code_snippet.contains("cudaMalloc"));
+        assert_eq!(
+            r.url,
+            "https://gitlab.example/group/proj/-/blob/main/alloc.c"
+        );
+    }
+
+    #[test]
+    fn test_gitlab_search_api_error_is_an_error() {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut buf = [0u8; 1024];
+            let _ = stream.read(&mut buf);
+            stream
+                .write_all(b"HTTP/1.1 429 Too Many Requests\r\nContent-Length: 4\r\nConnection: close\r\n\r\nslow")
+                .unwrap();
+        });
+        let searcher = GitLabSearcher::with_base_url(&base).unwrap();
+        let err = searcher.search_function("cudaMalloc", "cuda").unwrap_err();
+        server.join().unwrap();
+        assert!(err.to_string().contains("429"), "got: {err}");
     }
 }

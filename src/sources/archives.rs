@@ -29,12 +29,21 @@ pub fn download_and_extract(url: &str) -> Result<PreparedSource> {
     // Extract the archive
     extract_to_directory(&temp_file, temp_dir.path())?;
 
+    // The downloaded archive would otherwise sit next to the extracted tree and defeat
+    // the single-top-level-directory detection below.
+    std::fs::remove_file(&temp_file).context("Failed to remove downloaded archive")?;
+
     // Find the actual source directory (might be nested in archive)
     let source_dir = find_source_directory(temp_dir.path())?;
+
+    // `TempDir` deletes its directory on drop; the caller owns the tree from here, and
+    // `PreparedSource` removes it.
+    let root = temp_dir.keep();
 
     Ok(PreparedSource {
         path: source_dir,
         is_temporary: true,
+        cleanup_root: Some(root),
     })
 }
 
@@ -49,9 +58,13 @@ pub fn extract_archive(archive_path: &Path) -> Result<PreparedSource> {
     // Find the actual source directory
     let source_dir = find_source_directory(temp_dir.path())?;
 
+    // Keep the tree alive past this function (see `download_and_extract`).
+    let root = temp_dir.keep();
+
     Ok(PreparedSource {
         path: source_dir,
         is_temporary: true,
+        cleanup_root: Some(root),
     })
 }
 

@@ -10,6 +10,8 @@ use std::path::PathBuf;
 pub struct GitHubSearcher {
     client: reqwest::blocking::Client,
     token: Option<String>,
+    api_base: String,
+    raw_base: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -37,6 +39,15 @@ struct GitHubRepository {
 impl GitHubSearcher {
     /// Create a new GitHub searcher
     pub fn new() -> Result<Self> {
+        Self::with_base_urls(
+            "https://api.github.com",
+            "https://raw.githubusercontent.com",
+        )
+    }
+
+    /// Create a searcher against custom API and raw-content hosts (a GitHub
+    /// Enterprise instance, or a local server in tests)
+    pub fn with_base_urls(api_base: &str, raw_base: &str) -> Result<Self> {
         let client = reqwest::blocking::Client::builder()
             .user_agent("bindings-generat")
             .timeout(std::time::Duration::from_secs(30))
@@ -46,13 +57,19 @@ impl GitHubSearcher {
         // Try to get GitHub token from environment
         let token = std::env::var("GITHUB_TOKEN").ok();
 
-        Ok(Self { client, token })
+        Ok(Self {
+            client,
+            token,
+            api_base: api_base.trim_end_matches('/').to_string(),
+            raw_base: raw_base.trim_end_matches('/').to_string(),
+        })
     }
 
     /// Search GitHub for code containing a function
     fn search_code(&self, query: &str) -> Result<GitHubSearchResponse> {
         let url = format!(
-            "https://api.github.com/search/code?q={}&per_page=30",
+            "{}/search/code?q={}&per_page=30",
+            self.api_base,
             urlencoding::encode(query)
         );
 
@@ -82,7 +99,8 @@ impl GitHubSearcher {
     /// Fetch the actual code content from a file
     fn fetch_file_content(&self, repo: &str, path: &str) -> Result<String> {
         let url = format!(
-            "https://raw.githubusercontent.com/{}/main/{}",
+            "{}/{}/main/{}",
+            self.raw_base,
             repo,
             urlencoding::encode(path)
         );
@@ -96,7 +114,8 @@ impl GitHubSearcher {
         if !response.status().is_success() {
             // Try master branch if main doesn't exist
             let url = format!(
-                "https://raw.githubusercontent.com/{}/master/{}",
+                "{}/{}/master/{}",
+                self.raw_base,
                 repo,
                 urlencoding::encode(path)
             );
@@ -231,13 +250,86 @@ int main() {
         assert!(line_num > 0);
     }
 
-    #[test]
-    #[ignore] // Requires network access
-    fn test_github_search() {
-        let searcher = GitHubSearcher::new().unwrap();
-        let results = searcher.search_function("cudaMalloc", "cuda");
+    /// Serve a canned response per request path prefix on a local port, until `count`
+    /// requests have been answered; returns the base URL and the request lines seen.
+    fn mock_server(
+        routes: Vec<(&'static str, u16, String)>,
+        count: usize,
+    ) -> (String, std::thread::JoinHandle<Vec<String>>) {
+        use std::io::{BufRead, BufReader, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let handle = std::thread::spawn(move || {
+            let mut seen = Vec::new();
+            for _ in 0..count {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                let line = line.trim().to_string();
+                loop {
+                    let mut h = String::new();
+                    reader.read_line(&mut h).unwrap();
+                    if h == "\r\n" || h.is_empty() {
+                        break;
+                    }
+                }
+                let path = line.split(' ').nth(1).unwrap_or("").to_string();
+                let (status, body) = routes
+                    .iter()
+                    .find(|(prefix, _, _)| path.starts_with(prefix))
+                    .map(|(_, s, b)| (*s, b.clone()))
+                    .unwrap_or((404, "not found".to_string()));
+                write!(
+                    stream,
+                    "HTTP/1.1 {} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    status,
+                    body.len(),
+                    body
+                )
+                .unwrap();
+                seen.push(line);
+            }
+            seen
+        });
+        (base, handle)
+    }
 
-        // Should succeed even if rate limited
-        assert!(results.is_ok() || results.is_err());
+    #[test]
+    fn test_github_search() {
+        let search = r#"{"total_count":1,"items":[{"name":"alloc.c","path":"src/alloc.c","html_url":"https://github.example/o/r/blob/main/src/alloc.c","repository":{"full_name":"o/r","stargazers_count":9,"updated_at":"2026-01-01T00:00:00Z"}}]}"#;
+        let file = "int main() {\n  cudaMalloc(&p, 16);\n}".to_string();
+        let (base, server) = mock_server(
+            vec![
+                ("/search/code", 200, search.to_string()),
+                ("/o/r/main/", 200, file),
+            ],
+            2,
+        );
+
+        let searcher = GitHubSearcher::with_base_urls(&base, &base).unwrap();
+        let results = searcher.search_function("cudaMalloc", "cuda").unwrap();
+        let seen = server.join().unwrap();
+
+        assert!(seen[0].starts_with("GET /search/code?q="));
+        assert!(seen[0].contains("cudaMalloc"));
+        assert!(seen[1].starts_with("GET /o/r/main/src%2Falloc.c"));
+        assert_eq!(results.len(), 1);
+        let r = &results[0];
+        assert_eq!(r.repository, "o/r");
+        assert_eq!(r.stars, 9);
+        assert_eq!(r.line_number, 2);
+        assert!(r.code_snippet.contains("cudaMalloc"));
+        assert_eq!(r.url, "https://github.example/o/r/blob/main/src/alloc.c");
+    }
+
+    #[test]
+    fn test_github_search_api_error_is_an_error() {
+        let (base, server) =
+            mock_server(vec![("/search/code", 403, "rate limited".to_string())], 1);
+        let searcher = GitHubSearcher::with_base_urls(&base, &base).unwrap();
+        let err = searcher.search_function("cudaMalloc", "cuda").unwrap_err();
+        server.join().unwrap();
+        assert!(err.to_string().contains("403"), "got: {err}");
     }
 }

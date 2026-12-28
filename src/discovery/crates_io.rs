@@ -114,6 +114,12 @@ struct SearchMeta {
 ///
 /// Vector of matching crates, sorted by relevance (exact matches first, then by downloads).
 pub fn search_crates_io(library_name: &str) -> Result<Vec<RustCrateInfo>> {
+    search_crates_io_at(CRATES_IO_API_BASE, library_name)
+}
+
+/// Like [`search_crates_io`], against a custom API base URL (a mirror, or a local
+/// server in tests).
+pub fn search_crates_io_at(api_base: &str, library_name: &str) -> Result<Vec<RustCrateInfo>> {
     // Try multiple search patterns
     let search_patterns = vec![
         format!("{}-sys", library_name),
@@ -126,7 +132,7 @@ pub fn search_crates_io(library_name: &str) -> Result<Vec<RustCrateInfo>> {
     let mut all_results = Vec::new();
 
     for pattern in search_patterns {
-        match search_single_pattern(&pattern) {
+        match search_single_pattern(api_base, &pattern) {
             Ok(results) => {
                 all_results.extend(results);
             }
@@ -160,9 +166,9 @@ pub fn search_crates_io(library_name: &str) -> Result<Vec<RustCrateInfo>> {
     Ok(all_results)
 }
 
-fn search_single_pattern(query: &str) -> Result<Vec<RustCrateInfo>> {
+fn search_single_pattern(api_base: &str, query: &str) -> Result<Vec<RustCrateInfo>> {
     let client = reqwest::blocking::Client::new();
-    let url = format!("{}/crates", CRATES_IO_API_BASE);
+    let url = format!("{}/crates", api_base.trim_end_matches('/'));
 
     let response = client
         .get(&url)
@@ -299,29 +305,63 @@ mod tests {
         assert!(!is_likely_ffi_crate(&normal_crate));
     }
 
+    /// Answer `count` requests on a local port with the same JSON body; returns the base
+    /// URL (with the `/api/v1` prefix) and the request lines seen.
+    fn mock_crates_io(
+        body: &'static str,
+        count: usize,
+    ) -> (String, std::thread::JoinHandle<Vec<String>>) {
+        use std::io::{BufRead, BufReader, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}/api/v1", listener.local_addr().unwrap());
+        let handle = std::thread::spawn(move || {
+            let mut seen = Vec::new();
+            for _ in 0..count {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                loop {
+                    let mut h = String::new();
+                    reader.read_line(&mut h).unwrap();
+                    if h == "\r\n" || h.is_empty() {
+                        break;
+                    }
+                }
+                write!(
+                    stream,
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    body.len(),
+                    body
+                )
+                .unwrap();
+                seen.push(line.trim().to_string());
+            }
+            seen
+        });
+        (base, handle)
+    }
+
     #[test]
-    #[ignore] // Integration test - requires network
     fn test_search_crates_io_integration() {
-        let results = search_crates_io("openssl")
-            .expect("Failed to search crates.io for 'openssl' - check network connection and API availability");
+        let body = r#"{"crates":[
+            {"name":"openssl","newest_version":"0.10.0","downloads":500,"updated_at":"2026-01-01","keywords":null},
+            {"name":"openssl-sys","newest_version":"0.9.0","downloads":100,"updated_at":"2026-01-01","keywords":["ffi"]}
+        ],"meta":{"total":2}}"#;
+        // One request per search pattern: openssl-sys, openssl-rs, openssl, openssl.
+        let (base, server) = mock_crates_io(body, 4);
 
-        assert!(
-            !results.is_empty(),
-            "search_crates_io returned empty results for 'openssl'. \
-             This indicates either: \
-             1. crates.io API is unreachable or rate-limiting us \
-             2. Network connectivity issue \
-             3. API response parsing failed \
-             \
-             Check your internet connection and crates.io status, then re-run the test."
-        );
+        let results = search_crates_io_at(&base, "openssl").unwrap();
+        let seen = server.join().unwrap();
 
-        // Should find openssl-sys or similar
-        let has_openssl_crate = results.iter().any(|c| c.name.contains("openssl"));
-        assert!(
-            has_openssl_crate,
-            "Expected at least one crate matching 'openssl' in results. Got: {:?}",
-            results.iter().map(|c| &c.name).collect::<Vec<_>>()
+        assert_eq!(seen.len(), 4);
+        assert!(seen[0].starts_with("GET /api/v1/crates?q=openssl-sys"));
+        // Deduplicated by name, and -sys crates sort first despite fewer downloads.
+        let names: Vec<_> = results.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(names, vec!["openssl-sys", "openssl"]);
+        assert_eq!(
+            results[1].documentation.as_deref(),
+            Some("https://docs.rs/openssl")
         );
     }
 }
