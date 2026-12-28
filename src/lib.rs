@@ -15,18 +15,21 @@
 //!
 //! ## Quick Start
 //!
-//! ```ignore
+//! ```no_run
 //! use bindings_generat::{BindingsGenerator, Config};
 //!
+//! # fn main() -> anyhow::Result<()> {
 //! let config = Config {
-//!     header_path: "/path/to/library.h".into(),
-//!     output_dir: "generated-crate".into(),
-//!     library_name: Some("mylib".into()),
+//!     source: "/path/to/library.h".into(),
+//!     output_path: "generated-crate".into(),
+//!     lib_name: Some("mylib".into()),
 //!     ..Default::default()
 //! };
 //!
 //! let mut generator = BindingsGenerator::new(config);
-//! generator.generate()?;
+//! generator.run()?;
+//! # Ok(())
+//! # }
 //! ```
 //!
 //! ## Architecture

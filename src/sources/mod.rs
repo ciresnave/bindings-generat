@@ -25,6 +25,7 @@ pub fn prepare_source(source: &str) -> Result<PreparedSource> {
         return Ok(PreparedSource {
             path,
             is_temporary: false,
+            cleanup_root: None,
         });
     }
 
@@ -38,6 +39,9 @@ pub struct PreparedSource {
 
     /// Whether this is a temporary directory that should be cleaned up
     pub is_temporary: bool,
+
+    /// Directory to delete on drop when `path` sits inside a larger temporary tree
+    pub(crate) cleanup_root: Option<PathBuf>,
 }
 
 impl PreparedSource {
@@ -51,10 +55,11 @@ impl Drop for PreparedSource {
     fn drop(&mut self) {
         if self.is_temporary {
             // Clean up temporary directory
-            if let Err(e) = std::fs::remove_dir_all(&self.path) {
+            let target = self.cleanup_root.as_ref().unwrap_or(&self.path);
+            if let Err(e) = std::fs::remove_dir_all(target) {
                 tracing::warn!(
                     "Failed to clean up temporary directory {}: {}",
-                    self.path.display(),
+                    target.display(),
                     e
                 );
             }
