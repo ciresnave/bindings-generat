@@ -52,6 +52,13 @@ impl DatabaseUpdateManager {
 
     /// Check if database needs updating
     pub fn needs_update(&self) -> Result<bool> {
+        // A recent attempt that failed is not repeated on every run
+        if let Some(attempt) = read_timestamp(&self.attempt_file())?
+            && attempt > Utc::now() - ChronoDuration::days(1)
+        {
+            return Ok(false);
+        }
+
         let last_update = self.get_last_update_time()?;
 
         if let Some(last) = last_update {
@@ -65,20 +72,20 @@ impl DatabaseUpdateManager {
 
     /// Get timestamp of last update
     fn get_last_update_time(&self) -> Result<Option<DateTime<Utc>>> {
-        let timestamp_file = self.cache_dir.join(".last_update");
+        read_timestamp(&self.cache_dir.join(".last_update"))
+    }
 
-        if !timestamp_file.exists() {
-            return Ok(None);
-        }
-
-        let content = std::fs::read_to_string(&timestamp_file)?;
-        let timestamp = DateTime::parse_from_rfc3339(&content)?;
-        Ok(Some(timestamp.with_timezone(&Utc)))
+    /// Where the last attempt is recorded. It sits beside the cache directory,
+    /// because `git clone` needs that directory to be empty.
+    fn attempt_file(&self) -> std::path::PathBuf {
+        self.cache_dir.with_extension("last_attempt")
     }
 
     /// Update database from remote
     pub fn update(&self) -> Result<()> {
         info!("Updating database from {}", self.config.remote_repo);
+
+        std::fs::write(self.attempt_file(), Utc::now().to_rfc3339())?;
 
         // Clone or pull repository
         if self.cache_dir.join(".git").exists() {
@@ -147,6 +154,16 @@ impl DatabaseUpdateManager {
         std::fs::write(timestamp_file, now)?;
         Ok(())
     }
+}
+
+fn read_timestamp(path: &std::path::Path) -> Result<Option<DateTime<Utc>>> {
+    if !path.exists() {
+        return Ok(None);
+    }
+
+    let content = std::fs::read_to_string(path)?;
+    let timestamp = DateTime::parse_from_rfc3339(&content)?;
+    Ok(Some(timestamp.with_timezone(&Utc)))
 }
 
 /// Community contribution generator
@@ -302,6 +319,22 @@ impl ValidationResult {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn failed_update_is_not_retried_at_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache_dir = dir.path().join("database");
+        std::fs::create_dir_all(&cache_dir).unwrap();
+        let config = UpdateConfig {
+            remote_repo: dir.path().join("no-such-repo").display().to_string(),
+            ..UpdateConfig::default()
+        };
+        let manager = DatabaseUpdateManager::new(config, cache_dir);
+
+        assert!(manager.needs_update().unwrap());
+        assert!(manager.update().is_err());
+        assert!(!manager.needs_update().unwrap());
+    }
 
     #[test]
     fn test_validate_library_definition() {
