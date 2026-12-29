@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.3.0 - 2026-12-29 (allocated by pm-assist; **Breaking**: dependency majors)
+
+- CI covers the whole workspace; 15 direct dependencies on their latest major versions; no bindgen watchdog wait, no debug files in the working directory, failed database updates retry after a day, no web documentation search without a library name. A `Cargo.lock` from before this change can fail to build: regenerate it.
+
 ## 0.2.0 - 2026-12-28 (allocated by pm-assist; **Breaking**)
 
 - **Breaking:** `PreparedSource` gains a private field, so it can no longer be built with a struct literal outside the crate. The download source returns a path that stays valid after the call.
