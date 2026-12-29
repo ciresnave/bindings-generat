@@ -103,7 +103,7 @@ fn extract_zip(archive_path: &Path, dest_dir: &Path) -> Result<()> {
             None => continue,
         };
 
-        if file.name().ends_with('/') {
+        if file.is_dir() {
             // Directory
             std::fs::create_dir_all(&outpath).context("Failed to create directory")?;
         } else {

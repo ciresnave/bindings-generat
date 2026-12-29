@@ -45,14 +45,14 @@ Status key: DONE, NOW, NEXT, NEEDS-MODEL (requires a local LLM), BLOCKED (named 
 |---|---|---|
 | 1 | Trim the repo root into `docs/history/` (moves only) | DONE (#1) |
 | 2 | Baseline: workspace builds and tests green via `build-slot.py` | DONE (#1: workspace 1107 passed, 0 failed, 8 ignored; see row 17 for the 8) |
-| 3 | Dependencies on latest versions; raise MSRV if needed; CI with named checks. **First, before any other code row** | NEXT (needs a build slot) |
+| 3 | Dependencies on latest versions (see below); raise MSRV if needed; CI with named checks | DONE for dependencies |
 | 3b | CI facts (PR #1 run, 2026-12-25; main 6698463 failed the same jobs on 2026-06-12): `Format` red (`cargo fmt --all` touches 166 files, ~730 KB, needs its own PR); `Clippy` red (`c_header_analyzer`: `&PathBuf` instead of `&Path`, collapsible `if`; clippy stops at the first failing crate); `Test (windows)` red from a pwsh `ls -la` step (fixed in a352e07, `shell: bash`); ubuntu/macOS Test are cancelled by the matrix, not failed. **CI runs `cargo test`, `clippy` and `build` without `--workspace`, so it covers only the root crate.** Add `--workspace`. | NOW |
 | 3c | PR #1 CI rerun at 03b561c (2026-12-25): Test x3 ran ~10.5 min and hit the step's 10-minute timeout; on ubuntu the failing tests are the `test_cli_*` integration tests (`test_cli_headers_glob`, `test_cli_interactive_flag`, `test_cli_lib_name_override`, `test_cli_missing_output` ...), each hanging >60 s. **Inferred, not confirmed:** they run the real CLI, which needs Ollama (installed on the dev box, absent on runners). They need a stub OpenAI-compatible LLM server in CI (fits row 6) or a self-hosted runner; not `#[ignore]` (portfolio rule). `Build (macos-latest)` failed at 15 min with no step detail: re-run and read. Local `cargo clippy --workspace --all-targets --all-features -D warnings`: at least 64 errors in 4 crates (`bindings-generat-common` 23-31, `crate-splitter` 7, `enrichment` 1, `c_header_analyzer` 2); crates downstream of a failed crate are not reached, so the count is a lower bound. Clippy cleanup is its own branch (`lane/clippy`, stacked on PR #1). | NOW |
 | 13 | Deterministic stub LLM endpoint (OpenAI-compatible) so LLM-dependent tests run on GitHub CI | NEXT (after row 6) |
 | 4 | Branch protection on `main` requiring the 8 checks (`Test` x3, `Clippy`, `Format`, `Build` x3), then transfer to the ThinkersJournal org (CireSnave 2026-11-05 consolidation). Names sent to pm-kernels; Format is green on main since #7 | PM runs protect-main and the transfer |
 | 5 | Licence: keep `MIT OR Apache-2.0` as in Cargo.toml, change nothing on GitHub (PM ruling 2026-12-25) | DONE (decision) |
 | 6 | Replace the Ollama-only client with a backend trait: a non-Ollama, OpenAI-compatible local endpoint (**Lightbulb**: `POST /v1/chat/completions`, `GET /v1/models`, default port 8080, auth unless `--no-auth`; as reported by the lightbulb lane, not run here), with Ollama kept as a second backend; verify against a running Lightbulb | NEEDS-MODEL |
-| 7 | Stop writing debug files to the working directory | NEXT |
+| 7 | Stop writing debug files to the working directory | DONE |
 | 8 | Verify the README's capability claims against code and tests; rewrite README from what is measured | NEXT after 2 |
 | 9 | Real-library trials (small C lib first, then a large one) scored by "does the wrapper compile, is it safe, is it idiomatic" | NEEDS-MODEL |
 | 10 | Decide the first content of `ciresnave/bindings-generat-db` (the `library-database.json` seed is the candidate) | NEXT |
@@ -60,20 +60,19 @@ Status key: DONE, NOW, NEXT, NEEDS-MODEL (requires a local LLM), BLOCKED (named 
 | 14 | **Two-crate output** per C library: (a) a possibly unsafe `-sys`-style Rust crate as close to the C interface as possible, (b) a fully safe, idiomatic Rust crate on top of it. Audit what the current generators emit against this exact shape (`crates/ffi-bindings-gen-rust`, `crates/safe-wrappers-gen-rust`, `crates/crate-splitter`) | NEXT (audit), then NEEDS-MODEL |
 | 15 | **Read headers and documentation** of the C library (header parsing, Doxygen/RST/man/HTML docs) and keep the extracted facts attached to each function and type | NEXT (audit what `c_header_analyzer`, `enrichment` and `ffi-analysis` already do) |
 | 16 | **Web research** on the C library (project pages, docs sites, examples, issue trackers) to fill what headers and docs lack | NEEDS-MODEL |
-| 17 | The 8 ignored tests: un-ignore `test_publishing_wizard_dry_run`; run the 4 network tests (`test_github_search`, `test_gitlab_search`, `test_search_crates_io_integration`, `test_download_from_url`) against a mock HTTP server; the 3 ignored doctests become real or plain text (no `#[ignore]` on anything a runner can do) | NEXT (takes a version number) |
+| 17 | The 8 ignored tests: un-ignore `test_publishing_wizard_dry_run`; run the 4 network tests (`test_github_search`, `test_gitlab_search`, `test_search_crates_io_integration`, `test_download_from_url`) against a mock HTTP server; the 3 ignored doctests become real or plain text (no `#[ignore]` on anything a runner can do) | DONE (#9, 0.2.0) |
 | 18 | **Behaviour-equivalence tests**: for each wrapped function, generate tests proving the Rust gives the same results as calling the C library directly | NEEDS-MODEL |
 | 19 | **Generated documentation**: doc comments in the generated code plus stand-alone usage documentation for the Rust library | NEEDS-MODEL |
 | 20 | CI hygiene found on #1-#7: `Test (macos)` and `Build (macos)` are sometimes cancelled at 15 min with no steps run (runner, passes on rerun); `test_cli_dry_run_with_existing_output` failed once on Windows (exit 1 after ~120 s, undiagnosed); the tool clones `ciresnave/bindings-generat-db` during tests and fails because that repo is empty; add `--workspace` to the CI cargo commands (row 3b) | NEXT |
 | 11 | C++ support (DOCTRINE/ARCHITECTURE list it as future) | BLOCKED on CireSnave's scope words |
 
-## Dependencies behind latest (`cargo update --dry-run --verbose` at origin/main 6698463, 2026-12-25)
+## Dependencies (row 3)
 
-Within declared ranges nothing is stale and `Cargo.lock` is not tracked. Incompatible-major bumps available
-(row 3; each needs a build, so they follow a green baseline, one crate group at a time):
-base64 0.22 to 0.23, bindgen 0.72 to 0.73, cpp_demangle 0.5 to 0.6, dirs 6 to 7, object 0.38 to 0.41,
-prettyplease 0.2 to 0.3, scraper 0.25 to 0.29, sha1 0.10 to 0.11, sha2 0.10 to 0.11, syn 2 to 3,
-tokio-tungstenite 0.28 to 0.30, toml 0.9 to 1, walkdir 2 to 3, winreg 0.55 to 0.56, zip 7 to 9.
-Also: `cargo check` warns of unused workspace dependencies (`async-trait`, `ar` seen).
+The 15 direct major bumps are taken: base64, bindgen, cpp_demangle, dirs, object, prettyplease, scraper, sha1, sha2,
+syn, tokio-tungstenite, toml, walkdir, winreg, zip. Measured on Windows with rustc 1.100.1: `cargo check --workspace
+--all-targets --all-features` clean, `cargo test --workspace` 1116 passed, 0 failed, 0 ignored, clippy `-D warnings` clean.
+A `Cargo.lock` from before the bump can hold bindgen on prettyplease 0.2 with syn 3 and fail to compile; regenerate it.
+Also open: `cargo check` warns of unused dependencies in several member crates and of unused workspace dependencies.
 
 ## Which model, how called
 

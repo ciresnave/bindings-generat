@@ -158,11 +158,18 @@ fn verify_checksum(path: &Path, expected_hex: &str) -> Result<()> {
         std::fs::File::open(path).with_context(|| format!("Failed to open {}", path.display()))?;
 
     let mut hasher = Sha256::new();
-    std::io::copy(&mut file, &mut hasher)
-        .with_context(|| format!("Failed to read {}", path.display()))?;
+    let mut buffer = [0; 8192];
+    loop {
+        let n = std::io::Read::read(&mut file, &mut buffer)
+            .with_context(|| format!("Failed to read {}", path.display()))?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buffer[..n]);
+    }
 
     let hash_bytes = hasher.finalize();
-    let actual_hex = format!("{:x}", hash_bytes);
+    let actual_hex = hex::encode(hash_bytes);
 
     if actual_hex.eq_ignore_ascii_case(expected_hex) {
         debug!("Checksum verified for {}", path.display());

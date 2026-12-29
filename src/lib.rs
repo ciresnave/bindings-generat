@@ -785,12 +785,13 @@ impl BindingsGenerator {
             );
 
             // 1.5: Fetch web documentation if enabled
-            if self.config.fetch_docs {
+            // The searches are built from the library name, so there is nothing to
+            // look for without one
+            if self.config.fetch_docs
+                && let Some(lib_name) = self.config.lib_name.as_deref()
+            {
                 use crate::discovery::doc_fetcher::DocumentationFetcher;
                 info!("Fetching documentation from library websites...");
-
-                // Try to get documentation URLs from the database or discovery
-                let lib_name = self.config.lib_name.as_deref().unwrap_or("unknown");
 
                 // Build search queries for documentation
                 let doc_urls = vec![
@@ -1817,6 +1818,11 @@ Be concise and focus on actionable solutions."#,
 
     fn phase_database_update(&self) -> Result<()> {
         use database::auto_update::{DatabaseUpdateManager, UpdateConfig};
+
+        if self.config.dry_run {
+            info!("DRY RUN: Skipping database update");
+            return Ok(());
+        }
 
         // Only update if enough time has passed
         let update_config = UpdateConfig::default();

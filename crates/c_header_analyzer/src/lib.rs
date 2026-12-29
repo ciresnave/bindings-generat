@@ -888,7 +888,7 @@ fn parse_type_spec(ty: &syn::Type) -> TypeSpec {
                     fn_ptr: None,
                 }
             }
-            syn::Type::BareFn(barefn) => {
+            syn::Type::FnPtr(barefn) => {
                 // function pointer
                 let params = barefn
                     .inputs
@@ -932,7 +932,8 @@ fn parse_type_spec(ty: &syn::Type) -> TypeSpec {
                 let mut inner = rec(&type_ptr.elem);
                 // this pointer adds one level at the front
                 inner.pointer_depth += 1;
-                inner.pointer_mut.insert(0, type_ptr.mutability.is_some());
+                let is_mut = matches!(type_ptr.mutability, syn::PointerMutability::Mut(_));
+                inner.pointer_mut.insert(0, is_mut);
                 inner.parsed_from = parsed.clone();
                 inner
             }

@@ -755,15 +755,6 @@ Do not skip tools or try to use tools from other phases.",
             .and_then(|m| m["content"].as_str())
             .unwrap_or("Continue");
 
-        use std::fs::OpenOptions;
-        use std::io::Write;
-        let mut file = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open("llm_debug.log")
-            .unwrap();
-        writeln!(file, "\n====== CALLING LLM (NATURAL LANGUAGE MODE) ======").unwrap();
-
         // Use block_in_place to allow blocking client inside async context
         let response = tokio::task::block_in_place(|| {
             self.llm_client
@@ -776,9 +767,6 @@ Do not skip tools or try to use tools from other phases.",
                 })
         })?;
 
-        writeln!(file, "====== LLM RESPONSE (NATURAL LANGUAGE) ======").unwrap();
-        writeln!(file, "{}", response).unwrap();
-        writeln!(file, "==========================================").unwrap();
         Ok(response)
     }
 }

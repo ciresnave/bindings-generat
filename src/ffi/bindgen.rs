@@ -1,9 +1,6 @@
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
-use std::sync::{
-    Arc,
-    atomic::{AtomicBool, Ordering},
-};
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
 use tracing::{debug, info, warn, error};
 
@@ -72,23 +69,17 @@ pub fn generate_bindings(
     clang_args.push("-fparse-all-comments".to_string());
     
     // Create a watchdog thread to monitor for hangs
-    let watchdog_start = Arc::new(Instant::now());
-    let watchdog_running = Arc::new(AtomicBool::new(true));
-
-    let watchdog_start_clone = Arc::clone(&watchdog_start);
-    let watchdog_running_clone = Arc::clone(&watchdog_running);
+    // Dropping `done_tx` wakes the watchdog at once, on success and on early return
+    let (done_tx, done_rx) = mpsc::channel::<()>();
+    let watchdog_start = Instant::now();
     let timeout_clone = bindgen_timeout;
 
     let watchdog = std::thread::spawn(move || {
         let mut last_warning = Duration::ZERO;
-        loop {
-            std::thread::sleep(Duration::from_secs(30)); // Check every 30 seconds
+        // Check every 30 seconds until bindgen is done
+        while let Err(RecvTimeoutError::Timeout) = done_rx.recv_timeout(Duration::from_secs(30)) {
 
-            if !watchdog_running_clone.load(Ordering::Relaxed) {
-                break;
-            }
-
-            let elapsed = watchdog_start_clone.elapsed();
+            let elapsed = watchdog_start.elapsed();
 
             // Warn every minute after 2 minutes
             if elapsed > Duration::from_secs(120)
@@ -123,7 +114,7 @@ pub fn generate_bindings(
         .context("Failed to generate bindings with c_header_analyzer")?;
     
     // Stop watchdog
-    watchdog_running.store(false, Ordering::Relaxed);
+    drop(done_tx);
     let _ = watchdog.join();
 
     let elapsed = start_time.elapsed();

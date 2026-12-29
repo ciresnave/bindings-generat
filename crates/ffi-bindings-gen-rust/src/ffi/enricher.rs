@@ -96,10 +96,6 @@ pub fn enrich_ffi_bindings(
             .collect::<String>()
     );
 
-    // DEBUG: Write to file to inspect
-    std::fs::write("DEBUG_enriched_output.txt", &enriched_output).ok();
-    eprintln!("DEBUG: Wrote enriched output to DEBUG_enriched_output.txt");
-
     info!("✓ FFI bindings enriched with documentation");
     Ok(enriched_output)
 }
